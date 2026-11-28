@@ -767,8 +767,9 @@
         <div id="e-client-sr-bloc" class="hide"><label>Client (facultatif)</label><input id="e-client-sr" placeholder="Nom et téléphone du client"></div>
         <h3 class="e-h">2. Articles rapportés par le client</h3>
         <div id="e-rendus"></div>
+        <button class="btn small alt hide" id="e-plus-rendu" style="margin-top:6px" onclick="ouvrirChoixStock('rendu')">↩️ + Ajouter un autre article rapporté</button>
         <h3 class="e-h">3. Nouveaux articles choisis</h3>
-        <button class="btn full" style="margin:0 0 8px" onclick="ouvrirChoixStock()">🔁 Échangé avec… (choisir dans le stock)</button>
+        <button class="btn full" style="margin:0 0 8px" onclick="ouvrirChoixStock()">🔁 Échangé avec… (choisir un ou plusieurs articles dans le stock)</button>
         <input id="e-cherche-art" type="search" placeholder="Rechercher l’article en stock (2-3 lettres)…" oninput="chercherArtEch()" autocomplete="off">
         <div id="e-art-sugg" class="sugg-art"></div>
         <select id="e-prod" style="margin-top:6px"></select>
@@ -1173,8 +1174,10 @@
 </div>
 <div id="choix-stock" class="hide" onclick="if(event.target===this)fermerChoixStock()">
   <div class="card" id="cs-carte">
-    <div class="entete"><h2>🔁 Échangé avec…</h2><button class="btn small alt" onclick="fermerChoixStock()">✕</button></div>
+    <div class="entete"><h2 id="cs-titre">🔁 Échangé avec…</h2><button class="btn small alt" onclick="fermerChoixStock()">✕</button></div>
     <div id="cs-info" class="muted" style="margin-bottom:6px"></div>
+    <div id="cs-choix" style="font-weight:700;margin-bottom:6px"></div>
+    <button class="btn full" id="cs-fini" style="margin:0 0 8px" onclick="fermerChoixStock();afficherEch();$('e-bilan').scrollIntoView({behavior:'smooth',block:'center'})">✅ Terminé</button>
     <input id="cs-cherche" type="search" placeholder="Rechercher dans le stock (2-3 lettres)…" oninput="afficherChoixStock()" autocomplete="off">
     <div class="chips" id="cs-cats"></div>
     <div id="cs-liste" class="sugg-art" style="max-height:none"></div>
@@ -1248,7 +1251,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-11-28 · échange sans reçu';
+const VERSION = '2026-11-28 · échange de plusieurs articles';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -2960,27 +2963,48 @@ function echangerAvec(vid){
   (vis.length ? vis : libres.length===1 ? libres : []).forEach(x => ech.rendus[x.i] = 1);
   afficherEch(); ouvrirChoixStock();
 }
-let csCat = 'Tous';
-function ouvrirChoixStock(){ if(!ech || (!ech.vente && !ech.virtuelle)) return toast('Choisissez d’abord l’achat du client'); $('cs-cherche').value = ''; csCat = 'Tous'; afficherChoixStock(); $('choix-stock').classList.remove('hide'); $('choix-stock').scrollTop = 0; }
+let csCat = 'Tous', csMode = 'nouveau';
+function ouvrirChoixStock(mode){ if(!ech || (!ech.vente && !ech.virtuelle)) return toast('Choisissez d’abord l’achat du client'); csMode = mode==='rendu' ? 'rendu' : 'nouveau';
+  $('cs-titre').textContent = csMode==='rendu' ? '↩️ Articles rapportés par le client' : '🔁 Échangé avec…';
+  $('cs-cherche').value = ''; csCat = 'Tous'; afficherChoixStock(); $('choix-stock').classList.remove('hide'); $('choix-stock').scrollTop = 0; }
 function fermerChoixStock(){ $('choix-stock').classList.add('hide'); }
 function afficherChoixStock(){
   const { vr } = valeursEch(), q = $('cs-cherche').value;
-  $('cs-info').innerHTML = vr ? `Valeur de l’article rapporté : <b>${argent2(vr)}</b>. Choisissez un article de prix <b>égal ou supérieur</b> (le client paie la différence).` : 'Cochez d’abord l’article rapporté (étape 2) pour comparer les prix.';
+  const { vn } = valeursEch(), reste = Math.round((vr - vn)*100)/100;
+  $('cs-info').innerHTML = csMode==='rendu' ? 'Touchez chaque article que le client rapporte (plusieurs possibles ; touchez encore pour +1).'
+    : vr ? `Valeur rapportée : <b>${argent2(vr)}</b>${vn ? ` · déjà choisi : <b>${argent2(vn)}</b>` : ''}. ${reste > 0 ? `Il reste <b>${argent2(reste)}</b> à couvrir.` : 'Le total choisi couvre la valeur rapportée ✅'} Vous pouvez choisir <b>plusieurs articles</b> (touchez encore pour +1).` : 'Cochez d’abord le ou les articles rapportés (étape 2) pour comparer les prix.';
+  const sel = csMode==='rendu' ? (ech.virtuelle ? ech.virtuelle.lignes.map((l,i) => ({ nom:l.nom, qte:ech.rendus[i]||0 })).filter(x => x.qte) : []) : ech.nouveaux.map(l => ({ nom:l.nom, qte:l.qte }));
+  $('cs-choix').innerHTML = sel.length ? '🧺 ' + sel.map(x => esc(x.qte + ' × ' + x.nom)).join(' · ') : '';
+  $('cs-fini').textContent = '✅ Terminé' + (sel.length ? ' (' + sel.reduce((s,x)=>s+x.qte,0) + ' article(s))' : '');
   const { mots, res } = q.replace(/\s/g,'').length >= 2 ? articlesCorrespondants(q) : { mots:[], res: db.produits.slice().sort(ordreProduit) };
   const cats = ['Tous', ...CATS.filter(c => res.some(p => p.cat===c))];
   if(!cats.includes(csCat)) csCat = 'Tous';
   $('cs-cats').innerHTML = cats.map(c => `<button class="chip ${c===csCat?'on':''}" onclick="csCat='${c}';afficherChoixStock()">${c==='Tous' ? 'Tous' : (ICONES[c]||'') + ' ' + c}<small>${c==='Tous' ? res.length : res.filter(p => p.cat===c).length}</small></button>`).join('');
   const L = res.filter(p => csCat==='Tous' || p.cat===csCat).slice(0, 150);
   $('cs-liste').innerHTML = L.length ? L.map(p => { const pr = prixRemise(p.prix, remiseDe(p)), ok = !vr || pr >= vr - 0.005;
-      return `<button type="button" onclick="choisirEchangeStock('${p.id}')"><span>${surligner(p.nom, mots)}</span><br><span class="muted" style="font-size:13px">${details(p) ? esc(details(p)) + ' · ' : ''}${esc(p.cat)} · <b>stock ${p.stock}</b>${p.stock<=0 ? ' ⚠️' : ''} · ${p.prix ? argent2(pr) : 'sans prix'}</span>${vr && p.prix ? `<br><span class="${ok ? 'ok' : 'non'}" style="font-size:13px">${ok ? '✅ ' + (pr > vr + 0.005 ? 'le client paie ' + argent2(pr - vr) : 'même prix') : '❌ moins cher : échange refusé'}</span>` : ''}</button>`; }).join('')
+      const nb = csMode==='rendu' ? (ech.virtuelle ? ech.virtuelle.lignes.reduce((s,l,i) => s + (l.pid===p.id ? (ech.rendus[i]||0) : 0), 0) : 0) : ech.nouveaux.filter(l => l.pid===p.id).reduce((s,l)=>s+l.qte,0);
+      if(csMode==='rendu') return `<button type="button" onclick="choisirEchangeStock('${p.id}')"${nb ? ' style="border-color:var(--green);background:rgba(52,199,89,.14)"' : ''}><span>${nb ? '<b style="color:var(--green)">✔ ' + nb + ' × </b>' : ''}${surligner(p.nom, mots)}</span><br><span class="muted" style="font-size:13px">${details(p) ? esc(details(p)) + ' · ' : ''}${esc(p.cat)} · ${p.prix ? argent2(pr) : 'sans prix'}</span></button>`;
+      return `<button type="button" onclick="choisirEchangeStock('${p.id}')"${nb ? ' style="border-color:var(--green);background:rgba(52,199,89,.14)"' : ''}><span>${nb ? '<b style="color:var(--green)">✔ ' + nb + ' × </b>' : ''}${surligner(p.nom, mots)}</span><br><span class="muted" style="font-size:13px">${details(p) ? esc(details(p)) + ' · ' : ''}${esc(p.cat)} · <b>stock ${p.stock}</b>${p.stock<=0 ? ' ⚠️' : ''} · ${p.prix ? argent2(pr) : 'sans prix'}</span>${vr && p.prix ? `<br><span class="${ok ? 'ok' : 'non'}" style="font-size:13px">${ok ? '✅ ' + (pr > vr + 0.005 ? 'le client paie ' + argent2(pr - vr) : 'même prix') : '❌ moins cher : échange refusé'}</span>` : ''}</button>`; }).join('')
       + (res.length > 150 ? '<div class="info">… précisez la recherche pour voir les autres articles</div>' : '')
     : '<div class="info">Aucun article.</div>';
 }
 function choisirEchangeStock(pid){
   const p = db.produits.find(x => x.id===pid); if(!p) return;
-  if(p.stock <= 0 && !confirm(`Stock de ${p.nom} : ${p.stock}. Ajouter quand même ?`)) return;
-  const pc = remiseDe(p); ech.nouveaux.push({ pid:p.id, nom:p.nom, desc:details(p), qte:1, prixBase:p.prix, remise:pc, prix:prixRemise(p.prix, pc) });
-  fermerChoixStock(); afficherEch(); toast('✔ Échangé avec ' + p.nom); $('e-bilan').scrollIntoView({ behavior:'smooth', block:'center' });
+  const pc = remiseDe(p), pr = prixRemise(p.prix, pc);
+  if(csMode==='rendu'){
+    // Article rapporté sans reçu : ajouté (ou +1) à la liste des articles rapportés
+    const L = ech.virtuelle.lignes, i = L.findIndex(l => l.pid===p.id);
+    if(i >= 0) ech.rendus[i] = (ech.rendus[i]||0) + 1;
+    else { L.push({ pid:p.id, nom:p.nom, desc:details(p), qte:99, prix:pr, prixBase:p.prix, remise:pc }); ech.rendus[L.length-1] = 1; }
+    toast('↩️ +1 ' + p.nom);
+  } else {
+    const deja = ech.nouveaux.filter(l => l.pid===p.id).reduce((s,l)=>s+l.qte,0);
+    if(deja + 1 > p.stock && !confirm(`Stock de ${p.nom} : ${p.stock}. Ajouter quand même ?`)) return;
+    const ex = ech.nouveaux.find(l => l.pid===p.id);
+    if(ex) ex.qte += 1; else ech.nouveaux.push({ pid:p.id, nom:p.nom, desc:details(p), qte:1, prixBase:p.prix, remise:pc, prix:pr });
+    toast('✔ +1 ' + p.nom);
+  }
+  afficherEch(); afficherChoixStock();   // la fenêtre reste ouverte pour choisir d'autres articles
 }
 function chercherArtEch(){
   const { mots, res } = articlesCorrespondants($('e-cherche-art').value), box = $('e-art-sugg');
@@ -2999,6 +3023,7 @@ function choisirVenteEch(vid){
 const venteEch = () => ech.virtuelle || db.ventes.find(x => x.id===ech.vente);
 function afficherEch(){
   const v = venteEch(); if(!v) return;
+  $('e-plus-rendu').classList.toggle('hide', !ech.virtuelle);
   $('e-rendus').innerHTML = v.lignes.map((l,i) => { const max = l.qte - (l.rendu||0);
     return `<div class="e-ligne"><div class="tx"><b>${esc(l.nom)}</b><br><span class="muted">${ech.virtuelle ? 'rapporté sans reçu · ' + argent2(l.prix) + ' la pièce' : 'acheté ' + l.qte + ' × ' + argent2(l.prix)}${l.rendu?' · déjà échangé : '+l.rendu:''}</span></div>
       ${max>0 ? `<input type="number" min="0" max="${max}" value="${ech.rendus[i]||0}" onchange="ech.rendus[${i}]=Math.max(0,Math.min(${max},parseInt(this.value)||0));this.value=ech.rendus[${i}];bilanEch()">` : '<span class="muted">—</span>'}</div>`; }).join('');
@@ -3041,6 +3066,7 @@ function echangerSansRecu(pid){
   $('e-achat').innerHTML = `Échange <b>sans reçu</b> : article rapporté au prix du stock (${argent2(pr)}). Indiquez la quantité rapportée ci-dessous.`;
   $('e-client-sr').value = ''; $('e-client-sr-bloc').classList.remove('hide');
   $('e-etape2').classList.remove('hide'); $('e-dev').value = db.devise; afficherEch(); ouvrirChoixStock();
+  toast('Plusieurs articles rapportés ? « ↩️ + Ajouter un autre article rapporté » à l’étape 2');
 }
 function validerEchange(){
   const { v, rendus, vr, vn, diff } = valeursEch();
