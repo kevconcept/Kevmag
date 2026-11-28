@@ -539,6 +539,10 @@
   .r-recu.a4 table{font-size:14px}
   .r-recu.a4 td,.r-recu.a4 th{padding:6px 4px}
   .r-recu.a4 .tot td{font-size:18px}
+  #ouinon{position:fixed;inset:0;background:rgba(3,10,22,.75);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:30;display:flex;align-items:center;justify-content:center;padding:20px}
+  #ouinon.hide{display:none}
+  #on-carte{width:100%;max-width:420px;margin:0;background:var(--card);text-align:center}
+  html.ios #ouinon #on-carte{background:var(--barre);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
   #choix-stock{position:fixed;inset:0;background:rgba(3,10,22,.7);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:22;display:flex;align-items:flex-start;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(120px + env(safe-area-inset-bottom));overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   #choix-stock.hide{display:none}
   #cs-carte{width:100%;max-width:620px;margin:0;background:var(--card)}
@@ -1172,6 +1176,13 @@
     <button class="btn full alt" id="m-annuler" style="margin-top:8px" onclick="const id=mv.id;fermerModif();annulerVente(id)">🗑️ Annuler toute la vente</button>
   </div>
 </div>
+<div id="ouinon" class="hide">
+  <div class="card" id="on-carte">
+    <h2 id="on-titre">⚠️ Confirmation</h2>
+    <p id="on-texte" style="margin:6px 0 14px;line-height:1.5"></p>
+    <div class="row"><button class="btn" id="on-non" style="margin-top:0" onclick="repondreOuiNon(false)">Non</button><button class="btn" id="on-oui" style="margin-top:0;background:var(--red);border-color:var(--red);color:#fff" onclick="repondreOuiNon(true)">Oui</button></div>
+  </div>
+</div>
 <div id="choix-stock" class="hide" onclick="if(event.target===this)fermerChoixStock()">
   <div class="card" id="cs-carte">
     <div class="entete"><h2 id="cs-titre">🔁 Échangé avec…</h2><button class="btn small alt" onclick="fermerChoixStock()">✕</button></div>
@@ -1251,7 +1262,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-11-28 · échange de plusieurs articles';
+const VERSION = '2026-11-28 · confirmation oui / non';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -3965,9 +3976,16 @@ function importer(input){
     toast('Sauvegarde restaurée : ' + db.produits.length + ' produits, ' + db.ventes.length + ' ventes'); }catch(e){ toast('Fichier invalide'); } };
   r.readAsText(f); input.value='';
 }
-function toutEffacer(){
-  if(!confirm('Effacer TOUS les produits et ventes ? Faites une sauvegarde avant.')) return;
-  if(!confirm('Êtes-vous vraiment sûr ?')) return;
+// Question avec deux boutons « Oui » / « Non » (renvoie true si Oui)
+let ouiNonRep = null;
+function demanderOuiNon(titre, texte){
+  $('on-titre').textContent = titre; $('on-texte').innerHTML = texte; $('ouinon').classList.remove('hide');
+  return new Promise(ok => { ouiNonRep = ok; });
+}
+function repondreOuiNon(v){ $('ouinon').classList.add('hide'); const f = ouiNonRep; ouiNonRep = null; if(f) f(v); }
+async function toutEffacer(){
+  if(!await demanderOuiNon('⚠️ Tout effacer ?', `Voulez-vous vraiment effacer <b>tous</b> les produits, ventes, acomptes, échanges, transferts, entrées et dépenses de cet appareil ?<br><br>Faites d’abord une <b>sauvegarde</b> (« Télécharger une sauvegarde »).`)) return toast('Rien n’a été effacé');
+  if(!await demanderOuiNon('🛑 Dernière confirmation', `Êtes-vous <b>vraiment sûr</b> ? Cette action est <b>définitive</b> : les données effacées ne peuvent pas être récupérées sans sauvegarde.`)) return toast('Rien n’a été effacé');
   db = { produits:[], ventes:[], acomptes:[], echanges:[], entrees:[], transferts:[], depenses:[], devise:db.devise, numRecu:0, boutique:db.boutique }; panier=[]; derniereVente=null; $('c-derniere').classList.add('hide'); sauver(); rafraichir();
 }
 
