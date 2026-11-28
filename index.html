@@ -764,6 +764,7 @@
       <div id="e-stock-sugg" class="sugg-art"></div>
       <div id="e-etape2" class="hide">
         <div id="e-achat" class="muted" style="margin:12px 0 4px"></div>
+        <div id="e-client-sr-bloc" class="hide"><label>Client (facultatif)</label><input id="e-client-sr" placeholder="Nom et téléphone du client"></div>
         <h3 class="e-h">2. Articles rapportés par le client</h3>
         <div id="e-rendus"></div>
         <h3 class="e-h">3. Nouveaux articles choisis</h3>
@@ -1247,7 +1248,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-11-28 · mise à jour automatique ordinateur';
+const VERSION = '2026-11-28 · échange sans reçu';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -2941,7 +2942,7 @@ function chercherVenteEch(){
   // Articles du stock correspondants (tout de suite, dès 2 lettres)
   const { mots, res } = articlesCorrespondants(brut);
   sb.innerHTML = res.length ? '<div class="info">📦 Articles en stock correspondants (' + res.length + ') — touchez pour voir les achats de cet article</div>'
-    + res.slice(0, 30).map(p => boutonArticle(p, mots, `$('e-cherche').value=${esc(JSON.stringify(p.nom)).replace(/"/g,'&quot;')};chercherVenteEch()`)).join('') : '';
+    + res.slice(0, 30).map(p => `<div class="e-res">${boutonArticle(p, mots, `$('e-cherche').value=${esc(JSON.stringify(p.nom)).replace(/"/g,'&quot;')};chercherVenteEch()`)}<button class="btn small e-avec" style="margin-left:0" onclick="echangerSansRecu('${p.id}')">🔁 Échangé avec n’importe quel article (sans reçu)</button></div>`).join('') : '';
   const motsV = sansAccent(brut).split(/\s+/).filter(Boolean);
   const l = db.ventes.filter(v => { if(v.echange) return false; const t = sansAccent((v.client||'')+' '+numero(v)+' '+v.lignes.map(x=>x.nom + ' ' + (x.desc||'')).join(' ')); return motsV.every(m => t.includes(m)); }).slice(-8).reverse();
   box.innerHTML = l.length ? l.map(v => `<div class="e-res"><button class="res" onclick="choisirVenteEch('${v.id}')"><i>🧾</i><span><b>Reçu n° ${numero(v)}${v.client?' · '+esc(v.client):''}</b><br><span class="muted">${new Date(v.date).toLocaleDateString('fr-FR')} · ${v.lignes.map(x=>esc(x.qte+' × '+x.nom)).join(', ')} · ${argent(v.total)}</span></span></button>
@@ -2960,7 +2961,7 @@ function echangerAvec(vid){
   afficherEch(); ouvrirChoixStock();
 }
 let csCat = 'Tous';
-function ouvrirChoixStock(){ if(!ech || !ech.vente) return toast('Choisissez d’abord l’achat du client'); $('cs-cherche').value = ''; csCat = 'Tous'; afficherChoixStock(); $('choix-stock').classList.remove('hide'); $('choix-stock').scrollTop = 0; }
+function ouvrirChoixStock(){ if(!ech || (!ech.vente && !ech.virtuelle)) return toast('Choisissez d’abord l’achat du client'); $('cs-cherche').value = ''; csCat = 'Tous'; afficherChoixStock(); $('choix-stock').classList.remove('hide'); $('choix-stock').scrollTop = 0; }
 function fermerChoixStock(){ $('choix-stock').classList.add('hide'); }
 function afficherChoixStock(){
   const { vr } = valeursEch(), q = $('cs-cherche').value;
@@ -2990,15 +2991,16 @@ function chercherArtEch(){
 function choisirArtEch(id){ $('e-prod').value = id; $('e-cherche-art').value = ''; $('e-art-sugg').innerHTML = ''; const p = db.produits.find(x => x.id===id); if(p) toast('✔ ' + p.nom); $('e-qte').focus(); }
 function choisirVenteEch(vid){
   const v = db.ventes.find(x => x.id===vid); if(!v) return;
-  ech = { vente:vid, rendus:{}, nouveaux:[] };
+  ech = { vente:vid, rendus:{}, nouveaux:[] }; $('e-client-sr-bloc').classList.add('hide');
   $('e-ventes').innerHTML = ''; $('e-cherche').value = ''; $('e-stock-sugg').innerHTML = '';
   $('e-achat').innerHTML = `Achat : <b>Reçu n° ${numero(v)}</b> du ${new Date(v.date).toLocaleDateString('fr-FR')}${v.client?' · '+esc(v.client):''}`;
   $('e-etape2').classList.remove('hide'); $('e-dev').value = db.devise; afficherEch();
 }
+const venteEch = () => ech.virtuelle || db.ventes.find(x => x.id===ech.vente);
 function afficherEch(){
-  const v = db.ventes.find(x => x.id===ech.vente); if(!v) return;
+  const v = venteEch(); if(!v) return;
   $('e-rendus').innerHTML = v.lignes.map((l,i) => { const max = l.qte - (l.rendu||0);
-    return `<div class="e-ligne"><div class="tx"><b>${esc(l.nom)}</b><br><span class="muted">acheté ${l.qte} × ${argent2(l.prix)}${l.rendu?' · déjà échangé : '+l.rendu:''}</span></div>
+    return `<div class="e-ligne"><div class="tx"><b>${esc(l.nom)}</b><br><span class="muted">${ech.virtuelle ? 'rapporté sans reçu · ' + argent2(l.prix) + ' la pièce' : 'acheté ' + l.qte + ' × ' + argent2(l.prix)}${l.rendu?' · déjà échangé : '+l.rendu:''}</span></div>
       ${max>0 ? `<input type="number" min="0" max="${max}" value="${ech.rendus[i]||0}" onchange="ech.rendus[${i}]=Math.max(0,Math.min(${max},parseInt(this.value)||0));this.value=ech.rendus[${i}];bilanEch()">` : '<span class="muted">—</span>'}</div>`; }).join('');
   $('e-prod').innerHTML = db.produits.slice().sort(ordreProduit).map(p => `<option value="${p.id}">${esc(p.nom)} · ${argent2(p.prix)} (stock : ${p.stock})</option>`).join('');
   $('e-nouveaux').innerHTML = ech.nouveaux.map((l,i) => `<tr><td>${esc(l.nom)}<br><span class="muted">${l.qte} × ${argent2(l.prix)}</span></td><td class="num">${argent2h(l.qte*l.prix)}</td><td class="num"><button class="btn small alt" onclick="ech.nouveaux.splice(${i},1);afficherEch()">✕</button></td></tr>`).join('');
@@ -3012,7 +3014,7 @@ function ajouterNouveauEch(){
   const pc = remiseDe(p); ech.nouveaux.push({ pid:p.id, nom:p.nom, desc:details(p), qte:q, prixBase:p.prix, remise:pc, prix:prixRemise(p.prix, pc) }); $('e-qte').value = 1; afficherEch();
 }
 function valeursEch(){
-  const v = db.ventes.find(x => x.id===ech.vente);
+  const v = venteEch();
   const rendus = v ? v.lignes.map((l,i) => ({ ...l, qte: ech.rendus[i]||0, idx:i })).filter(l => l.qte>0) : [];
   const vr = Math.round(rendus.reduce((s,l)=>s+l.qte*l.prix,0)*100)/100, vn = Math.round(ech.nouveaux.reduce((s,l)=>s+l.qte*l.prix,0)*100)/100;
   return { v, rendus, vr, vn, diff: Math.round((vn-vr)*100)/100 };
@@ -3029,7 +3031,17 @@ function bilanEch(){
   $('e-paiement').classList.toggle('hide', !(diff > 0));
   $('e-ok').disabled = !ok;
 }
-function annulerEch(){ ech = { vente:null, rendus:{}, nouveaux:[] }; $('e-etape2').classList.add('hide'); }
+function annulerEch(){ ech = { vente:null, rendus:{}, nouveaux:[] }; $('e-etape2').classList.add('hide'); $('e-client-sr-bloc').classList.add('hide'); }
+// Échange sans reçu : le client rapporte un article du stock (achat non retrouvé), puis choisit n'importe quel autre article
+function echangerSansRecu(pid){
+  const p = db.produits.find(x => x.id===pid); if(!p) return;
+  const pr = prixRemise(p.prix, remiseDe(p));
+  ech = { vente:null, rendus:{ 0:1 }, nouveaux:[], virtuelle:{ id:null, client:'', lignes:[{ pid:p.id, nom:p.nom, desc:details(p), qte:99, prix:pr, prixBase:p.prix, remise:remiseDe(p) }] } };
+  $('e-ventes').innerHTML = ''; $('e-cherche').value = ''; $('e-stock-sugg').innerHTML = '';
+  $('e-achat').innerHTML = `Échange <b>sans reçu</b> : article rapporté au prix du stock (${argent2(pr)}). Indiquez la quantité rapportée ci-dessous.`;
+  $('e-client-sr').value = ''; $('e-client-sr-bloc').classList.remove('hide');
+  $('e-etape2').classList.remove('hide'); $('e-dev').value = db.devise; afficherEch(); ouvrirChoixStock();
+}
 function validerEchange(){
   const { v, rendus, vr, vn, diff } = valeursEch();
   if(!v || !rendus.length || !ech.nouveaux.length) return toast('Échange incomplet');
@@ -3038,7 +3050,8 @@ function validerEchange(){
   if(diff > 0 && dv !== db.devise && !db.taux) return toast('Indiquez le taux du jour');
   if(!confirm(`Valider l'échange ?\nRapporté : ${argent(vr)} · Nouveau : ${argent(vn)}` + (diff>0 ? `\nLe client paie : ${fmtDev(convertir(diff, db.devise, dv, db.taux), dv)}` : '\nRien à payer'))) return;
   db.echanges = db.echanges || []; db.numEchange = (db.numEchange||0) + 1;
-  const e = { id:id(), num:db.numEchange, date:(echDateForcee || new Date()).toISOString(), vente:v.id, venteNum:numero(v), venteDate:v.date, client:v.client||'',
+  const sansRecu = !!ech.virtuelle; if(sansRecu) v.client = $('e-client-sr').value.trim();
+  const e = { id:id(), num:db.numEchange, date:(echDateForcee || new Date()).toISOString(), vente:sansRecu ? null : v.id, venteNum:sansRecu ? 'sans reçu' : numero(v), venteDate:sansRecu ? null : v.date, sansRecu, client:v.client||'',
     rendus: rendus.map(l => ({ pid:l.pid, nom:l.nom, desc:l.desc, qte:l.qte, prix:l.prix })), nouveaux: ech.nouveaux, valeurRendue:vr, valeurNouvelle:vn, difference:diff, devise:db.devise };
   // Stock : les articles rapportés reviennent, les nouveaux sortent
   rendus.forEach(l => { const p = db.produits.find(x=>x.id===l.pid); if(p) p.stock += l.qte; v.lignes[l.idx].rendu = (v.lignes[l.idx].rendu||0) + l.qte; });
@@ -3079,7 +3092,7 @@ function htmlEchange(e){
     ${l.map(x=>`<tr><td>${esc(x.nom)}${x.desc?`<br><small>${esc(x.desc)}</small>`:''}</td><td class="n">${m(x.prix)}</td><td class="n">${x.qte}</td><td class="n">${m(x.qte*x.prix)}</td></tr>`).join('')}</tbody></table>`;
   return `<div class="fa">${enteteFa()}
     <div class="fa-cadres">
-      <div><h4>BON D'ÉCHANGE</h4><b>Numéro :</b> ${numEch(e)}<br><b>Date :</b> ${d.toLocaleDateString('fr-FR')} à ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}<br><b>Achat d'origine :</b> reçu n° ${e.venteNum} du ${new Date(e.venteDate).toLocaleDateString('fr-FR')}</div>
+      <div><h4>BON D'ÉCHANGE</h4><b>Numéro :</b> ${numEch(e)}<br><b>Date :</b> ${d.toLocaleDateString('fr-FR')} à ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}<br><b>Achat d'origine :</b> ${e.sansRecu ? 'sans reçu (article rapporté par le client)' : 'reçu n° ' + e.venteNum + ' du ' + new Date(e.venteDate).toLocaleDateString('fr-FR')}</div>
       <div><h4>CLIENT</h4><b>Nom :</b> ${esc(nom||'Client comptant')}<br><b>Téléphone :</b> ${esc(tel||'—')}</div>
     </div>
     ${tab('Article(s) rapporté(s)', e.rendus)}
@@ -3105,7 +3118,7 @@ function voirBonEchange(eid){
 }
 function texteEchange(e){
   return `*${db.boutique.nom}* – Bon d'échange ${numEch(e)}\n${new Date(e.date).toLocaleDateString('fr-FR')}` + (e.client ? `\nClient : ${e.client}` : '')
-    + `\n\nRapporté (reçu n° ${e.venteNum}) :\n` + e.rendus.map(l => `• ${l.qte} × ${l.nom}`).join('\n')
+    + `\n\nRapporté (${e.sansRecu ? 'sans reçu' : 'reçu n° ' + e.venteNum}) :\n` + e.rendus.map(l => `• ${l.qte} × ${l.nom}`).join('\n')
     + `\n\nRemis au client :\n` + e.nouveaux.map(l => `• ${l.qte} × ${l.nom}`).join('\n')
     + (e.difference>0 && e.paye ? `\n\n*Différence payée : ${fmtDev(e.paye.montant, e.paye.dev)}*` : '\n\nÉchange à prix égal.')
     + `\n\nLe magasin ne rembourse pas ; échange contre un article de valeur égale ou supérieure.`;
