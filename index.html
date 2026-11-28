@@ -764,8 +764,8 @@
       <div class="regle-ech">🚫 <b>Le magasin ne rembourse pas.</b> Un article peut être échangé contre un article de <b>même prix</b> ou de <b>prix supérieur</b> (le client paie la différence). Pas d'échange contre un article moins cher.</div>
       <label>1. Retrouver l'achat du client</label>
       <input id="e-cherche" type="search" placeholder="Article (2-3 lettres), n° de reçu, nom ou téléphone du client" oninput="chercherVenteEch()" autocomplete="off">
-      <div id="e-ventes"></div>
       <div id="e-stock-sugg" class="sugg-art"></div>
+      <div id="e-ventes"></div>
       <div id="e-etape2" class="hide">
         <div id="e-achat" class="muted" style="margin:12px 0 4px"></div>
         <div id="e-client-sr-bloc" class="hide"><label>Client (facultatif)</label><input id="e-client-sr" placeholder="Nom et téléphone du client"></div>
@@ -1262,7 +1262,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-11-28 · confirmation oui / non';
+const VERSION = '2026-11-28 · stock en premier dans les échanges';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -2955,13 +2955,13 @@ function chercherVenteEch(){
   if(q.replace(/\s/g,'').length < 2){ box.innerHTML = ''; sb.innerHTML = ''; return; }
   // Articles du stock correspondants (tout de suite, dès 2 lettres)
   const { mots, res } = articlesCorrespondants(brut);
-  sb.innerHTML = res.length ? '<div class="info">📦 Articles en stock correspondants (' + res.length + ') — touchez pour voir les achats de cet article</div>'
-    + res.slice(0, 30).map(p => `<div class="e-res">${boutonArticle(p, mots, `$('e-cherche').value=${esc(JSON.stringify(p.nom)).replace(/"/g,'&quot;')};chercherVenteEch()`)}<button class="btn small e-avec" style="margin-left:0" onclick="echangerSansRecu('${p.id}')">🔁 Échangé avec n’importe quel article (sans reçu)</button></div>`).join('') : '';
+  sb.innerHTML = res.length ? '<div class="info">📦 Articles en stock (' + res.length + ') — touchez un article pour voir ses achats, ou « Échangé avec… »</div>'
+    + res.slice(0, 30).map(p => `<div class="e-res">${boutonArticle(p, mots, `$('e-cherche').value=${esc(JSON.stringify(p.nom)).replace(/"/g,'&quot;')};chercherVenteEch()`)}<button class="btn small e-avec" style="margin:4px 0 2px 0;padding:6px 12px;font-size:13.5px" onclick="echangerSansRecu('${p.id}')">🔁 Échangé avec… (sans reçu)</button></div>`).join('') : '';
   const motsV = sansAccent(brut).split(/\s+/).filter(Boolean);
   const l = db.ventes.filter(v => { if(v.echange) return false; const t = sansAccent((v.client||'')+' '+numero(v)+' '+v.lignes.map(x=>x.nom + ' ' + (x.desc||'')).join(' ')); return motsV.every(m => t.includes(m)); }).slice(-8).reverse();
   box.innerHTML = l.length ? l.map(v => `<div class="e-res"><button class="res" onclick="choisirVenteEch('${v.id}')"><i>🧾</i><span><b>Reçu n° ${numero(v)}${v.client?' · '+esc(v.client):''}</b><br><span class="muted">${new Date(v.date).toLocaleDateString('fr-FR')} · ${v.lignes.map(x=>esc(x.qte+' × '+x.nom)).join(', ')} · ${argent(v.total)}</span></span></button>
       <button class="btn small e-avec" onclick="echangerAvec('${v.id}')">🔁 Échangé avec…</button></div>`).join('')
-    : '<p class="muted">Aucun achat trouvé.</p>';
+    : '<p class="muted" style="margin:8px 0 0">🧾 Aucun achat trouvé avec ces lettres' + (res.length ? ' : utilisez « 🔁 Échangé avec… (sans reçu) » sous l’article, ci-dessus.' : '.') + '</p>';
   if(l.length) box.insertAdjacentHTML('afterbegin', '<div class="info muted" style="font-weight:700;font-size:13px;margin-top:8px">🧾 Achats correspondants (' + l.length + ')</div>');
 }
 // « Échangé avec… » : choisir l'achat, cocher l'article rapporté (celui cherché), puis choisir le nouvel article dans le stock
