@@ -119,6 +119,13 @@
   .courbe{margin:14px 0 6px;height:60px;max-width:640px}
   .courbe svg{width:100%;height:100%;overflow:visible}
   .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .h-info{font-size:13.5px;font-weight:700;opacity:.9;margin-top:6px}.h-info:empty{display:none}
+  .h-choix{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .h-choix input{flex:1;min-width:0;background:rgba(255,255,255,.92);color:#1c1c1e;border:0;border-radius:14px;padding:10px 12px;font:inherit;font-weight:700;-webkit-appearance:none;appearance:none}
+  .h-liste{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto}
+  .h-liste button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-weight:700;padding:9px 12px;border-radius:14px;cursor:pointer}
+  .h-liste button.on{background:rgba(255,255,255,.95);color:#2b2b8a}
+  .h-liste .lib{font-size:12.5px;font-weight:800;opacity:.85;text-transform:uppercase;letter-spacing:.04em;margin-top:4px}
   .pill{border:1px solid var(--line2);background:rgba(255,255,255,.12);color:#fff;font-weight:700;font-size:14px;padding:9px 15px;border-radius:99px;cursor:pointer;font-family:inherit}
   .pill.on{background:var(--green);border-color:var(--green);color:#063b1e}
   .taux{font-size:14px;font-weight:800;padding:8px 14px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid var(--line2);white-space:nowrap}
@@ -652,13 +659,20 @@
           <div class="ca-lib">✅ Chiffre d'affaires · <span id="h-lib">ce mois</span></div>
           <div class="ca" id="h-ca">0 $</div>
           <span class="tendance" id="h-tend"></span>
+          <div class="h-info" id="h-info"></div>
           <div class="courbe" id="h-courbe"></div>
           <div class="pills" id="h-pills">
             <button class="pill" data-p="jour">Aujourd'hui</button>
             <button class="pill" data-p="semaine">Cette semaine</button>
             <button class="pill on" data-p="mois">Ce mois</button>
             <button class="pill" data-p="annee">Cette année</button>
+            <button class="pill" data-p="date">📅 Une date</button>
+            <button class="pill" data-p="moisx">🗓️ Mois passés</button>
+            <button class="pill" data-p="tout">∑ Toutes les ventes</button>
           </div>
+          <div class="h-choix hide" id="h-choix-date"><button class="pill" onclick="decalerAccueil(-1)" aria-label="Jour précédent">◀</button><input type="date" id="h-date-in" oninput="hDate=this.value||hDate;afficherAccueil()" onchange="hDate=this.value||hDate;afficherAccueil()"><button class="pill" onclick="decalerAccueil(1)" aria-label="Jour suivant">▶</button></div>
+          <div class="h-choix hide" id="h-choix-mois"><button class="pill" onclick="decalerAccueil(-1)" aria-label="Mois précédent">◀</button><input type="month" id="h-mois-in" oninput="hMois=this.value||hMois;afficherAccueil()" onchange="hMois=this.value||hMois;afficherAccueil()"><button class="pill" onclick="decalerAccueil(1)" aria-label="Mois suivant">▶</button></div>
+          <div class="h-liste hide" id="h-liste"></div>
         </div>
         <div class="hero-d">
           <div class="taux" id="h-taux"></div>
@@ -1262,7 +1276,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-11-28 · stock en premier dans les échanges';
+const VERSION = '2026-12-05 · ventes par date, mois et total';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -3728,11 +3742,23 @@ function afficherRapport(){
 }
 
 /* Accueil */
-let periode = 'mois';
+let periode = 'mois', hDate = jour(new Date()), hMois = jour(new Date()).slice(0,7);
 const LIB = { jour:["aujourd'hui","vs hier"], semaine:['cette semaine','vs la semaine dernière'], mois:['ce mois','vs le mois dernier'], annee:['cette année',"vs l'année dernière"] };
+const nomMois = m => { const t = new Date(m + '-15T12:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}); return t.charAt(0).toUpperCase() + t.slice(1); };
+function libPeriode(p){
+  if(p==='date') return [ hDate===jour(new Date()) ? "aujourd'hui" : 'le ' + new Date(hDate+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}), 'vs la veille' ];
+  if(p==='moisx') return [ nomMois(hMois), 'vs le mois précédent' ];
+  if(p==='tout') return [ 'toutes les ventes', '' ];
+  return LIB[p];
+}
+// Date de la toute première vente (début de « Toutes les ventes »)
+function premiereVente(){ let m = null; db.ventes.forEach(v => { if(!m || v.date < m) m = v.date; }); return m ? new Date(m) : new Date(); }
 // Début et fin d'une période (décalage -1 = période précédente)
 function bornes(p, dec=0){
   const n = new Date(); let a, b;
+  if(p==='date'){ a = new Date(hDate + 'T00:00'); a.setDate(a.getDate()+dec); b = new Date(a); b.setDate(a.getDate()+1); return [a, b]; }
+  if(p==='moisx'){ const [y,m] = hMois.split('-').map(Number); return [new Date(y, m-1+dec, 1), new Date(y, m+dec, 1)]; }
+  if(p==='tout'){ const d = premiereVente(); a = new Date(d.getFullYear(), d.getMonth(), d.getDate()); b = new Date(n.getFullYear(), n.getMonth(), n.getDate()+1); return dec ? [a, a] : [a, b]; }
   if(p==='jour'){ a = new Date(n.getFullYear(), n.getMonth(), n.getDate()+dec); b = new Date(a); b.setDate(a.getDate()+1); }
   else if(p==='semaine'){ const l = (n.getDay()+6)%7; a = new Date(n.getFullYear(), n.getMonth(), n.getDate()-l+7*dec); b = new Date(a); b.setDate(a.getDate()+7); }
   else if(p==='mois'){ a = new Date(n.getFullYear(), n.getMonth()+dec, 1); b = new Date(n.getFullYear(), n.getMonth()+dec+1, 1); }
@@ -3744,7 +3770,9 @@ const somme = l => l.reduce((s,v) => s+v.total, 0);
 function courbe(p){
   const [a, b] = bornes(p), l = ventesEntre(a, b);
   let n, idx;
-  if(p==='jour'){ n = 24; idx = d => d.getHours(); }
+  if(p==='jour' || p==='date'){ n = 24; idx = d => d.getHours(); }
+  else if(p==='moisx'){ n = new Date(a.getFullYear(), a.getMonth()+1, 0).getDate(); idx = d => d.getDate()-1; }
+  else if(p==='tout'){ const now = new Date(); n = Math.max(2, (now.getFullYear()-a.getFullYear())*12 + now.getMonth()-a.getMonth() + 1); idx = d => (d.getFullYear()-a.getFullYear())*12 + d.getMonth()-a.getMonth(); }
   else if(p==='semaine'){ n = 7; idx = d => Math.floor((d - a)/864e5); }
   else if(p==='mois'){ n = new Date(a.getFullYear(), a.getMonth()+1, 0).getDate(); idx = d => d.getDate()-1; }
   else { n = 12; idx = d => d.getMonth(); }
@@ -3765,16 +3793,37 @@ function afficherAccueil(){
   $('h-salut').textContent = (h<12 ? 'Bonjour ☀️' : h<18 ? 'Bon après-midi 🌤️' : 'Bonsoir 🌙') + ', ' + nom + ' 👋';
   const dt = new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   $('h-date').textContent = dt.replace(/(^|\s)\S/g, c => c.toUpperCase());
-  const [a,b] = bornes(periode), [pa,pb] = bornes(periode,-1);
-  const ca = somme(ventesEntre(a,b)), avant = somme(ventesEntre(pa,pb));
-  $('h-lib').textContent = LIB[periode][0];
+  const [a,b] = bornes(periode), [pa,pb] = bornes(periode,-1), L = libPeriode(periode), lv = ventesEntre(a,b);
+  const ca = somme(lv), avant = periode==='tout' ? 0 : somme(ventesEntre(pa,pb));
+  $('h-lib').textContent = L[0];
   $('h-ca').textContent = argent(ca);
   const t = $('h-tend');
-  if(avant > 0){ const pc = Math.round((ca-avant)/avant*100); t.textContent = (pc>=0?'▲ ':'▼ ') + Math.abs(pc) + ' % ' + LIB[periode][1]; t.classList.toggle('bas', pc<0); t.classList.remove('hide'); }
-  else if(ca > 0){ t.textContent = '▲ Premières ventes'; t.classList.remove('bas'); t.classList.remove('hide'); }
+  if(periode==='tout') t.classList.add('hide');
+  else if(avant > 0){ const pc = Math.round((ca-avant)/avant*100); t.textContent = (pc>=0?'▲ ':'▼ ') + Math.abs(pc) + ' % ' + L[1]; t.classList.toggle('bas', pc<0); t.classList.remove('hide'); }
+  else if(ca > 0 && periode!=='date' && periode!=='moisx'){ t.textContent = '▲ Premières ventes'; t.classList.remove('bas'); t.classList.remove('hide'); }
   else t.classList.add('hide');
+  // Nombre de ventes et d'articles, devises encaissées
+  const nbArt = lv.reduce((s,v) => s + v.lignes.reduce((x,l) => x + (+l.qte||0), 0), 0), enc = encaisse(lv);
+  $('h-info').textContent = lv.length ? `🧾 ${lv.length} vente${lv.length>1?'s':''} · 📦 ${nbArt} article${nbArt>1?'s':''}` + (enc['$'] || enc.FC ? ' · ' + [enc['$'] ? fmtDev(enc['$'],'$') : '', enc.FC ? fmtDev(enc.FC,'FC') : ''].filter(Boolean).join(' + ') + ' encaissés' : '')
+    + (periode==='tout' ? ' · depuis le ' + premiereVente().toLocaleDateString('fr-FR') : '') : (periode==='date' || periode==='moisx' ? 'Aucune vente sur cette période.' : '');
+  // Choix de la date / du mois, liste des mois ou des années
+  $('h-choix-date').classList.toggle('hide', periode!=='date'); $('h-choix-mois').classList.toggle('hide', periode!=='moisx');
+  if(periode==='date' && document.activeElement !== $('h-date-in')) $('h-date-in').value = hDate;
+  if(periode==='moisx' && document.activeElement !== $('h-mois-in')) $('h-mois-in').value = hMois;
+  const li = $('h-liste');
+  if(periode==='moisx' || periode==='tout'){
+    const parMois = {}; db.ventes.forEach(v => { const k = jour(v.date).slice(0,7); const o = parMois[k] = parMois[k] || { ca:0, n:0 }; o.ca += v.total; o.n++; });
+    const mois = Object.keys(parMois).sort().reverse();
+    let h = '';
+    if(periode==='tout'){
+      const parAn = {}; mois.forEach(k => { const y = k.slice(0,4); const o = parAn[y] = parAn[y] || { ca:0, n:0 }; o.ca += parMois[k].ca; o.n += parMois[k].n; });
+      h += '<div class="lib">Par année</div>' + Object.keys(parAn).sort().reverse().map(y => `<button onclick="hMois='${(y + '-12') > jour(new Date()).slice(0,7) ? jour(new Date()).slice(0,7) : y + '-12'}';periode='moisx';afficherAccueil()"><span>${y} · ${parAn[y].n} vente${parAn[y].n>1?'s':''}</span><span>${argent(parAn[y].ca)}</span></button>`).join('');
+    }
+    h += '<div class="lib">Par mois</div>' + (mois.length ? mois.map(k => `<button class="${periode==='moisx' && k===hMois ? 'on' : ''}" onclick="hMois='${k}';periode='moisx';afficherAccueil()"><span>${nomMois(k)} · ${parMois[k].n} vente${parMois[k].n>1?'s':''}</span><span>${argent(parMois[k].ca)}</span></button>`).join('') : '<div class="lib" style="text-transform:none">Aucune vente.</div>');
+    li.innerHTML = h; li.classList.remove('hide');
+  } else li.classList.add('hide');
   $('h-courbe').innerHTML = courbe(periode);
-  document.querySelectorAll('.pill').forEach(x => x.classList.toggle('on', x.dataset.p===periode));
+  document.querySelectorAll('#h-pills .pill').forEach(x => x.classList.toggle('on', x.dataset.p===periode));
   $('h-taux').textContent = db.taux ? '💱 1 $ = ' + (+db.taux).toLocaleString('fr-FR') + ' FC' : '💵 Devise : ' + db.devise;
   const tot = db.produits.length, out = db.produits.filter(p=>p.stock<=0).length, bas = db.produits.filter(p=>p.stock>0 && p.stock<=p.seuil).length, ok = tot-out-bas;
   $('h-anneau').innerHTML = anneau(tot ? Math.round(ok/tot*100) : 100);
@@ -3787,7 +3836,12 @@ function afficherAccueil(){
     <div class="mt">${argent(v.total)}</div><button class="btn small alt" onclick="voirRecu('${v.id}')">🖨️</button></div>`).join('')
     : '<p class="muted" style="margin:0">Aucune vente pour le moment.</p>';
 }
-document.querySelectorAll('.pill').forEach(b => b.onclick = () => { periode = b.dataset.p; afficherAccueil(); });
+document.querySelectorAll('#h-pills .pill').forEach(b => b.onclick = () => { periode = b.dataset.p; afficherAccueil(); });
+function decalerAccueil(n){
+  if(periode==='date'){ const d = new Date(hDate + 'T12:00'); d.setDate(d.getDate()+n); hDate = jour(d); }
+  else if(periode==='moisx'){ const [y,m] = hMois.split('-').map(Number), d = new Date(y, m-1+n, 1); hMois = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); }
+  afficherAccueil();
+}
 
 /* Recherche */
 function ouvrirRecherche(){ aller('accueil'); setTimeout(() => $('q').focus(), 50); }
