@@ -495,6 +495,8 @@
   .sync-guide summary{cursor:pointer;font-weight:700}
   .sync-guide ol{padding-left:20px;margin:8px 0}
   #sync-mini{display:block;margin-bottom:4px}
+  #sync-pastille{flex:0 0 auto;border:0;border-radius:99px;padding:5px 9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;background:rgba(52,199,89,.22);color:var(--green)}
+  #sync-pastille.att{background:rgba(255,159,10,.22);color:var(--orange)}#sync-pastille.err{background:rgba(255,69,58,.22);color:var(--red)}
 
   #s-liste tr.nouveau td{background:rgba(46,204,113,.22);transition:background .6s}
   td.acts{white-space:nowrap}
@@ -645,6 +647,7 @@
   <div class="contenu">
     <header class="top">
       <h1 id="titre">Accueil</h1>
+      <button id="sync-pastille" class="hide" onclick="syncMaintenant();toast('🔄 Synchronisation…')" title="Synchroniser maintenant"></button>
       <div class="marque" onclick="aller('accueil')">
         <img class="logo" src="logo.png" alt="Complast – Leader des matelas">
         <figure class="gerant"><img src="gerant.jpg" alt="Kevine Ilunga, gérant"><figcaption><span>Gérant :</span> <span>Kevine Ilunga</span></figcaption></figure>
@@ -1282,7 +1285,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-05 · évolution des ventes';
+const VERSION = '2026-12-06 · synchro renforcée';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -4097,6 +4100,7 @@ function majRegles(){
 function etatSync(t, cls){
   const e = $('sync-etat'); if(e){ e.textContent = t; e.className = 'sync-etat' + (cls ? ' '+cls : ''); }
   const m = $('sync-mini'); if(m) m.textContent = Sync.actif ? (cls==='ok' ? '☁️ synchronisé' : cls==='err' ? '⚠️ synchro en erreur' : '☁️ en attente…') : '';
+  const pa = $('sync-pastille'); if(pa){ pa.classList.toggle('hide', !Sync.actif); pa.className = (Sync.actif ? '' : 'hide ') + (cls==='ok' ? '' : cls||'att'); pa.textContent = cls==='ok' ? '☁️ ✓' : cls==='err' ? '☁️ ⚠️' : '☁️ …'; pa.title = t; }
 }
 function afficherSync(){
   const p = syncParams();
@@ -4143,6 +4147,8 @@ async function demarrerSync(envoyerTout){
   }catch(e){ Sync.actif = false; etatSync(navigator.onLine ? 'Erreur de synchronisation' : 'Hors ligne – en attente', navigator.onLine ? 'err' : 'att'); }
 }
 function ecouterSync(){
+  if(!Sync.fs) return;
+  Sync.derniereEcoute = Date.now();
   Sync.ecoutes.forEach(f => { try{ f(); }catch(e){} }); Sync.ecoutes = [];
   const TS = firebase.firestore.Timestamp;
   SYNC_COLL.forEach(c => {
@@ -4188,7 +4194,7 @@ function recevoirConfig(d){
   try{ localStorage.setItem(CLE, JSON.stringify(db)); }catch(e){}
   clearTimeout(syncRafraichir); syncRafraichir = setTimeout(rafraichir, 250);
 }
-function syncPlanifier(){ if(!Sync.actif) return; clearTimeout(Sync.timer); Sync.timer = setTimeout(pousserSync, 1200); }
+function syncPlanifier(){ if(!Sync.actif) return; clearTimeout(Sync.timer); Sync.timer = setTimeout(pousserSync, 400); }
 async function pousserSync(){
   if(!Sync.actif || !Sync.fs) return;
   if(Sync.envoiEnCours){ Sync.aRefaire = true; return; }
@@ -4229,7 +4235,17 @@ async function desactiverSync(){
   try{ await firebase.auth().signOut(); }catch(e){}
   localStorage.removeItem(SYNC_CLE); localStorage.removeItem(SYNC_BASE); afficherSync(); etatSync('Désactivée');
 }
-window.addEventListener('online', () => { if(syncParams()) Sync.actif ? pousserSync() : demarrerSync(false); });
+window.addEventListener('online', () => { if(syncParams()) Sync.actif ? (ecouterSync(), pousserSync()) : demarrerSync(false); });
+// Le téléphone coupe la connexion en direct quand l'appli passe en arrière-plan : on envoie tout de suite, et on se reconnecte au retour
+document.addEventListener('visibilitychange', () => {
+  if(!syncParams()) return;
+  if(document.visibilityState==='hidden'){ if(Sync.actif){ clearTimeout(Sync.timer); pousserSync(); } }
+  else if(Sync.actif){ ecouterSync(); pousserSync(); } else demarrerSync(false);
+});
+window.addEventListener('pagehide', () => { if(Sync.actif){ clearTimeout(Sync.timer); pousserSync(); } });
+window.addEventListener('focus', () => { if(Sync.actif && Date.now() - (Sync.derniereEcoute||0) > 30000){ ecouterSync(); pousserSync(); } });
+// Filet de sécurité : toutes les 60 s, on renvoie ce qui reste et on relance l'écoute (rattrape ce qui aurait été manqué)
+setInterval(() => { if(Sync.actif && navigator.onLine && document.visibilityState==='visible'){ ecouterSync(); pousserSync(); } }, 60000);
 window.addEventListener('offline', () => { if(Sync.actif) etatSync('Hors ligne – en attente', 'att'); });
 if(syncParams()) demarrerSync(false); else afficherSync();
 
