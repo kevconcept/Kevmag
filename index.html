@@ -44,6 +44,7 @@
   .item i{font-style:normal;font-size:20px;width:24px;text-align:center}
   .item:hover{background:rgba(255,255,255,.05)}
   .item.on{background:rgba(255,255,255,.1);font-weight:800;border-left-color:var(--orange)}
+  .lien-app{text-decoration:none;flex-wrap:wrap;row-gap:0}.lien-app img{width:24px;height:24px;border-radius:6px;flex:0 0 24px}.lien-app small{flex-basis:100%;padding-left:38px;font-size:12.5px;color:var(--muted);font-weight:400}
   .side .titre-sec{font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin:16px 16px 4px}
   .side .bas-side{margin-top:auto;color:var(--muted);font-size:12px;padding:12px 16px}
 
@@ -652,6 +653,8 @@
     <button class="item" data-v="rapport"><i>📊</i><svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Rapport</button>
     <div class="titre-sec">Magasin</div>
     <button class="item" data-v="reglages"><i>⚙️</i><svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button>
+    <div class="titre-sec">Autres applications</div>
+    <a class="item lien-app" href="cn-genius/" target="_blank" rel="noopener" onclick="fermerMenu()" title="Pharmacie, bar et bureau de change"><img src="cn-genius/favicon.png" alt="" width="24" height="24">CN Genius<small>Pharmacie · Bar · Change ↗</small></a>
     <div class="bas-side"><span id="sync-mini"></span>Kevmag · <span class="v-version"></span></div>
   </aside>
 
@@ -1297,7 +1300,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-06 · menu ☰ téléphone';
+const VERSION = '2026-12-07 · lien CN Genius';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
