@@ -55,6 +55,7 @@ Application de gestion pour le magasin de meubles Complast (Bibwa, N'sele, Kinsh
 - **Animation en arrière-plan** : les photos des produits Complast (dossier `fond/`) défilent doucement derrière l’application (fondu + zoom lent), désactivable dans Réglages → Apparence.
 - **Apparence** : thème « iOS 26 · Liquid Glass » par défaut (verre translucide, barre d’onglets flottante, grands titres, clair/sombre selon l’iPhone) ou « Nuit étoilée », au choix dans Réglages.
 - **Réglages** : devise ($ ou FC), sauvegarde et restauration des données.
+- **Autres applications** (menu latéral / ☰) : lien vers **CN Genius** (pharmacie, bar, bureau de change), ouvert dans une nouvelle fenêtre.
 
 ## Utilisation
 Ouvrir `index.html` dans un navigateur (téléphone ou ordinateur). Aucune installation nécessaire.

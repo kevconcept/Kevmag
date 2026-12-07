@@ -1,6 +1,6 @@
 // Kevmag : permet d'ouvrir l'application sans internet.
 // Avec internet, la dernière version est toujours chargée ; sinon, la copie gardée sur l'appareil est utilisée.
-const CACHE = 'kevmag-v88';
+const CACHE = 'kevmag-v89';
 const FICHIERS = ['./', './index.html', './manifest.json', './logo.png', './gerant.jpg', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -9,7 +9,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(cles => Promise.all(cles.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(cles => Promise.all(cles.filter(k => /^kevmag-v\d+$/.test(k) && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
