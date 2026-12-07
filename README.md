@@ -1,3 +1,15 @@
+# Kevmag Gestion – Pharmacie, Bar et Bureau de change
+
+Application séparée, dans le dossier `gestion/` : **https://kevconcept.github.io/Kevmag/gestion/** (installable sur l'écran d'accueil comme Kevmag, fonctionne sans internet, données gardées sur l'appareil).
+
+- **Accueil** : bénéfice net du jour et du mois, ventes de la pharmacie et du bar, gain du bureau de change, soldes des caisses FC / $ / €, alertes.
+- **💊 Pharmacie** : stock par **lots avec date d'expiration** (forme, dosage, catégorie, unité de vente, prix d'achat et de vente en FC ou $, seuil d'alerte) ; vente avec recherche instantanée, patient et prescripteur, paiement en FC ou en $ (monnaie à rendre) ; sortie automatique du lot qui expire en premier, **les lots périmés ne sont jamais vendus** ; alertes stock bas / périmés / expirent bientôt, retrait des lots (pertes), liste de commande sur WhatsApp ; reçu imprimable et WhatsApp ; annulation qui remet le stock dans les bons lots.
+- **🍺 Bar** : commandes par **table** (ou client, serveur), boutons rapides par catégorie, addition imprimable, encaissement en FC ou $ ; stock en **casiers + unités**, entrées d'achat au prix du casier, **inventaire** (manquants comptés en pertes) ; ventes et marge du jour.
+- **💱 Bureau de change** (FC, $, €) : taux d'achat et de vente du $ et de l'€, historique des taux, envoi des taux sur WhatsApp ; opération dans les deux sens (montant donné ou montant voulu, y compris $ ↔ €), vérification de la caisse disponible, gain estimé, bordereau imprimable ; caisse par devise (dépôts, retraits, soldes) ; journal du jour.
+- **📊 Rapports** : par jour ou par mois, pour chaque activité : chiffre d'affaires, coût d'achat, marge, pertes, dépenses, bénéfice net ; impression / PDF, WhatsApp, export Excel (CSV). **Dépenses** par activité (FC ou $). **Réglages** : noms, adresse, taux de référence, sauvegarde / restauration.
+
+---
+
 # Kevmag – Gestion du magasin Complast
 
 Application de gestion pour le magasin de meubles Complast (Bibwa, N'sele, Kinshasa).
