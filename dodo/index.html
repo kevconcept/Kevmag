@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dodo service">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>Dodo service · Pharmacie, Bar, Change</title>
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--mu:#64748b;--bd:#e2e8f0;--pr:#0f172a;--ph:#0f9d58;--ba:#d97706;--ch:#2563eb;--ok:#16a34a;--wa:#d97706;--er:#dc2626;--r:14px}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1120;--card:#111827;--tx:#e5e7eb;--mu:#94a3b8;--bd:#1f2937;--pr:#e5e7eb}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:20;background:#0f172a;color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;margin:0;flex:1}
+.syncp{background:rgba(255,255,255,.12);border:0;border-radius:10px;padding:6px 8px;color:#fff;cursor:pointer;font-size:12.5px}.syncp.err{background:#dc2626}.syncp.att{background:#b45309}.syncp.hidden{display:none}
+header .rate{background:rgba(255,255,255,.12);border:0;border-radius:10px;padding:6px 10px;color:#fff;cursor:pointer;font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:14px 14px 100px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--card);border-top:1px solid var(--bd);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;max-width:160px;border:0;background:none;padding:8px 4px 10px;font-size:12px;color:var(--mu);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button span{font-size:22px;line-height:1}
+nav button.on{color:var(--tx);font-weight:700}
+h2.ttl{margin:4px 0 10px;font-size:22px;border-left:5px solid var(--c);padding-left:10px}
+h3{margin:0 0 10px;font-size:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.cols{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:860px){.cols{grid-template-columns:1.2fr 1fr}}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.chip{border:1px solid var(--bd);background:var(--card);border-radius:999px;padding:7px 13px;white-space:nowrap;cursor:pointer}
+.chip.on{background:var(--pr);color:var(--bg);border-color:var(--pr)}
+.btn{border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600}
+.btn.primary{background:var(--pr);color:var(--bg);border-color:var(--pr)}
+.btn.green{background:var(--ok);color:#fff;border-color:var(--ok)}
+.btn.red{background:var(--er);color:#fff;border-color:var(--er)}
+.btn.ghost{background:none}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn.block{width:100%;padding:13px;font-size:16px;margin-top:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.input,select,textarea,input[type=date],input[type=month]{width:100%;border:1px solid var(--bd);background:var(--bg);border-radius:10px;padding:10px 12px}
+.input.big{font-size:17px;padding:13px}
+label{display:block;font-size:13px;color:var(--mu);margin-bottom:8px}
+label>input,label>select,label>textarea{margin-top:3px;color:var(--tx)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;width:100%;border:1px solid var(--bd);background:var(--card);border-radius:12px;padding:10px 12px;cursor:pointer}
+.item:disabled{opacity:.5}
+.item .right,.right{text-align:right}
+.muted{color:var(--mu)}
+.small{font-size:12.5px}
+.badge{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:700;background:var(--bd);color:var(--tx)}
+.badge.ok{background:#dcfce7;color:#166534}.badge.warn{background:#fef3c7;color:#92400e}.badge.err{background:#fee2e2;color:#991b1b}.badge.info{background:#dbeafe;color:#1e40af}
+.kpi{font-size:24px;font-weight:800;margin:2px 0}
+.act{border-top:5px solid var(--c)}
+.total{display:flex;justify-content:space-between;align-items:baseline;font-size:20px;margin-top:10px;border-top:2px dashed var(--bd);padding-top:10px}
+.line{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.line .n{flex:1}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button{width:32px;height:32px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);cursor:pointer;font-size:17px}
+.qty b{min-width:26px;text-align:center}
+.prods{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.prod{border:1px solid var(--bd);background:var(--bg);border-radius:12px;padding:10px;cursor:pointer;text-align:left;min-height:78px}
+.prod b{display:block;font-size:14px}
+.prod:disabled{opacity:.4}
+.tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.tbl{border:2px solid var(--ba);border-radius:14px;padding:12px;background:var(--card);cursor:pointer;text-align:left}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{padding:7px 6px;border-bottom:1px solid var(--bd);text-align:left}
+table.t th{color:var(--mu);font-weight:600;font-size:12.5px}
+table.t td.r,table.t th.r{text-align:right}
+.res{background:var(--bg);border-radius:12px;padding:12px;margin-top:8px}
+.res .big{font-size:26px;font-weight:800}
+.empty{text-align:center;color:var(--mu);padding:24px 10px}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.modal.hidden{display:none}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:640px){.modal{align-items:center}.sheet{border-radius:18px}}
+.sheet .x{float:right;border:0;background:var(--bg);border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:16px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(30px);opacity:0;background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;z-index:60;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.ticket{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;max-width:80mm;margin:0 auto;background:#fff;color:#000;padding:10px;border:1px dashed #bbb}
+.ticket .c{text-align:center}.ticket hr{border:0;border-top:1px dashed #000;margin:6px 0}
+.ticket table{width:100%;border-collapse:collapse}.ticket td{padding:1px 0;vertical-align:top}.ticket td.r{text-align:right;white-space:nowrap}
+.a4{background:#fff;color:#000;padding:10px;font-size:13px}
+.a4 table{width:100%;border-collapse:collapse}.a4 td,.a4 th{border:1px solid #999;padding:4px 6px;text-align:left}.a4 .r{text-align:right}
+#print{display:none}
+@media print{body>*:not(#print){display:none!important}#print{display:block}.ticket{border:0}}
+.money{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sep{height:1px;background:var(--bd);margin:12px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏢 Dodo service</h1>
+  <button class="syncp hidden" id="syncP" onclick="go('plus','reglages')"></button>
+  <button class="rate" id="hdrRate" onclick="editTaux()"></button>
+</header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()"><div class="sheet" id="modalBody"></div></div>
+<div id="toast"></div>
+<div id="print"></div>
+<input type="file" id="fileRestore" accept=".json,application/json" hidden onchange="restaurer(this)">
+<script>
+'use strict';
+/* ================== Données ================== */
+const KEY = 'kevmag-gestion-v1';
+const ACT = {
+  pharma: { nom: 'Pharmacie', ic: '💊', c: 'var(--ph)' },
+  bar: { nom: 'Bar', ic: '🍺', c: 'var(--ba)' },
+  change: { nom: 'Bureau de change', ic: '💱', c: 'var(--ch)' },
+  general: { nom: 'Général', ic: '🏢', c: 'var(--mu)' }
+};
+const DEV = { CDF: { s: 'FC', d: 0, nom: 'Franc congolais' }, USD: { s: '$', d: 2, nom: 'Dollar américain' }, EUR: { s: '€', d: 2, nom: 'Euro' } };
+const FORMES = ['Comprimé', 'Gélule', 'Sirop', 'Suspension', 'Injectable', 'Perfusion', 'Pommade / Crème', 'Collyre', 'Suppositoire', 'Sachet', 'Ovule', 'Matériel médical', 'Autre'];
+const CATS_P = ['Antalgique', 'Antibiotique', 'Antipaludéen', 'Anti-inflammatoire', 'Antihypertenseur', 'Antidiabétique', 'Gastro-entérologie', 'Vitamines / Fortifiants', 'Dermatologie', 'Pédiatrie', 'Matériel médical', 'Autre'];
+const UNITES = ['Unité', 'Plaquette', 'Boîte', 'Flacon', 'Ampoule', 'Sachet', 'Tube', 'Pièce'];
+const CATS_B = ['Bières', 'Boissons sucrées', 'Eaux', 'Jus', 'Spiritueux', 'Vins', 'Cigarettes', 'Nourriture', 'Autres'];
+const MODES = ['Espèces', 'Mobile money', 'Carte bancaire', 'Crédit / Assurance'];
+
+function defaults() {
+  return {
+    v: 1,
+    config: { nomPharma: 'Ma Pharmacie', nomBar: 'Mon Bar', nomChange: 'Bureau de change', adresse: 'Kinshasa, RD Congo', tel: '', taux: 2850, pied: 'Merci pour votre confiance !', alerteExp: 90 },
+    seq: { PH: 0, BR: 0, CH: 0 },
+    pharma: { produits: [], ventes: [], entrees: [], pertes: [] },
+    bar: { produits: [], ventes: [], tables: [], entrees: [], pertes: [] },
+    change: { taux: { USD: { achat: 2820, vente: 2870 }, EUR: { achat: 3050, vente: 3150 } }, histTaux: [], fonds: [], operations: [] },
+    depenses: []
+  };
+}
+function merge(a, b) {
+  for (const k in b) {
+    if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) merge(a[k], b[k]);
+    else a[k] = b[k];
+  }
+  return a;
+}
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.v) return merge(defaults(), d); } catch (e) {}
+  return defaults();
+}
+let D = load();
+function saveLocal() {
+  try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { toast('⚠️ Enregistrement impossible (mémoire pleine) : faites une sauvegarde'); }
+}
+function save() { saveLocal(); if (typeof syncPlanifier === 'function') syncPlanifier(); }
+
+/* ================== Outils ================== */
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sum = (a, f) => a.reduce((s, x) => s + (Number(f(x)) || 0), 0);
+const r2 = n => Math.round(n * 100) / 100;
+const rd = (n, dev) => dev === 'CDF' ? Math.round(n) : r2(n);
+const ceilD = (n, dev) => dev === 'CDF' ? Math.ceil(n - 1e-9) : Math.ceil(n * 100 - 1e-9) / 100;
+const pad = n => String(n).padStart(2, '0');
+function num(v) { if (typeof v === 'number') return v; const n = parseFloat(String(v || '').replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : 0; }
+function fmt(n, dev = 'CDF') {
+  const d = DEV[dev].d; n = Number(n) || 0;
+  const s = n.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/[  ]/g, ' ');
+  return s + ' ' + DEV[dev].s;
+}
+const fc = n => fmt(n, 'CDF');
+const usd = n => fmt(n, 'USD');
+const taux = () => D.config.taux || 1;
+function dstr(d = new Date()) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function nowIso() { const d = new Date(); return dstr(d) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+function fdate(s) { if (!s) return ''; const [y, m, d] = s.slice(0, 10).split('-'); return `${d}/${m}/${y}` + (s.length > 10 ? ' ' + s.slice(11, 16) : ''); }
+function fper(per) { if (per.length === 7) { const [y, m] = per.split('-'); return new Date(y, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); } return new Date(per + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+const inPeriod = (iso, per) => !!iso && iso.slice(0, per.length) === per;
+function addDays(n) { return dstr(new Date(Date.now() + n * 864e5)); }
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const match = (text, q) => { const t = norm(text); return norm(q).split(/\s+/).filter(Boolean).every(w => t.includes(w)); };
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2800); }
+function openModal(html) { $('#modalBody').innerHTML = '<button class="x" onclick="closeModal()">✕</button>' + html; $('#modal').classList.remove('hidden'); }
+function closeModal() { $('#modal').classList.add('hidden'); $('#modalBody').innerHTML = ''; }
+function val(id) { const e = document.getElementById(id); return e ? e.value.trim() : ''; }
+function opts(list, sel) { return list.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(l)}</option>`; }).join(''); }
+function moneyField(k, label, valFc) {
+  const v = valFc ? Math.round(valFc) : '';
+  return `<label>${label}<div class="money"><input class="input" id="f_${k}" inputmode="decimal" placeholder="en FC" value="${v}" oninput="syncM('${k}','fc')"><input class="input" id="f_${k}_u" inputmode="decimal" placeholder="en $" value="${v ? r2(v / taux()) : ''}" oninput="syncM('${k}','usd')"></div></label>`;
+}
+function syncM(k, src) {
+  if (src === 'fc') { const n = num(val('f_' + k)); $('#f_' + k + '_u').value = n ? r2(n / taux()) : ''; }
+  else { const n = num(val('f_' + k + '_u')); $('#f_' + k).value = n ? Math.round(n * taux()) : ''; }
+}
+function download(name, content, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function whatsapp(txt) { window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); }
+function printHtml(html) { $('#print').innerHTML = html; setTimeout(() => window.print(), 50); }
+
+/* ================== État de l'écran ================== */
+const S = {
+  tab: 'home',
+  sub: { pharma: 'caisse', bar: 'commandes', change: 'operation', plus: 'rapport' },
+  cart: [], patient: '', prescripteur: '',
+  pay: { devise: 'CDF', mode: 'Espèces', recu: '' },
+  q: '', qs: '', pFiltre: 'tous', qb: '',
+  dateP: dstr(), dateB: dstr(), dateC: dstr(),
+  tableId: null, barCat: 'Tous',
+  chg: { de: 'USD', vers: 'CDF', montant: '', sens: 'donne', client: '', tel: '', piece: '' },
+  rap: { type: 'jour', val: dstr() },
+  depPer: dstr().slice(0, 7)
+};
+
+function go(tab, sub) { S.tab = tab; if (sub) S.sub[tab] = sub; render(); window.scrollTo(0, 0); }
+function subtabs(tab, items) {
+  return `<div class="chips">${items.map(([k, l]) => `<button class="chip ${S.sub[tab] === k ? 'on' : ''}" onclick="go('${tab}','${k}')">${l}</button>`).join('')}</div>`;
+}
+function render() {
+  $('#hdrRate').innerHTML = `1 $ = ${fc(taux())} ✏️`;
+  const tabs = [['home', '🏠', 'Accueil'], ['pharma', '💊', 'Pharmacie'], ['bar', '🍺', 'Bar'], ['change', '💱', 'Change'], ['plus', '📊', 'Rapports']];
+  $('#nav').innerHTML = tabs.map(([k, i, l]) => `<button class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')"><span>${i}</span>${l}</button>`).join('');
+  $('#app').innerHTML = ({ home: vHome, pharma: vPharma, bar: vBar, change: vChange, plus: vPlus })[S.tab]();
+  if (S.tab === 'pharma' && S.sub.pharma === 'caisse') pResults();
+  if (S.tab === 'pharma' && S.sub.pharma === 'stock') pStockList();
+  if (S.tab === 'change' && S.sub.change === 'operation') cUpd();
+  etatSync(Sync.etat, Sync.cls);
+}
+
+function editTaux() {
+  openModal(`<h3>Taux de référence (pharmacie et bar)</h3>
+  <p class="muted small">Utilisé pour afficher les prix en $ et encaisser en dollars. Les taux du bureau de change se règlent dans Change → Taux.</p>
+  <label>1 dollar ($) = combien de francs congolais ?<input class="input big" id="f_taux" inputmode="decimal" value="${taux()}"></label>
+  <button class="btn block" onclick="document.getElementById('f_taux').value=D.change.taux.USD.vente">Reprendre le taux de vente du bureau de change (${fc(D.change.taux.USD.vente)})</button>
+  <button class="btn primary block" onclick="saveTaux()">Enregistrer</button>`);
+}
+function saveTaux() {
+  const t = num(val('f_taux')); if (t <= 0) return toast('Taux invalide');
+  D.config.taux = t; save(); closeModal(); render(); toast('Taux enregistré : 1 $ = ' + fc(t));
+}
+
+/* ================== Accueil ================== */
+function vHome() {
+  const t = dstr(), m = t.slice(0, 7);
+  const R = rapport(t), RM = rapport(m);
+  const al = pharmaAlertes();
+  const sol = soldes();
+  const barBas = D.bar.produits.filter(p => p.stock <= (p.seuil || 0)).length;
+  return `
+  <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <div><div class="muted">${esc(fper(t))}</div><div class="kpi">Bénéfice net du jour : ${fc(R.net)}</div><div class="muted small">Ce mois : ${fc(RM.net)} · ≈ ${usd(RM.net / taux())}</div></div>
+    <button class="btn" onclick="go('plus','rapport')">📊 Rapport détaillé</button>
+  </div>
+  <div class="grid3">
+    <div class="card act" style="--c:var(--ph)">
+      <h3>💊 ${esc(D.config.nomPharma)}</h3>
+      <div class="muted small">Ventes du jour (${R.pharma.n})</div>
+      <div class="kpi">${fc(R.pharma.ca)}</div>
+      <div class="muted small">Marge ${fc(R.pharma.marge)} · Mois : ${fc(RM.pharma.ca)}</div>
+      <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+        ${al.bas ? `<span class="badge warn">📉 ${al.bas} en stock bas</span>` : ''}
+        ${al.exp ? `<span class="badge err">⛔ ${al.exp} lot(s) périmé(s)</span>` : ''}
+        ${al.bientot ? `<span class="badge warn">⏳ ${al.bientot} lot(s) expirent bientôt</span>` : ''}
+        ${!al.bas && !al.exp && !al.bientot ? '<span class="badge ok">✔ Aucune alerte</span>' : ''}
+      </div>
+      <div class="btns"><button class="btn primary" onclick="go('pharma','caisse')">🛒 Vendre</button><button class="btn" onclick="go('pharma','stock')">📦 Stock</button><button class="btn" onclick="go('pharma','alertes')">⚠️ Alertes</button></div>
+    </div>
+    <div class="card act" style="--c:var(--ba)">
+      <h3>🍺 ${esc(D.config.nomBar)}</h3>
+      <div class="muted small">Ventes du jour (${R.bar.n})</div>
+      <div class="kpi">${fc(R.bar.ca)}</div>
+      <div class="muted small">Marge ${fc(R.bar.marge)} · Mois : ${fc(RM.bar.ca)}</div>
+      <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+        <span class="badge info">🪑 ${D.bar.tables.length} commande(s) ouverte(s) · ${fc(sum(D.bar.tables, tableTotal))}</span>
+        ${barBas ? `<span class="badge warn">📉 ${barBas} boisson(s) en stock bas</span>` : ''}
+      </div>
+      <div class="btns"><button class="btn primary" onclick="go('bar','commandes')">🍻 Commandes</button><button class="btn" onclick="go('bar','stock')">📦 Stock</button></div>
+    </div>
+    <div class="card act" style="--c:var(--ch)">
+      <h3>💱 ${esc(D.config.nomChange)}</h3>
+      <div class="muted small">Gain du jour (${R.change.n} opération(s))</div>
+      <div class="kpi">${fc(R.change.gain)}</div>
+      <div class="muted small">Mois : ${fc(RM.change.gain)}</div>
+      <table class="t" style="margin-top:6px"><tr><th>Caisse</th><th class="r">Solde</th></tr>
+        ${['CDF', 'USD', 'EUR'].map(d => `<tr><td>${DEV[d].nom}</td><td class="r"><b>${fmt(sol[d], d)}</b></td></tr>`).join('')}</table>
+      <div class="muted small" style="margin-top:6px">USD : achat ${fc(D.change.taux.USD.achat)} / vente ${fc(D.change.taux.USD.vente)} · EUR : ${fc(D.change.taux.EUR.achat)} / ${fc(D.change.taux.EUR.vente)}</div>
+      <div class="btns"><button class="btn primary" onclick="go('change','operation')">💱 Opération</button><button class="btn" onclick="go('change','caisse')">🏦 Caisse</button><button class="btn" onclick="go('change','taux')">📈 Taux</button></div>
+    </div>
+  </div>
+  ${(!D.pharma.produits.length && !D.bar.produits.length) ? `<div class="card empty">Première utilisation ? Ajoutez vos produits dans chaque activité,<br>ou essayez l'application avec des exemples.<div class="btns" style="justify-content:center"><button class="btn primary" onclick="chargerExemples()">✨ Charger des exemples</button></div></div>` : ''}`;
+}
+
+/* ================== Paiement (pharmacie et bar) ================== */
+function payBlock(tot, action, label) {
+  const t = taux(), dev = S.pay.devise;
+  return `
+  <div class="total"><span>Total</span><b>${fc(tot)}</b></div>
+  <div class="muted right small">≈ ${usd(tot / t)} (1 $ = ${fc(t)})</div>
+  <div class="row" style="margin-top:10px">
+    <label>Payé en<select onchange="S.pay.devise=this.value;S.pay.recu='';payRefresh()">${opts([['CDF', 'Francs congolais (FC)'], ['USD', 'Dollars ($)']], dev)}</select></label>
+    <label>Mode de paiement<select onchange="S.pay.mode=this.value">${opts(MODES, S.pay.mode)}</select></label>
+  </div>
+  <label>Montant reçu du client (${DEV[dev].s})<input class="input big" inputmode="decimal" value="${esc(S.pay.recu)}" placeholder="${fmt(dev === 'CDF' ? tot : ceilD(tot / t, 'USD'), dev)}" oninput="S.pay.recu=this.value;updRendu(${tot})"></label>
+  <div id="rendu" class="res">${renduHtml(tot)}</div>
+  <button class="btn green block" onclick="${action}">✅ ${label || 'Valider la vente'}</button>`;
+}
+function duIn(tot, dev) { return dev === 'CDF' ? tot : ceilD(tot / taux(), 'USD'); }
+function renduHtml(tot) {
+  const dev = S.pay.devise, du = duIn(tot, dev), recu = num(S.pay.recu);
+  if (!recu) return `À payer : <b>${fmt(du, dev)}</b>`;
+  const r = rd(recu - du, dev);
+  if (r < 0) return `<span style="color:var(--er)">Il manque <b>${fmt(-r, dev)}</b></span>`;
+  return `Monnaie à rendre : <b>${fmt(r, dev)}</b>${dev === 'USD' && r > 0 ? ` <span class="muted">(ou ${fc(Math.round(r * taux()))})</span>` : ''}`;
+}
+function updRendu(tot) { const e = $('#rendu'); if (e) e.innerHTML = renduHtml(tot); }
+function payRefresh() { if (S.tab === 'pharma') refreshCart(); else bEncaisser(); }
+function checkPay(tot) {
+  const dev = S.pay.devise, du = duIn(tot, dev), recu = num(S.pay.recu);
+  if (recu && recu < du - 1e-9) { toast('Montant reçu insuffisant'); return null; }
+  return { devise: dev, taux: taux(), du, recu: recu || du, rendu: recu ? rd(recu - du, dev) : 0, mode: S.pay.mode };
+}
+function resetPay() { S.pay = { devise: 'CDF', mode: 'Espèces', recu: '' }; }
+
+/* ================== PHARMACIE ================== */
+const pFind = id => D.pharma.produits.find(p => p.id === id);
+const pNom = p => [p.nom, p.dosage, p.forme].filter(Boolean).join(' · ');
+const pStock = p => sum(p.lots, l => l.qte);
+const lotValide = l => l.qte > 0 && (!l.exp || l.exp >= dstr());
+const pStockValide = p => sum(p.lots.filter(lotValide), l => l.qte);
+const lotsActifs = p => p.lots.filter(l => l.qte > 0).sort((a, b) => (a.exp || '9999').localeCompare(b.exp || '9999'));
+function expEtat(exp) { if (!exp) return ''; if (exp < dstr()) return 'expire'; if (exp <= addDays(D.config.alerteExp || 90)) return 'bientot'; return 'ok'; }
+function expBadge(exp) {
+  const e = expEtat(exp); if (!e) return '';
+  return `<span class="badge ${e === 'expire' ? 'err' : e === 'bientot' ? 'warn' : 'ok'}">${e === 'expire' ? '⛔ Périmé' : 'Exp.'} ${fdate(exp)}</span>`;
+}
+function pharmaAlertes() {
+  let bas = 0, exp = 0, bientot = 0;
+  for (const p of D.pharma.produits) {
+    if (pStockValide(p) <= (p.seuil || 0)) bas++;
+    for (const l of lotsActifs(p)) { const e = expEtat(l.exp); if (e === 'expire') exp++; else if (e === 'bientot') bientot++; }
+  }
+  return { bas, exp, bientot };
+}
+function vPharma() {
+  const al = pharmaAlertes(), n = al.bas + al.exp + al.bientot;
+  return `<h2 class="ttl" style="--c:var(--ph)">💊 ${esc(D.config.nomPharma)}</h2>` +
+    subtabs('pharma', [['caisse', '🛒 Vente'], ['stock', '📦 Stock'], ['ventes', '🧾 Ventes'], ['alertes', `⚠️ Alertes${n ? ' (' + n + ')' : ''}`]]) +
+    ({ caisse: pCaisse, stock: pStockView, ventes: pVentes, alertes: pAlertes })[S.sub.pharma]();
+}
+function pCaisse() {
+  return `<div class="cols">
+    <div class="card"><input class="input big" id="qP" placeholder="🔎 Médicament : nom, dosage, forme…" value="${esc(S.q)}" oninput="S.q=this.value;pResults()" autocomplete="off"><div id="resP" class="list"></div></div>
+    <div class="card" id="cartBox">${pCartHtml()}</div>
+  </div>`;
+}
+function pResults() {
+  const el = $('#resP'); if (!el) return;
+  let L = D.pharma.produits.filter(p => !S.q || match(pNom(p) + ' ' + p.categorie, S.q)).sort((a, b) => a.nom.localeCompare(b.nom)).slice(0, 50);
+  if (!D.pharma.produits.length) { el.innerHTML = `<div class="empty">Aucun médicament enregistré.<div class="btns" style="justify-content:center"><button class="btn primary" onclick="pForm()">＋ Ajouter un médicament</button></div></div>`; return; }
+  el.innerHTML = L.length ? L.map(p => {
+    const st = pStockValide(p), lot = lotsActifs(p).find(lotValide);
+    return `<button class="item" onclick="pAdd('${p.id}')" ${st <= 0 ? 'disabled' : ''}>
+      <div><b>${esc(p.nom)}</b> <span class="muted">${esc(p.dosage)} ${esc(p.forme)}</span>
+      <div class="small">${st <= 0 ? '<span class="badge err">Rupture</span>' : st <= (p.seuil || 0) ? `<span class="badge warn">Stock : ${st}</span>` : `<span class="badge ok">Stock : ${st}</span>`} ${lot ? expBadge(lot.exp) : ''} <span class="muted">/ ${esc(p.unite || 'unité')}</span></div></div>
+      <div class="right"><b>${fc(p.prix)}</b><div class="small muted">${usd(p.prix / taux())}</div></div></button>`;
+  }).join('') : '<div class="empty">Aucun résultat</div>';
+}
+function pCartHtml() {
+  const c = S.cart, tot = sum(c, l => l.qte * l.pu);
+  if (!c.length) return `<h3>🛒 Panier</h3><div class="empty">Touchez un médicament pour l'ajouter.</div>`;
+  return `<h3>🛒 Panier (${sum(c, l => l.qte)} article${sum(c, l => l.qte) > 1 ? 's' : ''})</h3>
+  ${c.map((l, i) => `<div class="line"><div class="n"><b>${esc(l.nom)}</b><div class="small muted">${fc(l.pu)} × ${l.qte} = ${fc(l.pu * l.qte)}</div></div>
+    <div class="qty"><button onclick="pQty(${i},-1)">−</button><b>${l.qte}</b><button onclick="pQty(${i},1)">＋</button></div></div>`).join('')}
+  <div class="row" style="margin-top:10px">
+    <label>Patient (facultatif)<input class="input" value="${esc(S.patient)}" oninput="S.patient=this.value"></label>
+    <label>Prescripteur / ordonnance<input class="input" value="${esc(S.prescripteur)}" oninput="S.prescripteur=this.value"></label>
+  </div>
+  ${payBlock(tot, 'pValider()')}
+  <button class="btn ghost block" onclick="S.cart=[];refreshCart()">Vider le panier</button>`;
+}
+function refreshCart() { const e = $('#cartBox'); if (e) e.innerHTML = pCartHtml(); }
+function pAdd(id) {
+  const p = pFind(id); if (!p) return;
+  const l = S.cart.find(x => x.pid === id), q = (l ? l.qte : 0) + 1;
+  if (q > pStockValide(p)) return toast('Stock non périmé insuffisant pour ' + p.nom);
+  if (l) l.qte = q; else S.cart.push({ pid: id, nom: pNom(p), qte: 1, pu: p.prix });
+  refreshCart(); toast('＋ ' + p.nom);
+}
+function pQty(i, d) {
+  const l = S.cart[i]; if (!l) return;
+  const p = pFind(l.pid);
+  if (d > 0 && p && l.qte + 1 > pStockValide(p)) return toast('Stock insuffisant');
+  l.qte += d; if (l.qte <= 0) S.cart.splice(i, 1);
+  refreshCart();
+}
+function pValider() {
+  if (!S.cart.length) return toast('Panier vide');
+  const tot = sum(S.cart, l => l.qte * l.pu);
+  for (const l of S.cart) { const p = pFind(l.pid); if (!p || pStockValide(p) < l.qte) return toast('Stock insuffisant : ' + l.nom); }
+  const pay = checkPay(tot); if (!pay) return;
+  const lignes = S.cart.map(l => {
+    const p = pFind(l.pid); let reste = l.qte; const used = [];
+    for (const lot of lotsActifs(p).filter(lotValide)) {   // premier périmé, premier sorti
+      if (!reste) break;
+      const q = Math.min(reste, lot.qte); lot.qte -= q; reste -= q;
+      used.push({ id: lot.id, lot: lot.lot, exp: lot.exp, qte: q });
+    }
+    return { pid: p.id, nom: l.nom, qte: l.qte, pu: l.pu, achat: p.achat || 0, lots: used };
+  });
+  const v = Object.assign({ id: uid(), no: numero('PH'), date: nowIso(), lignes, total: tot, patient: S.patient.trim(), prescripteur: S.prescripteur.trim() }, pay);
+  D.pharma.ventes.push(v); save();
+  S.cart = []; S.patient = ''; S.prescripteur = ''; S.q = ''; resetPay();
+  render(); showRecu('pharma', v.id);
+}
+function pAnnuler(id) {
+  const v = D.pharma.ventes.find(x => x.id === id); if (!v || v.annule) return;
+  if (!confirm(`Annuler la vente ${v.no} ? Les médicaments reviennent en stock.`)) return;
+  for (const l of v.lignes) {
+    const p = pFind(l.pid); if (!p) continue;
+    for (const u of l.lots || []) {
+      const lot = p.lots.find(x => x.id === u.id);
+      if (lot) lot.qte += u.qte; else p.lots.push({ id: uid(), lot: u.lot, exp: u.exp, qte: u.qte, date: nowIso() });
+    }
+  }
+  v.annule = true; v.annuleLe = nowIso(); save(); closeModal(); render(); toast('Vente annulée');
+}
+function pStockView() {
+  const al = pharmaAlertes(), P = D.pharma.produits;
+  const valA = sum(P, p => pStock(p) * (p.achat || 0)), valV = sum(P, p => pStockValide(p) * p.prix);
+  return `<div class="card">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center">
+      <div class="muted small">${P.length} médicament(s) · valeur d'achat ${fc(valA)} · valeur de vente ${fc(valV)}</div>
+      <button class="btn primary" onclick="pForm()">＋ Nouveau médicament</button></div>
+    <input class="input" style="margin-top:10px" placeholder="🔎 Rechercher dans le stock…" value="${esc(S.qs)}" oninput="S.qs=this.value;pStockList()">
+    <div class="chips" style="margin-top:10px">${[['tous', 'Tous'], ['bas', `📉 Stock bas (${al.bas})`], ['expire', `⛔ Périmés (${al.exp})`], ['bientot', `⏳ Expirent bientôt (${al.bientot})`]].map(([k, l]) => `<button class="chip ${S.pFiltre === k ? 'on' : ''}" onclick="S.pFiltre='${k}';render()">${l}</button>`).join('')}</div>
+    <div id="stockP" class="list"></div></div>`;
+}
+function pStockList() {
+  const el = $('#stockP'); if (!el) return;
+  let L = D.pharma.produits.filter(p => !S.qs || match(pNom(p) + ' ' + p.categorie, S.qs));
+  if (S.pFiltre === 'bas') L = L.filter(p => pStockValide(p) <= (p.seuil || 0));
+  if (S.pFiltre === 'expire') L = L.filter(p => lotsActifs(p).some(l => expEtat(l.exp) === 'expire'));
+  if (S.pFiltre === 'bientot') L = L.filter(p => lotsActifs(p).some(l => expEtat(l.exp) === 'bientot'));
+  L.sort((a, b) => a.nom.localeCompare(b.nom));
+  el.innerHTML = L.length ? L.map(p => {
+    const st = pStockValide(p), lot = lotsActifs(p)[0];
+    return `<button class="item" onclick="pFiche('${p.id}')"><div><b>${esc(p.nom)}</b> <span class="muted">${esc(p.dosage)} ${esc(p.forme)}</span>
+      <div class="small muted">${esc(p.categorie || '')} · ${lotsActifs(p).length} lot(s) ${lot ? expBadge(lot.exp) : ''}</div></div>
+      <div class="right"><span class="badge ${st <= 0 ? 'err' : st <= (p.seuil || 0) ? 'warn' : 'ok'}">${st} ${esc(p.unite || '')}</span><div class="small">${fc(p.prix)}</div></div></button>`;
+  }).join('') : '<div class="empty">Aucun médicament</div>';
+}
+function pForm(id) {
+  const p = id ? pFind(id) : { nom: '', forme: 'Comprimé', dosage: '', categorie: '', unite: 'Plaquette', prix: 0, achat: 0, seuil: 5 };
+  openModal(`<h3>${id ? '✏️ Modifier' : '＋ Nouveau médicament'}</h3>
+  <label>Nom *<input class="input" id="f_nom" value="${esc(p.nom)}" placeholder="Ex : Paracétamol"></label>
+  <div class="row"><label>Dosage<input class="input" id="f_dosage" value="${esc(p.dosage)}" placeholder="500 mg"></label>
+  <label>Forme<select id="f_forme">${opts(FORMES, p.forme)}</select></label></div>
+  <div class="row"><label>Catégorie<input class="input" id="f_cat" list="dlCat" value="${esc(p.categorie)}"></label>
+  <label>Vendu par<select id="f_unite">${opts(UNITES, p.unite)}</select></label></div>
+  <datalist id="dlCat">${CATS_P.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+  ${moneyField('prix', 'Prix de vente (FC / $) *', p.prix)}
+  ${moneyField('achat', "Prix d'achat (FC / $)", p.achat)}
+  <label>Seuil d'alerte (stock bas)<input class="input" id="f_seuil" inputmode="numeric" value="${p.seuil ?? 5}"></label>
+  ${id ? '' : `<div class="sep"></div><h3>Stock de départ (facultatif)</h3>
+  <div class="row3"><label>N° de lot<input class="input" id="f_lot"></label><label>Expiration<input type="date" id="f_exp"></label><label>Quantité<input class="input" id="f_qte" inputmode="numeric"></label></div>`}
+  <button class="btn primary block" onclick="pSave('${id || ''}')">Enregistrer</button>`);
+}
+function pSave(id) {
+  const nom = val('f_nom'), prix = num(val('f_prix'));
+  if (!nom) return toast('Le nom est obligatoire');
+  if (prix <= 0) return toast('Indiquez le prix de vente');
+  const data = { nom, dosage: val('f_dosage'), forme: val('f_forme'), categorie: val('f_cat'), unite: val('f_unite'), prix: Math.round(prix), achat: Math.round(num(val('f_achat'))), seuil: Math.max(0, Math.round(num(val('f_seuil')))) };
+  if (id) Object.assign(pFind(id), data);
+  else {
+    const p = Object.assign({ id: uid(), lots: [], cree: nowIso() }, data);
+    const q = Math.round(num(val('f_qte')));
+    if (q > 0) { const lot = { id: uid(), lot: val('f_lot'), exp: val('f_exp'), qte: q, date: nowIso() }; p.lots.push(lot); D.pharma.entrees.push({ id: uid(), date: nowIso(), pid: p.id, nom: pNom(p), qte: q, achat: p.achat, lot: lot.lot, exp: lot.exp, fournisseur: 'Stock de départ' }); }
+    D.pharma.produits.push(p);
+  }
+  save(); closeModal(); render(); toast('Médicament enregistré');
+}
+function pFiche(id) {
+  const p = pFind(id); if (!p) return;
+  const lots = lotsActifs(p);
+  openModal(`<h3>💊 ${esc(pNom(p))}</h3>
+  <div class="muted small">${esc(p.categorie || '')} · vendu par ${esc(p.unite || 'unité')}</div>
+  <div class="row" style="margin-top:8px"><div class="res"><div class="muted small">Prix de vente</div><b>${fc(p.prix)}</b><div class="small muted">${usd(p.prix / taux())}</div></div>
+  <div class="res"><div class="muted small">Stock vendable</div><b>${pStockValide(p)}</b><div class="small muted">total ${pStock(p)} · alerte ≤ ${p.seuil}</div></div></div>
+  <h3 style="margin-top:14px">Lots</h3>
+  ${lots.length ? `<table class="t"><tr><th>Lot</th><th>Expiration</th><th class="r">Qté</th><th></th></tr>
+  ${lots.map(l => `<tr><td>${esc(l.lot || '—')}</td><td>${expBadge(l.exp) || '—'}</td><td class="r"><b>${l.qte}</b></td><td class="r"><button class="btn sm" onclick="pRetirer('${p.id}','${l.id}')">Retirer</button></td></tr>`).join('')}</table>` : '<div class="empty">Aucun lot en stock</div>'}
+  <div class="btns"><button class="btn green" onclick="pEntree('${p.id}')">📥 Entrée de stock</button><button class="btn" onclick="pForm('${p.id}')">✏️ Modifier</button><button class="btn red" onclick="pSuppr('${p.id}')">🗑️ Supprimer</button></div>`);
+}
+function pEntree(id) {
+  const p = pFind(id);
+  openModal(`<h3>📥 Entrée de stock — ${esc(pNom(p))}</h3>
+  <div class="row"><label>N° de lot<input class="input" id="f_lot"></label><label>Date d'expiration<input type="date" id="f_exp"></label></div>
+  <div class="row"><label>Quantité (${esc(p.unite || 'unités')}) *<input class="input big" id="f_qte" inputmode="numeric"></label><label>Fournisseur<input class="input" id="f_four"></label></div>
+  ${moneyField('achat', "Prix d'achat unitaire", p.achat)}
+  <button class="btn primary block" onclick="pEntreeSave('${id}')">Ajouter au stock</button>`);
+}
+function pEntreeSave(id) {
+  const p = pFind(id), q = Math.round(num(val('f_qte')));
+  if (q <= 0) return toast('Quantité invalide');
+  const exp = val('f_exp');
+  if (exp && exp < dstr() && !confirm('Ce lot est déjà périmé. Continuer ?')) return;
+  const achat = Math.round(num(val('f_achat'))); if (achat > 0) p.achat = achat;
+  const lot = { id: uid(), lot: val('f_lot'), exp, qte: q, date: nowIso() };
+  p.lots.push(lot);
+  D.pharma.entrees.push({ id: uid(), date: nowIso(), pid: p.id, nom: pNom(p), qte: q, achat: p.achat, lot: lot.lot, exp, fournisseur: val('f_four') });
+  save(); toast(`+${q} ${p.nom}`); pFiche(id); render();
+}
+function pRetirer(pid, lid) {
+  const p = pFind(pid), l = p.lots.find(x => x.id === lid);
+  const q = Math.round(num(prompt(`Quantité à retirer du lot ${l.lot || ''} (périmé, cassé, perdu…) ?`, l.qte)));
+  if (!q || q <= 0) return;
+  if (q > l.qte) return toast('Quantité supérieure au lot');
+  const motif = prompt('Motif ?', expEtat(l.exp) === 'expire' ? 'Périmé' : 'Casse / perte') || '';
+  l.qte -= q;
+  D.pharma.pertes.push({ id: uid(), date: nowIso(), pid, nom: pNom(p), lot: l.lot, qte: q, motif, valeur: q * (p.achat || 0) });
+  save(); toast(`${q} retiré(s) du stock`); pFiche(pid); render();
+}
+function pSuppr(id) {
+  const p = pFind(id);
+  if (!confirm(`Supprimer « ${p.nom} » du stock ? (l'historique des ventes est conservé)`)) return;
+  D.pharma.produits = D.pharma.produits.filter(x => x.id !== id);
+  S.cart = S.cart.filter(l => l.pid !== id);
+  save(); closeModal(); render();
+}
+function ventesListe(act, date) {
+  const V = D[act].ventes.filter(v => inPeriod(v.date, date)).sort((a, b) => b.date.localeCompare(a.date));
+  const ok = V.filter(v => !v.annule);
+  const ca = sum(ok, v => v.total), cout = sum(ok, v => sum(v.lignes, l => l.qte * (l.achat || 0)));
+  const dk = act === 'pharma' ? 'dateP' : 'dateB';
+  return `<div class="card">
+    <div class="row"><label>Date<input type="date" value="${date}" onchange="S.${dk}=this.value||dstr();render()"></label>
+    <div class="res"><div class="muted small">${ok.length} vente(s)</div><b>${fc(ca)}</b><div class="small muted">Marge ${fc(ca - cout)}</div></div></div>
+    <div class="small muted">Payé en $ : ${usd(sum(ok.filter(v => v.devise === 'USD'), v => v.du))} · en FC : ${fc(sum(ok.filter(v => v.devise === 'CDF'), v => v.du))}</div>
+    <div class="list">${V.length ? V.map(v => `<button class="item" onclick="showRecu('${act}','${v.id}')"><div><b>${v.no}</b> <span class="muted">${v.date.slice(11, 16)}</span> ${v.annule ? '<span class="badge err">Annulée</span>' : ''}
+      <div class="small muted">${esc(v.table ? v.table + ' · ' : '')}${esc(v.lignes.map(l => l.qte + '× ' + l.nom).join(', ')).slice(0, 90)}</div></div>
+      <div class="right"><b>${fc(v.total)}</b><div class="small muted">${esc(v.mode)} · ${v.devise === 'USD' ? usd(v.du) : 'FC'}</div></div></button>`).join('') : '<div class="empty">Aucune vente ce jour</div>'}</div></div>`;
+}
+const pVentes = () => ventesListe('pharma', S.dateP);
+function pAlertes() {
+  const P = D.pharma.produits;
+  const bas = P.filter(p => pStockValide(p) <= (p.seuil || 0));
+  const lots = []; P.forEach(p => lotsActifs(p).forEach(l => { const e = expEtat(l.exp); if (e === 'expire' || e === 'bientot') lots.push({ p, l, e }); }));
+  lots.sort((a, b) => a.l.exp.localeCompare(b.l.exp));
+  const ligne = ({ p, l, e }) => `<div class="line"><div class="n"><b>${esc(pNom(p))}</b><div class="small muted">Lot ${esc(l.lot || '—')} · ${l.qte} ${esc(p.unite || '')} · valeur ${fc(l.qte * (p.achat || 0))}</div></div>${expBadge(l.exp)} ${e === 'expire' ? `<button class="btn sm" onclick="pRetirer('${p.id}','${l.id}')">Retirer</button>` : ''}</div>`;
+  return `<div class="card"><h3>⛔ Lots périmés (${lots.filter(x => x.e === 'expire').length})</h3>${lots.filter(x => x.e === 'expire').map(ligne).join('') || '<div class="muted">Aucun</div>'}
+    <p class="small muted">Les lots périmés ne sont jamais vendus : retirez-les du stock pour les compter en pertes.</p></div>
+  <div class="card"><h3>⏳ Expirent dans les ${D.config.alerteExp} jours (${lots.filter(x => x.e === 'bientot').length})</h3>${lots.filter(x => x.e === 'bientot').map(ligne).join('') || '<div class="muted">Aucun</div>'}</div>
+  <div class="card"><h3>📉 À commander — stock bas (${bas.length})</h3>${bas.map(p => `<div class="line"><div class="n"><b>${esc(pNom(p))}</b><div class="small muted">Stock ${pStockValide(p)} / alerte ${p.seuil}</div></div><button class="btn sm" onclick="pEntree('${p.id}')">📥 Entrée</button></div>`).join('') || '<div class="muted">Aucun</div>'}
+  ${bas.length ? `<div class="btns"><button class="btn" onclick="whatsapp(commandeTxt())">📲 Envoyer la liste de commande (WhatsApp)</button></div>` : ''}</div>`;
+}
+function commandeTxt() {
+  const bas = D.pharma.produits.filter(p => pStockValide(p) <= (p.seuil || 0));
+  return `*${D.config.nomPharma} — Commande du ${fdate(dstr())}*\n` + bas.map(p => `• ${pNom(p)} (stock ${pStockValide(p)})`).join('\n');
+}
+
+/* ================== BAR ================== */
+const bFind = id => D.bar.produits.find(p => p.id === id);
+const tableTotal = t => sum(t.lignes, l => l.qte * l.pu);
+function bReserve(pid) { return sum(D.bar.tables, t => sum(t.lignes.filter(l => l.pid === pid), l => l.qte)); }
+const bDispo = p => p.stock - bReserve(p.id);
+function casiers(p, q = p.stock) { const c = p.casier || 0; if (c < 2 || q < c) return q + ' u.'; const k = Math.floor(q / c), r = q % c; return `${k} cas.${r ? ' + ' + r : ''} (${q} u.)`; }
+function vBar() {
+  return `<h2 class="ttl" style="--c:var(--ba)">🍺 ${esc(D.config.nomBar)}</h2>` +
+    subtabs('bar', [['commandes', `🍻 Commandes${D.bar.tables.length ? ' (' + D.bar.tables.length + ')' : ''}`], ['stock', '📦 Stock'], ['ventes', '🧾 Ventes']]) +
+    ({ commandes: bCommandes, stock: bStockView, ventes: () => ventesListe('bar', S.dateB) })[S.sub.bar]();
+}
+function bCommandes() {
+  const t = D.bar.tables.find(x => x.id === S.tableId);
+  if (!t) {
+    S.tableId = null;
+    return `<div class="card"><div class="btns" style="margin-top:0"><button class="btn primary" onclick="bNouvelle()">＋ Nouvelle table / commande</button><button class="btn" onclick="bOuvrir('Comptoir')">⚡ Vente au comptoir</button></div></div>
+    ${D.bar.tables.length ? `<div class="tables">${D.bar.tables.map(t => `<button class="tbl" onclick="S.tableId='${t.id}';render()"><b style="font-size:17px">🪑 ${esc(t.nom)}</b>
+      <div class="small muted">${t.serveur ? 'Serveur : ' + esc(t.serveur) + ' · ' : ''}depuis ${t.ouvert.slice(11, 16)}</div>
+      <div class="kpi" style="font-size:19px">${fc(tableTotal(t))}</div><div class="small muted">${sum(t.lignes, l => l.qte)} article(s)</div></button>`).join('')}</div>`
+      : '<div class="card empty">Aucune commande ouverte.<br>Ouvrez une table pour noter les consommations, puis encaissez à la fin.</div>'}`;
+  }
+  const P = D.bar.produits;
+  const cats = ['Tous', ...CATS_B.filter(c => P.some(p => p.cat === c))];
+  if (!cats.includes(S.barCat)) S.barCat = 'Tous';
+  const L = P.filter(p => (S.barCat === 'Tous' || p.cat === S.barCat) && (!S.qb || match(p.nom, S.qb))).sort((a, b) => a.nom.localeCompare(b.nom));
+  return `<div class="btns" style="margin:0 0 10px"><button class="btn" onclick="S.tableId=null;render()">← Toutes les commandes</button></div>
+  <div class="cols">
+    <div class="card"><div class="chips">${cats.map(c => `<button class="chip ${S.barCat === c ? 'on' : ''}" onclick="S.barCat='${c}';render()">${c}</button>`).join('')}</div>
+      ${P.length ? `<div class="prods">${L.map(p => { const d = bDispo(p); return `<button class="prod" onclick="bAdd('${p.id}')" ${d <= 0 ? 'disabled' : ''}><b>${esc(p.nom)}</b><div>${fc(p.prix)}</div><div class="small ${d <= (p.seuil || 0) ? '' : 'muted'}" ${d <= (p.seuil || 0) ? 'style="color:var(--er)"' : ''}>${d <= 0 ? 'Épuisé' : 'Reste ' + d}</div></button>`; }).join('')}</div>`
+      : `<div class="empty">Aucune boisson enregistrée.<div class="btns" style="justify-content:center"><button class="btn primary" onclick="go('bar','stock')">📦 Ajouter des produits</button></div></div>`}
+    </div>
+    <div class="card"><h3>🪑 ${esc(t.nom)} <button class="btn sm ghost" onclick="bRenommer('${t.id}')">✏️</button></h3>
+      <div class="small muted">${t.serveur ? 'Serveur : ' + esc(t.serveur) + ' · ' : ''}ouverte à ${t.ouvert.slice(11, 16)}</div>
+      ${t.lignes.length ? t.lignes.map((l, i) => `<div class="line"><div class="n"><b>${esc(l.nom)}</b><div class="small muted">${fc(l.pu)} × ${l.qte} = ${fc(l.pu * l.qte)}</div></div>
+        <div class="qty"><button onclick="bQty(${i},-1)">−</button><b>${l.qte}</b><button onclick="bQty(${i},1)">＋</button></div></div>`).join('') : '<div class="empty">Touchez les boissons pour les ajouter</div>'}
+      <div class="total"><span>Total</span><b>${fc(tableTotal(t))}</b></div><div class="muted right small">≈ ${usd(tableTotal(t) / taux())}</div>
+      <button class="btn green block" onclick="bEncaisser()" ${t.lignes.length ? '' : 'disabled'}>💰 Encaisser</button>
+      <div class="btns"><button class="btn" onclick="printHtml(addition())">🖨️ Imprimer l'addition</button><button class="btn red" onclick="bSupprTable('${t.id}')">🗑️ Supprimer</button></div>
+    </div></div>`;
+}
+function bNouvelle() {
+  openModal(`<h3>＋ Nouvelle commande</h3>
+  <label>Table ou nom du client *<input class="input big" id="f_tnom" placeholder="Ex : Table 4, Terrasse, Papa Jean…"></label>
+  <label>Serveur (facultatif)<input class="input" id="f_serv"></label>
+  <div class="btns">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<button class="btn sm" onclick="document.getElementById('f_tnom').value='Table ${n}'">Table ${n}</button>`).join('')}</div>
+  <button class="btn primary block" onclick="bOuvrir(val('f_tnom'),val('f_serv'))">Ouvrir</button>`);
+  setTimeout(() => $('#f_tnom') && $('#f_tnom').focus(), 50);
+}
+function bOuvrir(nom, serveur = '') {
+  if (!nom) return toast('Indiquez la table ou le client');
+  const t = { id: uid(), nom, serveur, ouvert: nowIso(), lignes: [] };
+  D.bar.tables.push(t); S.tableId = t.id; save(); closeModal(); render();
+}
+function bRenommer(id) {
+  const t = D.bar.tables.find(x => x.id === id);
+  const n = prompt('Nom de la table / du client', t.nom); if (n === null) return;
+  const s = prompt('Serveur', t.serveur || ''); t.nom = n.trim() || t.nom; if (s !== null) t.serveur = s.trim();
+  save(); render();
+}
+function bAdd(pid) {
+  const t = D.bar.tables.find(x => x.id === S.tableId), p = bFind(pid); if (!t || !p) return;
+  if (bDispo(p) <= 0) return toast('Stock épuisé : ' + p.nom);
+  const l = t.lignes.find(x => x.pid === pid);
+  if (l) l.qte++; else t.lignes.push({ pid, nom: p.nom, qte: 1, pu: p.prix });
+  save(); render();
+}
+function bQty(i, d) {
+  const t = D.bar.tables.find(x => x.id === S.tableId), l = t && t.lignes[i]; if (!l) return;
+  const p = bFind(l.pid);
+  if (d > 0 && p && bDispo(p) <= 0) return toast('Stock épuisé');
+  l.qte += d; if (l.qte <= 0) t.lignes.splice(i, 1);
+  save(); render();
+}
+function bSupprTable(id) {
+  const t = D.bar.tables.find(x => x.id === id);
+  if (t.lignes.length && !confirm(`Supprimer la commande « ${t.nom} » sans l'encaisser ?`)) return;
+  D.bar.tables = D.bar.tables.filter(x => x.id !== id); S.tableId = null; save(); render();
+}
+function bEncaisser() {
+  const t = D.bar.tables.find(x => x.id === S.tableId); if (!t) return;
+  openModal(`<h3>💰 Encaisser — ${esc(t.nom)}</h3>
+  ${t.lignes.map(l => `<div class="line"><div class="n">${l.qte} × ${esc(l.nom)}</div><b>${fc(l.qte * l.pu)}</b></div>`).join('')}
+  ${payBlock(tableTotal(t), 'bValider()', 'Encaisser et clôturer')}`);
+}
+function bValider() {
+  const t = D.bar.tables.find(x => x.id === S.tableId); if (!t || !t.lignes.length) return;
+  for (const l of t.lignes) { const p = bFind(l.pid); if (!p || p.stock < l.qte) return toast('Stock insuffisant : ' + l.nom); }
+  const tot = tableTotal(t), pay = checkPay(tot); if (!pay) return;
+  const lignes = t.lignes.map(l => { const p = bFind(l.pid); p.stock -= l.qte; return { pid: l.pid, nom: l.nom, qte: l.qte, pu: l.pu, achat: p.achat || 0 }; });
+  const v = Object.assign({ id: uid(), no: numero('BR'), date: nowIso(), table: t.nom, serveur: t.serveur, ouvert: t.ouvert, lignes, total: tot }, pay);
+  D.bar.ventes.push(v);
+  D.bar.tables = D.bar.tables.filter(x => x.id !== t.id); S.tableId = null; resetPay();
+  save(); render(); showRecu('bar', v.id);
+}
+function bAnnuler(id) {
+  const v = D.bar.ventes.find(x => x.id === id); if (!v || v.annule) return;
+  if (!confirm(`Annuler la vente ${v.no} ? Les boissons reviennent en stock.`)) return;
+  v.lignes.forEach(l => { const p = bFind(l.pid); if (p) p.stock += l.qte; });
+  v.annule = true; v.annuleLe = nowIso(); save(); closeModal(); render(); toast('Vente annulée');
+}
+function addition() {
+  const t = D.bar.tables.find(x => x.id === S.tableId); if (!t) return '';
+  return `<div class="ticket"><div class="c"><b>${esc(D.config.nomBar)}</b><br>${esc(D.config.adresse)}</div><hr>
+  <div class="c"><b>ADDITION — ${esc(t.nom)}</b><br>${fdate(nowIso())}</div><hr>
+  <table>${t.lignes.map(l => `<tr><td>${l.qte} × ${esc(l.nom)}</td><td class="r">${fc(l.qte * l.pu)}</td></tr>`).join('')}</table><hr>
+  <table><tr><td><b>TOTAL</b></td><td class="r"><b>${fc(tableTotal(t))}</b></td></tr><tr><td>soit</td><td class="r">${usd(tableTotal(t) / taux())}</td></tr></table></div>`;
+}
+function bStockView() {
+  const P = D.bar.produits;
+  const cats = CATS_B.filter(c => P.some(p => p.cat === c));
+  const L = P.filter(p => !S.qb || match(p.nom + ' ' + p.cat, S.qb));
+  return `<div class="card">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center">
+      <div class="muted small">${P.length} produit(s) · valeur d'achat ${fc(sum(P, p => p.stock * (p.achat || 0)))} · valeur de vente ${fc(sum(P, p => p.stock * p.prix))}</div>
+      <button class="btn primary" onclick="bForm()">＋ Nouveau produit</button></div>
+    <input class="input" style="margin-top:10px" placeholder="🔎 Rechercher…" value="${esc(S.qb)}" onchange="S.qb=this.value;render()">
+    ${cats.map(c => { const G = L.filter(p => p.cat === c).sort((a, b) => a.nom.localeCompare(b.nom)); return G.length ? `<h3 style="margin:14px 0 4px">${c}</h3><div class="list" style="margin-top:0">${G.map(p => `<button class="item" onclick="bFiche('${p.id}')"><div><b>${esc(p.nom)}</b><div class="small muted">Vente ${fc(p.prix)} · achat ${fc(p.achat || 0)} · marge ${fc(p.prix - (p.achat || 0))}</div></div>
+      <div class="right"><span class="badge ${p.stock <= 0 ? 'err' : p.stock <= (p.seuil || 0) ? 'warn' : 'ok'}">${casiers(p)}</span></div></button>`).join('')}</div>` : ''; }).join('')}
+    ${P.length ? '' : '<div class="empty">Aucun produit. Ajoutez vos boissons (bières, sucrés, eaux, spiritueux…).</div>'}
+  </div>`;
+}
+function bForm(id) {
+  const p = id ? bFind(id) : { nom: '', cat: 'Bières', prix: 0, achat: 0, casier: 12, seuil: 12, stock: 0 };
+  openModal(`<h3>${id ? '✏️ Modifier' : '＋ Nouveau produit'}</h3>
+  <label>Nom *<input class="input" id="f_nom" value="${esc(p.nom)}" placeholder="Ex : Bière 72 cl"></label>
+  <div class="row"><label>Catégorie<select id="f_cat">${opts(CATS_B, p.cat)}</select></label>
+  <label>Unités par casier / carton<input class="input" id="f_cas" inputmode="numeric" value="${p.casier || ''}"></label></div>
+  ${moneyField('prix', 'Prix de vente (à l\'unité) *', p.prix)}
+  ${moneyField('achat', "Prix d'achat (à l'unité)", p.achat)}
+  <div class="row"><label>Seuil d'alerte<input class="input" id="f_seuil" inputmode="numeric" value="${p.seuil ?? ''}"></label>
+  ${id ? '' : `<label>Stock de départ (unités)<input class="input" id="f_stock" inputmode="numeric"></label>`}</div>
+  <button class="btn primary block" onclick="bSave('${id || ''}')">Enregistrer</button>`);
+}
+function bSave(id) {
+  const nom = val('f_nom'), prix = num(val('f_prix'));
+  if (!nom) return toast('Le nom est obligatoire');
+  if (prix <= 0) return toast('Indiquez le prix de vente');
+  const data = { nom, cat: val('f_cat'), prix: Math.round(prix), achat: Math.round(num(val('f_achat'))), casier: Math.round(num(val('f_cas'))), seuil: Math.round(num(val('f_seuil'))) };
+  if (id) Object.assign(bFind(id), data);
+  else {
+    const p = Object.assign({ id: uid(), stock: Math.max(0, Math.round(num(val('f_stock')))), cree: nowIso() }, data);
+    D.bar.produits.push(p);
+    if (p.stock) D.bar.entrees.push({ id: uid(), date: nowIso(), pid: p.id, nom: p.nom, qte: p.stock, achat: p.achat, fournisseur: 'Stock de départ' });
+  }
+  save(); closeModal(); render(); toast('Produit enregistré');
+}
+function bFiche(id) {
+  const p = bFind(id); if (!p) return;
+  const E = D.bar.entrees.filter(e => e.pid === id).slice(-5).reverse();
+  openModal(`<h3>🍺 ${esc(p.nom)}</h3><div class="muted small">${esc(p.cat)} · ${p.casier || 1} par casier</div>
+  <div class="row" style="margin-top:8px"><div class="res"><div class="muted small">Stock</div><b>${casiers(p)}</b><div class="small muted">dont ${bReserve(id)} sur des tables ouvertes</div></div>
+  <div class="res"><div class="muted small">Prix / marge</div><b>${fc(p.prix)}</b><div class="small muted">marge ${fc(p.prix - (p.achat || 0))} par unité</div></div></div>
+  ${E.length ? `<h3 style="margin-top:12px">Dernières entrées</h3>${E.map(e => `<div class="small">${fdate(e.date)} · +${e.qte} u. ${e.fournisseur ? '· ' + esc(e.fournisseur) : ''}</div>`).join('')}` : ''}
+  <div class="btns"><button class="btn green" onclick="bEntree('${id}')">📥 Entrée (achat)</button><button class="btn" onclick="bInventaire('${id}')">📋 Inventaire</button><button class="btn" onclick="bForm('${id}')">✏️ Modifier</button><button class="btn red" onclick="bSuppr('${id}')">🗑️</button></div>`);
+}
+function bEntree(id) {
+  const p = bFind(id), c = p.casier || 1;
+  openModal(`<h3>📥 Entrée — ${esc(p.nom)}</h3>
+  <div class="row"><label>Casiers / cartons (${c} u.)<input class="input big" id="f_cas" inputmode="numeric" oninput="bEntCalc(${c})"></label><label>+ Unités<input class="input big" id="f_u" inputmode="numeric" oninput="bEntCalc(${c})"></label></div>
+  <div class="res" id="entTot">0 unité</div>
+  <label>Prix d'achat d'un casier (FC, facultatif)<input class="input" id="f_pc" inputmode="decimal" placeholder="${p.achat ? Math.round(p.achat * c) : ''}"></label>
+  <label>Fournisseur<input class="input" id="f_four"></label>
+  <button class="btn primary block" onclick="bEntreeSave('${id}')">Ajouter au stock</button>`);
+}
+function bEntCalc(c) { const q = Math.round(num(val('f_cas'))) * c + Math.round(num(val('f_u'))); $('#entTot').textContent = q + ' unité(s)'; }
+function bEntreeSave(id) {
+  const p = bFind(id), c = p.casier || 1, q = Math.round(num(val('f_cas'))) * c + Math.round(num(val('f_u')));
+  if (q <= 0) return toast('Quantité invalide');
+  const pc = num(val('f_pc')); if (pc > 0) p.achat = Math.round(pc / c);
+  p.stock += q;
+  D.bar.entrees.push({ id: uid(), date: nowIso(), pid: id, nom: p.nom, qte: q, achat: p.achat, fournisseur: val('f_four') });
+  save(); toast(`+${q} ${p.nom}`); bFiche(id); render();
+}
+function bInventaire(id) {
+  const p = bFind(id);
+  const s = prompt(`Inventaire « ${p.nom} »\nStock théorique : ${p.stock} unités.\nCombien en avez-vous compté ?`, p.stock);
+  if (s === null) return;
+  const n = Math.round(num(s)), diff = p.stock - n;
+  if (n < 0 || !diff) return;
+  D.bar.pertes.push({ id: uid(), date: nowIso(), pid: id, nom: p.nom, qte: diff, motif: diff > 0 ? 'Manquant à l\'inventaire' : 'Surplus à l\'inventaire', valeur: diff * (p.achat || 0) });
+  p.stock = n; save(); toast(diff > 0 ? `Manquant : ${diff} unité(s)` : `Surplus : ${-diff} unité(s)`); bFiche(id); render();
+}
+function bSuppr(id) {
+  const p = bFind(id);
+  if (bReserve(id)) return toast('Ce produit est sur une commande ouverte');
+  if (!confirm(`Supprimer « ${p.nom} » ?`)) return;
+  D.bar.produits = D.bar.produits.filter(x => x.id !== id); save(); closeModal(); render();
+}
+
+/* ================== BUREAU DE CHANGE ================== */
+const T = () => D.change.taux;
+const ach = d => d === 'CDF' ? 1 : T()[d].achat;
+const ven = d => d === 'CDF' ? 1 : T()[d].vente;
+const mid = d => d === 'CDF' ? 1 : (T()[d].achat + T()[d].vente) / 2;
+function cCalc(de, vers, montant, sens) {
+  montant = num(montant);
+  if (de === vers || montant <= 0) return null;
+  let donne, recoit;
+  if (sens === 'donne') { donne = rd(montant, de); recoit = Math.floor((donne * ach(de) / ven(vers)) * (vers === 'CDF' ? 1 : 100)) / (vers === 'CDF' ? 1 : 100); }
+  else { recoit = rd(montant, vers); donne = ceilD(recoit * ven(vers) / ach(de), de); }
+  const gain = Math.round(donne * mid(de) - recoit * mid(vers));
+  let txt;
+  if (vers === 'CDF') txt = `1 ${de} = ${fc(ach(de))}`;
+  else if (de === 'CDF') txt = `1 ${vers} = ${fc(ven(vers))}`;
+  else txt = `1 ${vers} = ${(ven(vers) / ach(de)).toFixed(4).replace('.', ',')} ${de}`;
+  return { donne, recoit, gain, txt };
+}
+function soldes() {
+  const s = { CDF: 0, USD: 0, EUR: 0 };
+  D.change.fonds.forEach(f => { s[f.devise] += f.montant; });
+  D.change.operations.filter(o => !o.annule).forEach(o => { s[o.de] += o.donne; s[o.vers] -= o.recoit; });
+  for (const k in s) s[k] = rd(s[k], k);
+  return s;
+}
+function vChange() {
+  return `<h2 class="ttl" style="--c:var(--ch)">💱 ${esc(D.config.nomChange)}</h2>` +
+    subtabs('change', [['operation', '💱 Opération'], ['caisse', '🏦 Caisse'], ['journal', '📒 Journal'], ['taux', '📈 Taux']]) +
+    ({ operation: cOperation, caisse: cCaisse, journal: cJournal, taux: cTaux })[S.sub.change]();
+}
+function tauxTable() {
+  return `<table class="t"><tr><th>1 unité</th><th class="r">Nous achetons</th><th class="r">Nous vendons</th></tr>
+  ${['USD', 'EUR'].map(d => `<tr><td><b>${d === 'USD' ? '🇺🇸 1 $' : '🇪🇺 1 €'}</b></td><td class="r">${fc(T()[d].achat)}</td><td class="r">${fc(T()[d].vente)}</td></tr>`).join('')}
+  <tr><td><b>1 € en $</b></td><td class="r">${(T().EUR.achat / T().USD.vente).toFixed(4).replace('.', ',')} $</td><td class="r">${(T().EUR.vente / T().USD.achat).toFixed(4).replace('.', ',')} $</td></tr></table>`;
+}
+function cOperation() {
+  const c = S.chg, devs = [['CDF', 'FC · Franc congolais'], ['USD', '$ · Dollar'], ['EUR', '€ · Euro']];
+  return `<div class="cols">
+  <div class="card">
+    <div class="chips"><button class="chip ${c.sens === 'donne' ? 'on' : ''}" onclick="S.chg.sens='donne';render()">Je connais le montant donné</button><button class="chip ${c.sens === 'recoit' ? 'on' : ''}" onclick="S.chg.sens='recoit';render()">Je connais le montant voulu</button></div>
+    <div class="row" style="grid-template-columns:1fr auto 1fr;align-items:end">
+      <label>Le client donne<select onchange="S.chg.de=this.value;render()">${opts(devs, c.de)}</select></label>
+      <button class="btn" style="margin-bottom:8px" onclick="[S.chg.de,S.chg.vers]=[S.chg.vers,S.chg.de];render()" title="Inverser">⇄</button>
+      <label>Le client reçoit<select onchange="S.chg.vers=this.value;render()">${opts(devs, c.vers)}</select></label>
+    </div>
+    <label>${c.sens === 'donne' ? 'Montant donné par le client' : 'Montant que le client veut recevoir'} (${DEV[c.sens === 'donne' ? c.de : c.vers].s})
+      <input class="input big" id="cMontant" inputmode="decimal" value="${esc(c.montant)}" oninput="S.chg.montant=this.value;cUpd()" autocomplete="off"></label>
+    <div id="cRes" class="res"></div>
+    <div class="row" style="margin-top:10px"><label>Client (facultatif)<input class="input" value="${esc(c.client)}" oninput="S.chg.client=this.value"></label>
+    <label>Téléphone<input class="input" inputmode="tel" value="${esc(c.tel)}" oninput="S.chg.tel=this.value"></label></div>
+    <label>Pièce d'identité (n°, facultatif)<input class="input" value="${esc(c.piece)}" oninput="S.chg.piece=this.value"></label>
+    <button class="btn green block" onclick="cValider()">✅ Valider l'opération</button>
+  </div>
+  <div class="card"><h3>📈 Taux du jour <button class="btn sm" onclick="go('change','taux')">✏️ Modifier</button></h3>${tauxTable()}
+    <h3 style="margin-top:14px">🏦 Disponible en caisse</h3>${soldesHtml()}</div>
+  </div>`;
+}
+function soldesHtml() {
+  const s = soldes();
+  return `<table class="t">${['CDF', 'USD', 'EUR'].map(d => `<tr><td>${DEV[d].nom}</td><td class="r"><b style="${s[d] < 0 ? 'color:var(--er)' : ''}">${fmt(s[d], d)}</b></td></tr>`).join('')}
+  <tr><td class="muted">Valeur totale (taux moyen)</td><td class="r muted">${fc(sum(['CDF', 'USD', 'EUR'], d => s[d] * mid(d)))}</td></tr></table>`;
+}
+function cUpd() {
+  const e = $('#cRes'); if (!e) return;
+  const c = S.chg;
+  if (c.de === c.vers) { e.innerHTML = '<span style="color:var(--er)">Choisissez deux devises différentes.</span>'; return; }
+  const r = cCalc(c.de, c.vers, c.montant, c.sens);
+  if (!r) { e.innerHTML = '<span class="muted">Saisissez un montant.</span>'; return; }
+  const dispo = soldes()[c.vers];
+  e.innerHTML = `<div class="muted small">Le client donne</div><div class="big">${fmt(r.donne, c.de)}</div>
+  <div class="muted small" style="margin-top:6px">Le client reçoit</div><div class="big" style="color:var(--ok)">${fmt(r.recoit, c.vers)}</div>
+  <div class="small muted" style="margin-top:6px">Taux appliqué : ${r.txt} · gain estimé : <b>${fc(r.gain)}</b></div>
+  ${r.recoit > dispo ? `<div class="small" style="color:var(--er);margin-top:6px">⚠️ Caisse ${c.vers} insuffisante (disponible : ${fmt(dispo, c.vers)})</div>` : ''}`;
+}
+function cValider() {
+  const c = S.chg;
+  if (c.de === c.vers) return toast('Choisissez deux devises différentes');
+  const r = cCalc(c.de, c.vers, c.montant, c.sens);
+  if (!r || r.recoit <= 0) return toast('Montant invalide');
+  const dispo = soldes()[c.vers];
+  if (r.recoit > dispo) return toast(`Caisse ${c.vers} insuffisante : approvisionnez la caisse d'abord`);
+  const o = { id: uid(), no: numero('CH'), date: nowIso(), de: c.de, vers: c.vers, donne: r.donne, recoit: r.recoit, txt: r.txt, gain: r.gain, taux: JSON.parse(JSON.stringify(T())), client: c.client.trim(), tel: c.tel.trim(), piece: c.piece.trim() };
+  D.change.operations.push(o); save();
+  S.chg = Object.assign(S.chg, { montant: '', client: '', tel: '', piece: '' });
+  render(); showRecu('change', o.id);
+}
+function cAnnuler(id) {
+  const o = D.change.operations.find(x => x.id === id); if (!o || o.annule) return;
+  if (!confirm(`Annuler l'opération ${o.no} ? Les caisses seront corrigées.`)) return;
+  o.annule = true; o.annuleLe = nowIso(); save(); closeModal(); render(); toast('Opération annulée');
+}
+function cCaisse() {
+  const F = D.change.fonds.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 60);
+  return `<div class="cols"><div class="card"><h3>🏦 Soldes de la caisse</h3>${soldesHtml()}
+    <p class="small muted">Soldes = fonds déposés − retraits + devises reçues des clients − devises remises aux clients.</p></div>
+  <div class="card"><h3>Mouvement de fonds</h3>
+    <div class="row"><label>Type<select id="f_type">${opts([['in', '➕ Approvisionnement (dépôt)'], ['out', '➖ Retrait']])}</select></label>
+    <label>Devise<select id="f_dev">${opts([['CDF', 'FC'], ['USD', '$'], ['EUR', '€']])}</select></label></div>
+    <label>Montant<input class="input big" id="f_mt" inputmode="decimal"></label>
+    <label>Motif<input class="input" id="f_motif" placeholder="Fonds de départ, versement banque…"></label>
+    <button class="btn primary block" onclick="cFonds()">Enregistrer</button></div></div>
+  <div class="card"><h3>Historique des mouvements</h3>${F.length ? `<table class="t"><tr><th>Date</th><th>Motif</th><th class="r">Montant</th><th></th></tr>
+    ${F.map(f => `<tr><td class="small">${fdate(f.date)}</td><td>${esc(f.motif || '—')}</td><td class="r" style="color:${f.montant < 0 ? 'var(--er)' : 'var(--ok)'}"><b>${f.montant > 0 ? '+' : ''}${fmt(f.montant, f.devise)}</b></td><td class="r"><button class="btn sm ghost" onclick="cFondsSuppr('${f.id}')">🗑️</button></td></tr>`).join('')}</table>` : '<div class="empty">Aucun mouvement. Commencez par déposer les fonds de départ de chaque devise.</div>'}</div>`;
+}
+function cFonds() {
+  const dev = val('f_dev'), mt = rd(num(val('f_mt')), dev), type = val('f_type');
+  if (mt <= 0) return toast('Montant invalide');
+  if (type === 'out' && mt > soldes()[dev]) return toast('Retrait supérieur au solde');
+  D.change.fonds.push({ id: uid(), date: nowIso(), devise: dev, montant: type === 'out' ? -mt : mt, motif: val('f_motif') });
+  save(); render(); toast('Mouvement enregistré');
+}
+function cFondsSuppr(id) {
+  if (!confirm('Supprimer ce mouvement de fonds ?')) return;
+  D.change.fonds = D.change.fonds.filter(f => f.id !== id); save(); render();
+}
+function cJournal() {
+  const O = D.change.operations.filter(o => inPeriod(o.date, S.dateC)).sort((a, b) => b.date.localeCompare(a.date));
+  const ok = O.filter(o => !o.annule);
+  const v = { CDF: { in: 0, out: 0 }, USD: { in: 0, out: 0 }, EUR: { in: 0, out: 0 } };
+  ok.forEach(o => { v[o.de].in += o.donne; v[o.vers].out += o.recoit; });
+  return `<div class="card"><div class="row"><label>Date<input type="date" value="${S.dateC}" onchange="S.dateC=this.value||dstr();render()"></label>
+    <div class="res"><div class="muted small">${ok.length} opération(s)</div><b>Gain ${fc(sum(ok, o => o.gain))}</b></div></div>
+    <table class="t"><tr><th>Devise</th><th class="r">Reçu des clients</th><th class="r">Remis aux clients</th></tr>
+    ${['CDF', 'USD', 'EUR'].map(d => `<tr><td>${d}</td><td class="r">${fmt(v[d].in, d)}</td><td class="r">${fmt(v[d].out, d)}</td></tr>`).join('')}</table>
+    <div class="list">${O.length ? O.map(o => `<button class="item" onclick="showRecu('change','${o.id}')"><div><b>${o.no}</b> <span class="muted">${o.date.slice(11, 16)}</span> ${o.annule ? '<span class="badge err">Annulée</span>' : ''}
+      <div class="small muted">${esc(o.client || 'Client')} · ${o.txt}</div></div><div class="right"><b>${fmt(o.donne, o.de)}</b><div class="small">→ ${fmt(o.recoit, o.vers)}</div></div></button>`).join('') : '<div class="empty">Aucune opération ce jour</div>'}</div></div>`;
+}
+function cTaux() {
+  const t = T(), H = D.change.histTaux.slice().reverse().slice(0, 30);
+  return `<div class="cols"><div class="card"><h3>✏️ Taux du jour (en francs congolais)</h3>
+    <p class="small muted">Achat = ce que vous payez au client pour 1 devise. Vente = ce que le client vous paie pour 1 devise.</p>
+    <div class="row"><label>1 $ — achat<input class="input big" id="t_ua" inputmode="decimal" value="${t.USD.achat}"></label><label>1 $ — vente<input class="input big" id="t_uv" inputmode="decimal" value="${t.USD.vente}"></label></div>
+    <div class="row"><label>1 € — achat<input class="input big" id="t_ea" inputmode="decimal" value="${t.EUR.achat}"></label><label>1 € — vente<input class="input big" id="t_ev" inputmode="decimal" value="${t.EUR.vente}"></label></div>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="t_ref" style="width:auto"> Utiliser aussi le taux de vente du $ comme taux de référence (pharmacie et bar)</label>
+    <button class="btn primary block" onclick="cTauxSave()">Enregistrer les taux</button></div>
+  <div class="card"><h3>Taux actuels</h3>${tauxTable()}
+    <div class="btns"><button class="btn" onclick="whatsapp(tauxTxt())">📲 Envoyer les taux (WhatsApp)</button></div>
+    <h3 style="margin-top:14px">Historique</h3>${H.length ? `<table class="t"><tr><th>Date</th><th class="r">$ achat/vente</th><th class="r">€ achat/vente</th></tr>${H.map(h => `<tr><td class="small">${fdate(h.date)}</td><td class="r">${h.USD.achat} / ${h.USD.vente}</td><td class="r">${h.EUR.achat} / ${h.EUR.vente}</td></tr>`).join('')}</table>` : '<div class="muted">Aucun changement enregistré</div>'}</div></div>`;
+}
+function cTauxSave() {
+  const n = { USD: { achat: num(val('t_ua')), vente: num(val('t_uv')) }, EUR: { achat: num(val('t_ea')), vente: num(val('t_ev')) } };
+  if ([n.USD.achat, n.USD.vente, n.EUR.achat, n.EUR.vente].some(x => x <= 0)) return toast('Tous les taux doivent être positifs');
+  if (n.USD.vente < n.USD.achat || n.EUR.vente < n.EUR.achat) { if (!confirm('Attention : un taux de vente est inférieur au taux d\'achat (vous perdrez de l\'argent). Continuer ?')) return; }
+  D.change.taux = n; D.change.histTaux.push(Object.assign({ id: uid(), date: nowIso() }, JSON.parse(JSON.stringify(n))));
+  if ($('#t_ref').checked) D.config.taux = n.USD.vente;
+  save(); render(); toast('Taux enregistrés');
+}
+function tauxTxt() {
+  const t = T();
+  return `*${D.config.nomChange} — Taux du ${fdate(nowIso())}*\n🇺🇸 1 $ : achat ${fc(t.USD.achat)} / vente ${fc(t.USD.vente)}\n🇪🇺 1 € : achat ${fc(t.EUR.achat)} / vente ${fc(t.EUR.vente)}`;
+}
+
+/* ================== Reçus ================== */
+function entete(nom) { return `<div class="c"><b style="font-size:15px">${esc(nom)}</b><br>${esc(D.config.adresse)}${D.config.tel ? '<br>Tél. ' + esc(D.config.tel) : ''}</div><hr>`; }
+function ticketVente(act, v) {
+  const nom = act === 'pharma' ? D.config.nomPharma : D.config.nomBar;
+  return `<div class="ticket">${entete(nom)}
+  <div>Reçu n° <b>${v.no}</b><br>${fdate(v.date)}${v.table ? '<br>Table : ' + esc(v.table) : ''}${v.serveur ? ' · Serveur : ' + esc(v.serveur) : ''}${v.patient ? '<br>Patient : ' + esc(v.patient) : ''}${v.prescripteur ? '<br>Prescripteur : ' + esc(v.prescripteur) : ''}</div>
+  ${v.annule ? '<div class="c"><b>*** VENTE ANNULÉE ***</b></div>' : ''}<hr>
+  <table>${v.lignes.map(l => `<tr><td>${l.qte} × ${esc(l.nom)}<br><small>${fc(l.pu)}${l.lots && l.lots.some(x => x.lot) ? ' · lot ' + esc(l.lots.map(x => x.lot).filter(Boolean).join(', ')) : ''}</small></td><td class="r">${fc(l.qte * l.pu)}</td></tr>`).join('')}</table><hr>
+  <table><tr><td><b>TOTAL</b></td><td class="r"><b>${fc(v.total)}</b></td></tr>
+  ${v.devise === 'USD' ? `<tr><td>Payé en dollars (1 $ = ${fc(v.taux)})</td><td class="r"><b>${usd(v.du)}</b></td></tr>` : `<tr><td>soit</td><td class="r">${usd(v.total / v.taux)}</td></tr>`}
+  <tr><td>Reçu (${esc(v.mode)})</td><td class="r">${fmt(v.recu, v.devise)}</td></tr>
+  ${v.rendu > 0 ? `<tr><td>Rendu</td><td class="r">${fmt(v.rendu, v.devise)}</td></tr>` : ''}</table><hr>
+  <div class="c">${esc(D.config.pied)}</div></div>`;
+}
+function ticketChange(o) {
+  return `<div class="ticket">${entete(D.config.nomChange)}
+  <div class="c"><b>BORDEREAU DE CHANGE</b></div>
+  <div>N° <b>${o.no}</b><br>${fdate(o.date)}${o.client ? '<br>Client : ' + esc(o.client) : ''}${o.tel ? '<br>Tél. : ' + esc(o.tel) : ''}${o.piece ? '<br>Pièce : ' + esc(o.piece) : ''}</div>
+  ${o.annule ? '<div class="c"><b>*** OPÉRATION ANNULÉE ***</b></div>' : ''}<hr>
+  <table><tr><td>Remis par le client</td><td class="r"><b>${fmt(o.donne, o.de)}</b></td></tr>
+  <tr><td>Taux</td><td class="r">${o.txt}</td></tr>
+  <tr><td>Remis au client</td><td class="r"><b>${fmt(o.recoit, o.vers)}</b></td></tr></table><hr>
+  <div class="c">${esc(D.config.pied)}</div></div>`;
+}
+function txtVente(act, v) {
+  const nom = act === 'pharma' ? D.config.nomPharma : D.config.nomBar;
+  return `*${nom}*\nReçu ${v.no} — ${fdate(v.date)}\n` + v.lignes.map(l => `• ${l.qte} × ${l.nom} : ${fc(l.qte * l.pu)}`).join('\n') +
+    `\n*Total : ${fc(v.total)}*` + (v.devise === 'USD' ? ` (payé ${usd(v.du)})` : '') + `\n${D.config.pied}`;
+}
+function txtChange(o) { return `*${D.config.nomChange}*\nBordereau ${o.no} — ${fdate(o.date)}\nRemis : ${fmt(o.donne, o.de)}\nTaux : ${o.txt}\nReçu : ${fmt(o.recoit, o.vers)}`; }
+function showRecu(act, id) {
+  let html, txt, annule;
+  if (act === 'change') { const o = D.change.operations.find(x => x.id === id); if (!o) return; html = ticketChange(o); txt = txtChange(o); annule = o.annule ? '' : `<button class="btn red" onclick="cAnnuler('${id}')">Annuler l'opération</button>`; }
+  else { const v = D[act].ventes.find(x => x.id === id); if (!v) return; html = ticketVente(act, v); txt = txtVente(act, v); annule = v.annule ? '' : `<button class="btn red" onclick="${act === 'pharma' ? 'pAnnuler' : 'bAnnuler'}('${id}')">Annuler la vente</button>`; }
+  window._recu = { html, txt };
+  openModal(`<h3>🧾 Reçu</h3>${html}<div class="btns"><button class="btn primary" onclick="printHtml(_recu.html)">🖨️ Imprimer</button><button class="btn" onclick="whatsapp(_recu.txt)">📲 WhatsApp</button>${annule}</div>`);
+}
+
+/* ================== Rapports, dépenses, réglages ================== */
+function depFC(d) { return d.devise === 'USD' ? d.montant * (d.taux || taux()) : d.montant; }
+function depTotal(a, per) { return sum(D.depenses.filter(d => d.activite === a && inPeriod(d.date, per)), depFC); }
+function topLignes(V) {
+  const m = {}; V.forEach(v => v.lignes.forEach(l => { const k = l.nom; m[k] = m[k] || { nom: k, qte: 0, mt: 0 }; m[k].qte += l.qte; m[k].mt += l.qte * l.pu; }));
+  return Object.values(m).sort((a, b) => b.mt - a.mt);
+}
+function rapport(per) {
+  const inP = x => inPeriod(x.date, per), R = {};
+  for (const a of ['pharma', 'bar']) {
+    const V = D[a].ventes.filter(v => !v.annule && inP(v));
+    const ca = sum(V, v => v.total), cout = sum(V, v => sum(v.lignes, l => l.qte * (l.achat || 0)));
+    const pertes = sum(D[a].pertes.filter(inP), x => x.valeur), dep = depTotal(a, per), achats = sum(D[a].entrees.filter(inP), e => e.qte * (e.achat || 0));
+    R[a] = { n: V.length, ca, cout, marge: ca - cout, pertes, dep, achats, net: ca - cout - pertes - dep, encUSD: sum(V.filter(v => v.devise === 'USD'), v => v.du), encFC: sum(V.filter(v => v.devise === 'CDF'), v => v.du), top: topLignes(V) };
+  }
+  const O = D.change.operations.filter(o => !o.annule && inP(o));
+  const vol = { CDF: { in: 0, out: 0 }, USD: { in: 0, out: 0 }, EUR: { in: 0, out: 0 } };
+  O.forEach(o => { vol[o.de].in += o.donne; vol[o.vers].out += o.recoit; });
+  const gain = sum(O, o => o.gain), depC = depTotal('change', per);
+  R.change = { n: O.length, gain, vol, dep: depC, net: gain - depC };
+  R.general = { dep: depTotal('general', per) };
+  R.net = R.pharma.net + R.bar.net + R.change.net - R.general.dep;
+  return R;
+}
+function curPer() { return S.rap.type === 'jour' ? S.rap.val : S.rap.val.slice(0, 7); }
+function vPlus() {
+  return `<h2 class="ttl" style="--c:var(--pr)">📊 Rapports et réglages</h2>` +
+    subtabs('plus', [['rapport', '📊 Rapport'], ['depenses', '💸 Dépenses'], ['reglages', '⚙️ Réglages']]) +
+    ({ rapport: vRapport, depenses: vDepenses, reglages: vReglages })[S.sub.plus]();
+}
+function vRapport() {
+  const per = curPer(), R = rapport(per);
+  const blocA = a => { const r = R[a]; return `<div class="card act" style="--c:${ACT[a].c}"><h3>${ACT[a].ic} ${esc(a === 'pharma' ? D.config.nomPharma : D.config.nomBar)}</h3>
+    <table class="t"><tr><td>Ventes (${r.n})</td><td class="r"><b>${fc(r.ca)}</b></td></tr><tr><td>Coût d'achat des produits vendus</td><td class="r">− ${fc(r.cout)}</td></tr>
+    <tr><td>Marge brute</td><td class="r"><b>${fc(r.marge)}</b></td></tr>${r.pertes ? `<tr><td>Pertes (périmés, casse, inventaire)</td><td class="r">− ${fc(r.pertes)}</td></tr>` : ''}
+    <tr><td>Dépenses</td><td class="r">− ${fc(r.dep)}</td></tr><tr><td><b>Bénéfice net</b></td><td class="r"><b style="color:${r.net < 0 ? 'var(--er)' : 'var(--ok)'}">${fc(r.net)}</b></td></tr></table>
+    <div class="small muted" style="margin-top:6px">Encaissé : ${fc(r.encFC)} en francs + ${usd(r.encUSD)} en dollars · Achats de stock : ${fc(r.achats)}</div>
+    ${r.top.length ? `<div class="small" style="margin-top:6px"><b>Meilleures ventes :</b> ${r.top.slice(0, 5).map(t => esc(t.nom) + ' (' + t.qte + ')').join(', ')}</div>` : ''}</div>`; };
+  return `<div class="card"><div class="chips">${[['jour', 'Jour'], ['mois', 'Mois']].map(([k, l]) => `<button class="chip ${S.rap.type === k ? 'on' : ''}" onclick="S.rap.type='${k}';render()">${l}</button>`).join('')}</div>
+    ${S.rap.type === 'jour' ? `<input type="date" value="${S.rap.val}" onchange="S.rap.val=this.value||dstr();render()">` : `<input type="month" value="${S.rap.val.slice(0, 7)}" onchange="S.rap.val=(this.value||dstr().slice(0,7))+'-01';render()">`}
+    <div class="kpi" style="margin-top:10px">Bénéfice net : <span style="color:${R.net < 0 ? 'var(--er)' : 'var(--ok)'}">${fc(R.net)}</span></div>
+    <div class="muted">${esc(fper(per))} · ≈ ${usd(R.net / taux())}</div>
+    <div class="btns"><button class="btn" onclick="printHtml(rapportA4())">🖨️ Imprimer / PDF</button><button class="btn" onclick="whatsapp(rapportTxt())">📲 WhatsApp</button><button class="btn" onclick="exportCSV()">⬇️ Excel (CSV)</button></div></div>
+  <div class="grid3">${blocA('pharma')}${blocA('bar')}
+    <div class="card act" style="--c:var(--ch)"><h3>💱 ${esc(D.config.nomChange)}</h3>
+      <table class="t"><tr><th>Devise</th><th class="r">Achetée</th><th class="r">Vendue</th></tr>${['CDF', 'USD', 'EUR'].map(d => `<tr><td>${d}</td><td class="r">${fmt(R.change.vol[d].in, d)}</td><td class="r">${fmt(R.change.vol[d].out, d)}</td></tr>`).join('')}</table>
+      <table class="t"><tr><td>Opérations</td><td class="r">${R.change.n}</td></tr><tr><td>Gain sur le change</td><td class="r"><b>${fc(R.change.gain)}</b></td></tr><tr><td>Dépenses</td><td class="r">− ${fc(R.change.dep)}</td></tr><tr><td><b>Bénéfice net</b></td><td class="r"><b>${fc(R.change.net)}</b></td></tr></table></div>
+  </div>
+  ${R.general.dep ? `<div class="card">🏢 Dépenses générales : <b>− ${fc(R.general.dep)}</b></div>` : ''}`;
+}
+function rapportTxt() {
+  const per = curPer(), R = rapport(per);
+  return `*Rapport — ${fper(per)}*\n\n💊 *${D.config.nomPharma}*\nVentes : ${fc(R.pharma.ca)} (${R.pharma.n})\nMarge : ${fc(R.pharma.marge)}\nDépenses/pertes : ${fc(R.pharma.dep + R.pharma.pertes)}\nNet : ${fc(R.pharma.net)}\n\n` +
+    `🍺 *${D.config.nomBar}*\nVentes : ${fc(R.bar.ca)} (${R.bar.n})\nMarge : ${fc(R.bar.marge)}\nDépenses/pertes : ${fc(R.bar.dep + R.bar.pertes)}\nNet : ${fc(R.bar.net)}\n\n` +
+    `💱 *${D.config.nomChange}*\nOpérations : ${R.change.n}\nGain : ${fc(R.change.gain)}\nNet : ${fc(R.change.net)}\n` +
+    (R.general.dep ? `\n🏢 Dépenses générales : ${fc(R.general.dep)}\n` : '') + `\n*BÉNÉFICE NET TOTAL : ${fc(R.net)}* (≈ ${usd(R.net / taux())})`;
+}
+function rapportA4() {
+  const per = curPer(), R = rapport(per);
+  const lig = (l, v) => `<tr><td>${l}</td><td class="r">${v}</td></tr>`;
+  const a = k => `<h3>${k === 'pharma' ? esc(D.config.nomPharma) : esc(D.config.nomBar)}</h3><table>${lig('Nombre de ventes', R[k].n)}${lig("Chiffre d'affaires", fc(R[k].ca))}${lig("Coût d'achat", fc(R[k].cout))}${lig('Marge brute', fc(R[k].marge))}${lig('Pertes', fc(R[k].pertes))}${lig('Dépenses', fc(R[k].dep))}${lig('<b>Bénéfice net</b>', '<b>' + fc(R[k].net) + '</b>')}</table>
+    ${R[k].top.length ? `<table style="margin-top:6px"><tr><th>Article</th><th class="r">Qté</th><th class="r">Montant</th></tr>${R[k].top.map(t => `<tr><td>${esc(t.nom)}</td><td class="r">${t.qte}</td><td class="r">${fc(t.mt)}</td></tr>`).join('')}</table>` : ''}`;
+  const dep = D.depenses.filter(d => inPeriod(d.date, per));
+  return `<div class="a4"><h2>Rapport — ${esc(fper(per))}</h2><div>${esc(D.config.adresse)} · imprimé le ${fdate(nowIso())}</div>
+  ${a('pharma')}${a('bar')}<h3>${esc(D.config.nomChange)}</h3><table><tr><th>Devise</th><th class="r">Achetée</th><th class="r">Vendue</th></tr>${['CDF', 'USD', 'EUR'].map(d => `<tr><td>${d}</td><td class="r">${fmt(R.change.vol[d].in, d)}</td><td class="r">${fmt(R.change.vol[d].out, d)}</td></tr>`).join('')}
+  ${lig('Opérations', R.change.n)}${lig('Gain', fc(R.change.gain))}${lig('Dépenses', fc(R.change.dep))}${lig('<b>Bénéfice net</b>', '<b>' + fc(R.change.net) + '</b>')}</table>
+  ${dep.length ? `<h3>Dépenses</h3><table>${dep.map(d => `<tr><td>${fdate(d.date)}</td><td>${ACT[d.activite].nom}</td><td>${esc(d.motif)}</td><td class="r">${fmt(d.montant, d.devise)}</td></tr>`).join('')}</table>` : ''}
+  <h2>Bénéfice net total : ${fc(R.net)} (≈ ${usd(R.net / taux())})</h2></div>`;
+}
+function exportCSV() {
+  const per = curPer(), rows = [['Activité', 'Date', 'N°', 'Détail', 'Quantité', 'Montant FC', 'Devise payée', 'Montant payé', 'Mode', 'Statut']];
+  for (const a of ['pharma', 'bar']) D[a].ventes.filter(v => inPeriod(v.date, per)).forEach(v => v.lignes.forEach(l => rows.push([ACT[a].nom, fdate(v.date), v.no, l.nom, l.qte, l.qte * l.pu, v.devise, v.du, v.mode, v.annule ? 'Annulée' : 'OK'])));
+  D.change.operations.filter(o => inPeriod(o.date, per)).forEach(o => rows.push(['Change', fdate(o.date), o.no, `${fmt(o.donne, o.de)} -> ${fmt(o.recoit, o.vers)} (${o.txt})`, '', o.gain, o.de, o.donne, o.client || '', o.annule ? 'Annulée' : 'OK']));
+  D.depenses.filter(d => inPeriod(d.date, per)).forEach(d => rows.push(['Dépense ' + ACT[d.activite].nom, fdate(d.date), '', d.motif, '', -Math.round(depFC(d)), d.devise, d.montant, '', '']));
+  const csv = '﻿' + rows.map(r => r.map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  download(`rapport-${per}.csv`, csv, 'text/csv;charset=utf-8');
+}
+function vDepenses() {
+  const L = D.depenses.filter(d => inPeriod(d.date, S.depPer)).sort((a, b) => b.date.localeCompare(a.date));
+  return `<div class="cols"><div class="card"><h3>＋ Nouvelle dépense</h3>
+    <label>Activité<select id="d_act">${opts(Object.keys(ACT).map(k => [k, ACT[k].ic + ' ' + ACT[k].nom]))}</select></label>
+    <label>Motif *<input class="input" id="d_motif" list="dlDep" placeholder="Loyer, électricité, salaire, transport…"></label>
+    <datalist id="dlDep">${['Loyer', 'Électricité (SNEL)', 'Eau (REGIDESO)', 'Carburant groupe électrogène', 'Salaires', 'Transport', 'Crédit téléphone / internet', 'Taxes', 'Entretien', 'Glace'].map(x => `<option value="${x}">`).join('')}</datalist>
+    <div class="row"><label>Montant *<input class="input" id="d_mt" inputmode="decimal"></label><label>Devise<select id="d_dev">${opts([['CDF', 'FC'], ['USD', '$']])}</select></label></div>
+    <label>Date<input type="date" id="d_date" value="${dstr()}"></label>
+    <button class="btn primary block" onclick="depSave()">Enregistrer</button></div>
+  <div class="card"><h3>Dépenses du mois</h3><input type="month" value="${S.depPer}" onchange="S.depPer=this.value||dstr().slice(0,7);render()">
+    <div class="res" style="margin-top:8px">Total : <b>${fc(sum(L, depFC))}</b></div>
+    <div class="list">${L.length ? L.map(d => `<div class="item" style="cursor:default"><div><b>${esc(d.motif)}</b><div class="small muted">${fdate(d.date)} · ${ACT[d.activite].ic} ${ACT[d.activite].nom}</div></div><div class="right"><b>${fmt(d.montant, d.devise)}</b><div><button class="btn sm ghost" onclick="depSuppr('${d.id}')">🗑️</button></div></div></div>`).join('') : '<div class="empty">Aucune dépense</div>'}</div></div></div>`;
+}
+function depSave() {
+  const motif = val('d_motif'), dev = val('d_dev'), mt = rd(num(val('d_mt')), dev);
+  if (!motif || mt <= 0) return toast('Motif et montant obligatoires');
+  const d = val('d_date') || dstr();
+  D.depenses.push({ id: uid(), date: d === dstr() ? nowIso() : d + 'T12:00:00', activite: val('d_act'), motif, montant: mt, devise: dev, taux: taux() });
+  save(); render(); toast('Dépense enregistrée');
+}
+function depSuppr(id) { if (!confirm('Supprimer cette dépense ?')) return; D.depenses = D.depenses.filter(d => d.id !== id); save(); render(); }
+function vReglages() {
+  const c = D.config;
+  return `<div class="cols"><div class="card"><h3>🏪 Établissements</h3>
+    <label>Nom de la pharmacie<input class="input" id="r_ph" value="${esc(c.nomPharma)}"></label>
+    <label>Nom du bar<input class="input" id="r_bar" value="${esc(c.nomBar)}"></label>
+    <label>Nom du bureau de change<input class="input" id="r_ch" value="${esc(c.nomChange)}"></label>
+    <label>Adresse<input class="input" id="r_adr" value="${esc(c.adresse)}"></label>
+    <label>Téléphone<input class="input" id="r_tel" value="${esc(c.tel)}"></label>
+    <label>Message en bas des reçus<input class="input" id="r_pied" value="${esc(c.pied)}"></label>
+    <div class="row"><label>Taux de référence (1 $ en FC)<input class="input" id="r_taux" inputmode="decimal" value="${c.taux}"></label>
+    <label>Alerte expiration (jours avant)<input class="input" id="r_exp" inputmode="numeric" value="${c.alerteExp}"></label></div>
+    <button class="btn primary block" onclick="reglSave()">Enregistrer</button></div>
+  ${syncCarte()}
+  <div class="card"><h3>💾 Sauvegarde</h3>
+    <p class="small muted">Les données sont gardées dans ce téléphone / navigateur. Téléchargez une sauvegarde régulièrement (et envoyez-la-vous sur WhatsApp ou par e-mail).</p>
+    <div class="btns"><button class="btn primary" onclick="sauvegarder()">⬇️ Télécharger une sauvegarde</button><button class="btn" onclick="$('#fileRestore').click()">⬆️ Restaurer</button></div>
+    <div class="sep"></div><h3>Autres</h3>
+    <div class="btns"><button class="btn" onclick="chargerExemples()">✨ Ajouter des exemples</button><button class="btn red" onclick="toutEffacer()">🗑️ Tout effacer</button></div>
+    <p class="small muted" style="margin-top:12px">Ventes pharmacie : ${D.pharma.ventes.length} · Ventes bar : ${D.bar.ventes.length} · Opérations de change : ${D.change.operations.length}</p></div></div>`;
+}
+function reglSave() {
+  const t = num(val('r_taux')); if (t <= 0) return toast('Taux invalide');
+  Object.assign(D.config, { nomPharma: val('r_ph') || 'Pharmacie', nomBar: val('r_bar') || 'Bar', nomChange: val('r_ch') || 'Bureau de change', adresse: val('r_adr'), tel: val('r_tel'), pied: val('r_pied'), taux: t, alerteExp: Math.max(1, Math.round(num(val('r_exp'))) || 90) });
+  save(); render(); toast('Réglages enregistrés');
+}
+function sauvegarder() { download(`dodo-service-${dstr()}.json`, JSON.stringify(D), 'application/json'); }
+function restaurer(inp) {
+  const f = inp.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result); if (!d || !d.v || !d.pharma) throw 0;
+      if (!confirm('Remplacer toutes les données actuelles par cette sauvegarde ?' + (Sync.actif ? '\n\n⚠️ La synchronisation est active : TOUS les appareils connectés recevront ces données.' : ''))) return;
+      D = merge(defaults(), d); save(); render(); toast('Sauvegarde restaurée');
+    } catch (e) { toast('Fichier de sauvegarde invalide'); }
+    inp.value = '';
+  };
+  r.readAsText(f);
+}
+function toutEffacer() {
+  if (!confirm('Effacer TOUTES les données (produits, ventes, caisse) ?' + (Sync.actif ? '\n\n⚠️ La synchronisation est active : les données seront effacées sur TOUS les appareils connectés. Pour effacer seulement cet appareil, déconnectez-le d\'abord.' : ''))) return;
+  if (prompt('Tapez EFFACER pour confirmer') !== 'EFFACER') return;
+  D = defaults(); save(); S.cart = []; S.tableId = null; render(); toast('Données effacées');
+}
+function chargerExemples() {
+  const lot = (qte, j, n) => ({ id: uid(), lot: n || 'L' + Math.floor(1000 + Math.random() * 9000), exp: addDays(j), qte, date: nowIso() });
+  const P = [
+    ['Paracétamol', '500 mg', 'Comprimé', 'Antalgique', 'Plaquette', 1000, 600, 10, [lot(60, 500)]],
+    ['Amoxicilline', '500 mg', 'Gélule', 'Antibiotique', 'Plaquette', 2500, 1500, 10, [lot(30, 400)]],
+    ['Artéméther-Luméfantrine', '20/120 mg', 'Comprimé', 'Antipaludéen', 'Boîte', 6000, 4000, 10, [lot(8, 60), lot(20, 600)]],
+    ['Ibuprofène', '400 mg', 'Comprimé', 'Anti-inflammatoire', 'Plaquette', 1500, 900, 10, [lot(40, 300)]],
+    ['Sirop antitussif', '100 ml', 'Sirop', 'Pédiatrie', 'Flacon', 5000, 3200, 10, [lot(6, 200)]],
+    ['Sels de réhydratation orale', '', 'Sachet', 'Gastro-entérologie', 'Sachet', 500, 300, 20, [lot(100, 700)]],
+    ['Vitamine C', '500 mg', 'Comprimé', 'Vitamines / Fortifiants', 'Plaquette', 1000, 600, 10, [lot(5, -10), lot(25, 365)]],
+    ['Seringue', '5 ml', 'Matériel médical', 'Matériel médical', 'Pièce', 300, 150, 50, [lot(200, 1000)]]
+  ];
+  P.forEach(([nom, dosage, forme, categorie, unite, prix, achat, seuil, lots]) => D.pharma.produits.push({ id: uid(), nom, dosage, forme, categorie, unite, prix, achat, seuil, lots, cree: nowIso() }));
+  const B = [
+    ['Bière blonde 72 cl', 'Bières', 3000, 2300, 12, 60], ['Bière brune 65 cl', 'Bières', 3000, 2300, 12, 48], ['Bière 33 cl', 'Bières', 3500, 2600, 24, 48],
+    ['Soda cola 33 cl', 'Boissons sucrées', 1500, 1000, 24, 48], ['Soda orange 33 cl', 'Boissons sucrées', 1500, 1000, 24, 24],
+    ['Eau minérale 50 cl', 'Eaux', 1000, 600, 24, 48], ['Jus de fruits 1 L', 'Jus', 4000, 2800, 12, 12],
+    ['Whisky 75 cl', 'Spiritueux', 45000, 35000, 12, 6], ['Vin rouge 75 cl', 'Vins', 25000, 18000, 6, 6],
+    ['Brochette', 'Nourriture', 2000, 1000, 0, 50], ['Cacahuètes', 'Nourriture', 500, 250, 0, 40]
+  ];
+  B.forEach(([nom, cat, prix, achat, casier, stock]) => D.bar.produits.push({ id: uid(), nom, cat, prix, achat, casier, seuil: casier || 10, stock, cree: nowIso() }));
+  if (!D.change.fonds.length) [['CDF', 5000000], ['USD', 2000], ['EUR', 500]].forEach(([devise, montant]) => D.change.fonds.push({ id: uid(), date: nowIso(), devise, montant, motif: 'Fonds de départ (exemple)' }));
+  save(); render(); toast('Exemples ajoutés');
+}
+
+/* ================== Synchronisation entre appareils (Firebase) ==================
+   Chaque produit, vente, table, opération… est un document Firestore (collections « dodo_… »,
+   à part de celles de Kevmag : le même projet Firebase peut servir aux deux applications).
+   Seules les modifications sont envoyées. Les quantités en stock (lots de la pharmacie, stock du bar)
+   sont envoyées en « +/- différence » pour rester justes quand plusieurs appareils vendent en même temps. */
+const SYNC_CLE = 'dodo-sync', SYNC_BASE = 'dodo-sync-base', FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const SC = {
+  dodo_pharma_produits: ['pharma', 'produits'], dodo_pharma_ventes: ['pharma', 'ventes'], dodo_pharma_entrees: ['pharma', 'entrees'], dodo_pharma_pertes: ['pharma', 'pertes'],
+  dodo_bar_produits: ['bar', 'produits'], dodo_bar_ventes: ['bar', 'ventes'], dodo_bar_tables: ['bar', 'tables'], dodo_bar_entrees: ['bar', 'entrees'], dodo_bar_pertes: ['bar', 'pertes'],
+  dodo_change_operations: ['change', 'operations'], dodo_change_fonds: ['change', 'fonds'], dodo_change_taux: ['change', 'histTaux'],
+  dodo_depenses: [null, 'depenses']
+};
+const SCOLL = Object.keys(SC);
+const Sync = { actif: false, fs: null, timer: null, ecoutes: [], base: null, envoi: false, refaire: false, etat: 'Désactivée', cls: '' };
+// Numéro de reçu : avec la synchronisation, le code de l'appareil évite deux fois le même numéro
+function codeAppareil() {
+  let c = localStorage.getItem('dodo-appareil');
+  if (!c) { c = 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)] + Math.floor(Math.random() * 10); localStorage.setItem('dodo-appareil', c); }
+  return c;
+}
+function numero(pre) { const n = String(++D.seq[pre]).padStart(5, '0'); return syncParams() ? `${pre}-${codeAppareil()}-${n}` : `${pre}-${n}`; }
+function changerCode(v) { v = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); if (!v) return toast('Code invalide'); localStorage.setItem('dodo-appareil', v); toast('Code de cet appareil : ' + v); render(); }
+function sArr(c) { const [a, k] = SC[c], o = a ? D[a] : D; return o[k] || (o[k] = []); }
+function syncParams() { try { return JSON.parse(localStorage.getItem(SYNC_CLE)) || null; } catch (e) { return null; } }
+function stable(o) {
+  if (Array.isArray(o)) return '[' + o.map(stable).join(',') + ']';
+  if (o && typeof o === 'object') return '{' + Object.keys(o).filter(k => o[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stable(o[k])).join(',') + '}';
+  return JSON.stringify(o);
+}
+function empreinte(o) { const t = stable(o); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return h; }
+function baseVide() { const b = { h: {}, q: {}, depuis: {}, conf: null }; SCOLL.forEach(c => { b.h[c] = {}; b.q[c] = {}; }); return b; }
+function chargerBase() { try { Sync.base = JSON.parse(localStorage.getItem(SYNC_BASE)); } catch (e) {} if (!Sync.base) Sync.base = baseVide(); SCOLL.forEach(c => { Sync.base.h[c] = Sync.base.h[c] || {}; Sync.base.q[c] = Sync.base.q[c] || {}; }); }
+function sauverBase() { try { localStorage.setItem(SYNC_BASE, JSON.stringify(Sync.base)); } catch (e) {} }
+
+// Quantités envoyées en différence
+function qtes(c, it) {
+  if (c === 'dodo_pharma_produits') { const q = {}; (it.lots || []).forEach(l => { q[l.id] = l.qte || 0; }); return q; }
+  if (c === 'dodo_bar_produits') return { s: it.stock || 0 };
+  return null;
+}
+function setQ(c, it, k, v) {
+  if (c === 'dodo_bar_produits') it.stock = v;
+  else { const l = (it.lots || []).find(x => x.id === k); if (l) l.qte = v; }
+}
+function versDoc(c, it, bq) {
+  const d = JSON.parse(JSON.stringify(it)); delete d.id;
+  const q = qtes(c, it); if (!q) return d;
+  if (c === 'dodo_pharma_produits') { d.lm = {}; (it.lots || []).forEach(l => { const m = Object.assign({}, l); delete m.qte; d.lm[l.id] = m; }); delete d.lots; }
+  else delete d.stock;
+  d.q = {};
+  for (const k in q) {
+    if (bq && bq[k] !== undefined) { const dl = q[k] - bq[k]; if (dl) d.q[k] = firebase.firestore.FieldValue.increment(dl); }
+    else d.q[k] = q[k];
+  }
+  return d;
+}
+function depuisDoc(c, d, id) {
+  const o = Object.assign({}, d, { id }); delete o.maj; delete o.supprime; delete o.q; delete o.lm;
+  const q = d.q || {};
+  if (c === 'dodo_pharma_produits') o.lots = Object.values(d.lm || {}).map(m => Object.assign({}, m, { qte: q[m.id] || 0 })).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  else if (c === 'dodo_bar_produits') o.stock = q.s || 0;
+  return o;
+}
+function confLocale() { return { config: D.config, taux: D.change.taux, seq: D.seq }; }
+
+function lireConfigFirebase(t) {
+  const c = {}; ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'].forEach(k => { const m = String(t).match(new RegExp(k + '\\s*[:=]\\s*["\']([^"\']+)["\']')); if (m) c[k] = m[1]; });
+  return c.apiKey && c.projectId ? c : null;
+}
+function chargerScript(src) { return new Promise((ok, ko) => { if ([...document.scripts].some(x => x.src === src)) return ok(); const x = document.createElement('script'); x.src = src; x.onload = ok; x.onerror = ko; document.head.appendChild(x); }); }
+async function chargerFirebase() { for (const f of ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js']) await chargerScript(FB + f); }
+function regles(email) {
+  return `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /{document=**} {\n      allow read, write: if request.auth != null\n        && request.auth.token.email == "${email || 'VOTRE-EMAIL'}";\n    }\n  }\n}`;
+}
+function majRegles() { const r = $('#sRegles'); if (r) r.value = regles(val('sEmail')); }
+function heure() { return new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
+function etatSync(t, cls) {
+  Sync.etat = t; Sync.cls = cls || '';
+  const e = $('#syncEtat'); if (e) { e.textContent = t; e.className = 'badge ' + (cls === 'ok' ? 'ok' : cls === 'err' ? 'err' : cls === 'att' ? 'warn' : ''); }
+  const p = $('#syncP'); if (p) { p.className = 'syncp' + (Sync.actif ? '' : ' hidden') + (cls === 'err' ? ' err' : cls === 'att' ? ' att' : ''); p.textContent = cls === 'ok' ? '☁️ ✓' : cls === 'err' ? '☁️ ⚠️' : '☁️ …'; p.title = t; }
+}
+function syncCarte() {
+  const p = syncParams();
+  if (p && Sync.actif) return `<div class="card"><h3>☁️ Synchronisation entre appareils</h3>
+    <div><span id="syncEtat" class="badge">${esc(Sync.etat)}</span></div>
+    <p class="small muted">Compte : <b>${esc(p.email)}</b>. Tous les appareils connectés à ce compte partagent les produits, ventes, tables ouvertes, opérations de change, caisse, dépenses et réglages, en quelques secondes. Hors ligne, les envois se font au retour d'internet.</p>
+    <label>Code de cet appareil (dans les numéros de reçus, ex. PH-${esc(codeAppareil())}-00012)<input class="input" value="${esc(codeAppareil())}" maxlength="4" onchange="changerCode(this.value)" placeholder="Ex : PH, BAR, CH1"></label>
+    <div class="btns"><button class="btn primary" onclick="syncMaintenant()">🔄 Synchroniser maintenant</button><button class="btn" onclick="desactiverSync()">Déconnecter cet appareil</button></div></div>`;
+  const cfg = p ? Object.entries(p.config || {}).map(([k, v]) => `${k}: "${v}"`).join(',\n') : '';
+  return `<div class="card"><h3>☁️ Synchronisation entre appareils</h3>
+    <div><span id="syncEtat" class="badge">${esc(p ? Sync.etat : 'Désactivée')}</span></div>
+    <p class="small muted">Plusieurs téléphones et ordinateurs (pharmacie, bar, bureau de change, gérant…) partagent les mêmes données en direct. Fonctionne aussi hors ligne : l'envoi se fait au retour d'internet.</p>
+    <details style="margin:8px 0"><summary><b>📘 Première installation (une seule fois, ≈ 10 min)</b></summary>
+      <p class="small">💡 Si Kevmag est déjà synchronisé, vous pouvez <b>réutiliser le même projet Firebase et le même compte</b> : passez directement à la dernière étape (les données de Dodo service restent séparées de celles de Kevmag).</p>
+      <ol class="small">
+        <li>Sur un ordinateur, allez sur <b>console.firebase.google.com</b> et connectez-vous avec un compte Google.</li>
+        <li><b>Créer un projet</b> → nom : <i>dodo-service</i> (Google Analytics : non).</li>
+        <li>Menu <b>Authentication</b> → Commencer → <b>E-mail/Mot de passe</b> → Activer. Onglet <b>Utilisateurs</b> → Ajouter un utilisateur : l'e-mail et le mot de passe de l'entreprise.</li>
+        <li>Menu <b>Firestore Database</b> → Créer → mode <b>production</b> → emplacement proche (ex. europe-west).</li>
+        <li>Onglet <b>Règles</b> de Firestore : remplacez tout par le texte ci-dessous, puis <b>Publier</b>.</li>
+        <li>⚙️ <b>Paramètres du projet</b> → Vos applications → icône <b>&lt;/&gt;</b> (Web) → nom « Dodo service » → Enregistrer. Copiez le bloc <b>firebaseConfig</b> et collez-le ci-dessous.</li>
+      </ol>
+      <label>Règles Firestore à copier<textarea id="sRegles" rows="8" readonly style="font-family:ui-monospace,monospace;font-size:12px">${esc(regles(p && p.email))}</textarea></label>
+      <button class="btn sm" onclick="navigator.clipboard&&navigator.clipboard.writeText(val('sRegles')).then(()=>toast('Règles copiées'))">📋 Copier les règles</button>
+    </details>
+    <label>Configuration Firebase (bloc firebaseConfig)<textarea class="input" id="sConfig" rows="4" placeholder='apiKey: "…", authDomain: "…", projectId: "…", …'>${esc(cfg)}</textarea></label>
+    <div class="row"><label>E-mail du compte<input class="input" id="sEmail" type="email" autocomplete="username" value="${esc(p ? p.email : '')}" oninput="majRegles()"></label>
+    <label>Mot de passe<input class="input" id="sMdp" type="password" autocomplete="current-password"></label></div>
+    <button class="btn primary block" onclick="activerSync('envoyer')">☁️ Activer — cet appareil a les bonnes données</button>
+    <button class="btn block" onclick="activerSync('recevoir')">⬇️ Activer et récupérer les données du compte</button>
+    <p class="small muted">Le <b>premier appareil</b> (celui qui a déjà vos produits) choisit « cet appareil a les bonnes données ». Les <b>autres appareils</b> choisissent « récupérer les données du compte ».</p></div>`;
+}
+async function activerSync(mode) {
+  const config = lireConfigFirebase(val('sConfig')), email = val('sEmail'), mdp = $('#sMdp').value;
+  if (!config) return toast('Collez la configuration Firebase (apiKey, projectId…)');
+  if (!email || !mdp) return toast("Indiquez l'e-mail et le mot de passe du compte");
+  if (!navigator.onLine) return toast('Il faut internet pour activer la synchronisation');
+  const aDesDonnees = D.pharma.produits.length || D.bar.produits.length || D.pharma.ventes.length || D.bar.ventes.length || D.change.operations.length;
+  if (mode === 'recevoir' && aDesDonnees && !confirm('Les données de CET appareil seront remplacées par celles du compte. Continuer ?')) return;
+  if (mode === 'envoyer' && !confirm('Les données de cet appareil seront envoyées sur le compte et partagées avec les autres appareils. Continuer ?')) return;
+  etatSync('Connexion…', 'att');
+  try {
+    await chargerFirebase();
+    if (!firebase.apps.length) firebase.initializeApp(config);
+    await firebase.auth().signInWithEmailAndPassword(email, mdp);
+  } catch (e) { etatSync('Erreur de connexion', 'err'); return toast(/password|credential|user/i.test(e && (e.code || e.message)) ? 'E-mail ou mot de passe incorrect' : 'Connexion impossible : vérifiez la configuration et internet'); }
+  localStorage.setItem(SYNC_CLE, JSON.stringify({ config, email }));
+  Sync.base = baseVide();
+  if (mode === 'recevoir') { D = defaults(); S.cart = []; S.tableId = null; saveLocal(); }
+  sauverBase();
+  await demarrerSync(mode === 'envoyer');
+  render();
+}
+async function demarrerSync(envoyerTout) {
+  const p = syncParams(); if (!p) return;
+  chargerBase();
+  try {
+    await chargerFirebase();
+    if (!firebase.apps.length) firebase.initializeApp(p.config);
+    const auth = firebase.auth();
+    if (!auth.currentUser) await new Promise(ok => { const fin = auth.onAuthStateChanged(u => { fin(); ok(u); }); });
+    if (!auth.currentUser) { Sync.actif = false; etatSync('Reconnectez cet appareil (mot de passe)', 'err'); render(); return; }
+    if (!Sync.fs) { Sync.fs = firebase.firestore(); try { await Sync.fs.enablePersistence({ synchronizeTabs: true }); } catch (e) {} }
+    Sync.actif = true;
+    etatSync('Synchronisation…', 'att');
+    ecouterSync();
+    if (envoyerTout) await pousserSync(); else syncPlanifier();
+  } catch (e) { Sync.actif = false; etatSync(navigator.onLine ? 'Erreur de synchronisation' : 'Hors ligne – en attente', navigator.onLine ? 'err' : 'att'); }
+  if (S.tab === 'plus' && S.sub.plus === 'reglages') render(); else etatSync(Sync.etat, Sync.cls);
+}
+function ecouterSync() {
+  if (!Sync.fs) return;
+  Sync.derniereEcoute = Date.now();
+  Sync.ecoutes.forEach(f => { try { f(); } catch (e) {} }); Sync.ecoutes = [];
+  const TS = firebase.firestore.Timestamp;
+  SCOLL.forEach(c => {
+    const q = Sync.fs.collection(c).where('maj', '>', TS.fromMillis(Sync.base.depuis[c] || 0));
+    Sync.ecoutes.push(q.onSnapshot(snap => recevoirSync(c, snap.docChanges()), () => etatSync('Erreur de synchronisation (règles Firestore ?)', 'err')));
+  });
+  Sync.ecoutes.push(Sync.fs.collection('dodo_config').doc('general').onSnapshot(d => { if (d.exists) recevoirConfig(d.data()); }, () => {}));
+}
+function recevoirSync(c, changes) {
+  let modif = false;
+  changes.forEach(ch => {
+    if (ch.type === 'removed' || (ch.doc.metadata && ch.doc.metadata.hasPendingWrites)) return;   // nos propres envois pas encore confirmés
+    const d = ch.doc.data(), id = ch.doc.id, ms = d.maj && d.maj.toMillis ? d.maj.toMillis() : 0;
+    if (ms > (Sync.base.depuis[c] || 0)) Sync.base.depuis[c] = ms;
+    const A = sArr(c), i = A.findIndex(x => x.id === id);
+    if (d.supprime) { if (i >= 0) { A.splice(i, 1); modif = true; } delete Sync.base.h[c][id]; delete Sync.base.q[c][id]; return; }
+    const obj = depuisDoc(c, d, id), sq = qtes(c, obj);
+    const local = i >= 0 ? A[i] : null;
+    const enAttente = local && Sync.base.h[c][id] !== undefined && empreinte(local) !== Sync.base.h[c][id];
+    if (enAttente) {
+      // Modification locale pas encore envoyée : elle garde la priorité, sauf les quantités, recalculées depuis le serveur
+      if (sq) {
+        const lq = qtes(c, local), bq = Sync.base.q[c][id] || {};
+        if (c === 'dodo_pharma_produits') obj.lots.forEach(l => { if (!local.lots.some(x => x.id === l.id)) local.lots.push(Object.assign({}, l)); });
+        for (const k in sq) { const dl = (lq[k] !== undefined && bq[k] !== undefined) ? lq[k] - bq[k] : 0; setQ(c, local, k, sq[k] + dl); bq[k] = sq[k]; }
+        Sync.base.q[c][id] = bq; modif = true;
+      }
+      return;
+    }
+    if (i >= 0) A[i] = obj; else A.push(obj);
+    Sync.base.h[c][id] = empreinte(obj); if (sq) Sync.base.q[c][id] = sq;
+    modif = true;
+  });
+  sauverBase();
+  if (modif) { saveLocal(); planifierRafraichir(); }
+  etatSync('Synchronisé · ' + heure(), 'ok');
+}
+function recevoirConfig(d) {
+  const enAttente = Sync.base.conf !== null && empreinte(confLocale()) !== Sync.base.conf;
+  if (d.seq) for (const k in d.seq) D.seq[k] = Math.max(D.seq[k] || 0, d.seq[k] || 0);   // numéros de reçus : toujours le plus haut
+  if (!enAttente) {
+    if (d.config) D.config = Object.assign(defaults().config, d.config);
+    if (d.taux) D.change.taux = d.taux;
+    Sync.base.conf = empreinte(confLocale());
+  }
+  sauverBase(); saveLocal(); planifierRafraichir();
+  if (enAttente) syncPlanifier();
+}
+// Rafraîchit l'écran sans couper une saisie en cours
+let rafT = null, rafAttente = false;
+function planifierRafraichir() { clearTimeout(rafT); rafT = setTimeout(rafraichir, 250); }
+function rafraichir() {
+  const a = document.activeElement;
+  if (a && $('#app').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { rafAttente = true; return; }
+  rafAttente = false; render();
+}
+document.addEventListener('focusout', () => { if (rafAttente) setTimeout(rafraichir, 300); });
+
+function syncPlanifier() { if (!Sync.actif) return; clearTimeout(Sync.timer); Sync.timer = setTimeout(pousserSync, 400); }
+async function pousserSync() {
+  if (!Sync.actif || !Sync.fs) return;
+  if (Sync.envoi) { Sync.refaire = true; return; }
+  Sync.envoi = true;
+  const FV = firebase.firestore.FieldValue, ops = [], apres = [];
+  let idAjoute = false;
+  SCOLL.forEach(c => {
+    const vus = new Set();
+    sArr(c).forEach(it => {
+      if (!it.id) { it.id = uid(); idAjoute = true; }
+      vus.add(it.id);
+      const h = empreinte(it); if (Sync.base.h[c][it.id] === h) return;
+      const data = versDoc(c, it, Sync.base.q[c][it.id]); data.maj = FV.serverTimestamp(); data.supprime = false;
+      const q = qtes(c, it);
+      ops.push([Sync.fs.collection(c).doc(it.id), data]);
+      apres.push(() => { Sync.base.h[c][it.id] = h; if (q) Sync.base.q[c][it.id] = q; });
+    });
+    Object.keys(Sync.base.h[c]).forEach(id => {
+      if (!vus.has(id)) { ops.push([Sync.fs.collection(c).doc(id), { supprime: true, maj: FV.serverTimestamp() }]); apres.push(() => { delete Sync.base.h[c][id]; delete Sync.base.q[c][id]; }); }
+    });
+  });
+  if (idAjoute) saveLocal();
+  const conf = confLocale(), hc = empreinte(conf);
+  if (Sync.base.conf !== hc) { ops.push([Sync.fs.collection('dodo_config').doc('general'), Object.assign(JSON.parse(JSON.stringify(conf)), { maj: FV.serverTimestamp() })]); apres.push(() => { Sync.base.conf = hc; }); }
+  // Marqué comme envoyé tout de suite (le retour du serveur n'est pas compté deux fois) ; annulé en cas d'échec
+  const avant = JSON.stringify(Sync.base);
+  apres.forEach(f => f()); sauverBase();
+  try {
+    if (ops.length) etatSync('Envoi de ' + ops.length + ' modification' + (ops.length > 1 ? 's' : '') + '…', 'att');
+    for (let i = 0; i < ops.length; i += 400) {
+      const b = Sync.fs.batch(); ops.slice(i, i + 400).forEach(([ref, d]) => b.set(ref, d, { merge: true }));
+      await b.commit();
+    }
+    etatSync('Synchronisé · ' + heure(), 'ok');
+  } catch (e) {
+    Sync.base = JSON.parse(avant); sauverBase();
+    etatSync(navigator.onLine ? "Erreur d'envoi (droits ou configuration)" : "Hors ligne – envoi au retour d'internet", navigator.onLine ? 'err' : 'att');
+  }
+  Sync.envoi = false;
+  if (Sync.refaire) { Sync.refaire = false; syncPlanifier(); }
+}
+function syncMaintenant() { if (!Sync.actif) return demarrerSync(false); ecouterSync(); pousserSync(); toast('Synchronisation…'); }
+async function desactiverSync() {
+  if (!confirm("Déconnecter cet appareil ? Ses données restent sur l'appareil mais ne seront plus partagées.")) return;
+  Sync.ecoutes.forEach(f => { try { f(); } catch (e) {} }); Sync.ecoutes = []; Sync.actif = false;
+  try { await firebase.auth().signOut(); } catch (e) {}
+  localStorage.removeItem(SYNC_CLE); localStorage.removeItem(SYNC_BASE);
+  etatSync('Désactivée'); render();
+}
+window.addEventListener('online', () => { if (syncParams()) Sync.actif ? (ecouterSync(), pousserSync()) : demarrerSync(false); });
+window.addEventListener('offline', () => { if (Sync.actif) etatSync('Hors ligne – en attente', 'att'); });
+// Le téléphone coupe la connexion en direct en arrière-plan : on envoie tout de suite, et on se reconnecte au retour
+document.addEventListener('visibilitychange', () => {
+  if (!syncParams()) return;
+  if (document.visibilityState === 'hidden') { if (Sync.actif) { clearTimeout(Sync.timer); pousserSync(); } }
+  else if (Sync.actif) { ecouterSync(); pousserSync(); } else demarrerSync(false);
+});
+window.addEventListener('pagehide', () => { if (Sync.actif) { clearTimeout(Sync.timer); pousserSync(); } });
+window.addEventListener('focus', () => { if (Sync.actif && Date.now() - (Sync.derniereEcoute || 0) > 30000) { ecouterSync(); pousserSync(); } });
+// Filet de sécurité : toutes les 60 s, on renvoie ce qui reste et on relance l'écoute
+setInterval(() => { if (Sync.actif && navigator.onLine && document.visibilityState === 'visible') { ecouterSync(); pousserSync(); } }, 60000);
+
+/* ================== Démarrage ================== */
+render();
+if (syncParams()) demarrerSync(false);
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
