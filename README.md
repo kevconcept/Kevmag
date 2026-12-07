@@ -1,4 +1,4 @@
-# Dodo service – Pharmacie, Bar et Bureau de change
+# CN Genius – Pharmacie, Bar et Bureau de change
 
 Application séparée, dans le dossier `dodo/` : **https://kevconcept.github.io/Kevmag/dodo/** (installable sur l'écran d'accueil comme Kevmag, fonctionne sans internet, données gardées sur l'appareil).
 
