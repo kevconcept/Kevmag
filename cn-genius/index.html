@@ -139,6 +139,7 @@ table.t td.r,table.t th.r{text-align:right}
   <button class="userb hidden" id="userB" onclick="verrouiller()" title="Changer d'employé / verrouiller"></button>
   <button class="rate" id="hdrRate" onclick="editTaux()"></button>
   <button class="gear hidden" id="gearB" onclick="go('plus','reglages')" title="Réglages" aria-label="Réglages">⚙️</button>
+  <button class="gear hidden" id="themeB" onclick="choixTheme()" title="Apparence" aria-label="Apparence">🎨</button>
 </header>
 <main id="app"></main>
 <nav id="nav"></nav>
@@ -264,9 +265,10 @@ function subtabs(tab, items) {
   return `<div class="chips">${items.map(([k, l]) => `<button class="chip ${S.sub[tab] === k ? 'on' : ''}" onclick="go('${tab}','${k}')">${l}</button>`).join('')}</div>`;
 }
 function render() {
-  if (verrouille()) { closeModal(); $('#app').innerHTML = ''; $('#nav').innerHTML = ''; $('#userB').classList.add('hidden'); $('#gearB').classList.add('hidden'); afficherVerrou(); etatSync(Sync.etat, Sync.cls); return; }
+  if (verrouille()) { closeModal(); $('#app').innerHTML = ''; $('#nav').innerHTML = ''; $('#userB').classList.add('hidden'); $('#gearB').classList.add('hidden'); $('#themeB').classList.add('hidden'); afficherVerrou(); etatSync(Sync.etat, Sync.cls); return; }
   $('#lock').classList.add('hidden');
   $('#gearB').classList.toggle('hidden', !peut('admin'));
+  $('#themeB').classList.toggle('hidden', peut('admin'));   // employés : apparence sans accès aux réglages
   const e = moi(); const ub = $('#userB');
   ub.classList.toggle('hidden', !e); if (e) ub.textContent = '👤 ' + e.nom + ' 🔒';
   if (!ongletPermis(S.tab)) S.tab = 'home';
@@ -1139,9 +1141,7 @@ function vReglages() {
     <label>Verrouillage automatique (codes des employés)<select id="r_verrou">${opts([['2', 'Après 2 minutes sans activité'], ['5', 'Après 5 minutes'], ['10', 'Après 10 minutes'], ['30', 'Après 30 minutes'], ['60', 'Après 1 heure'], ['0', 'Jamais (seulement avec 🔒)']], String(c.verrouMin ?? 10))}</select></label>
     <button class="btn primary block" onclick="reglSave()">Enregistrer</button></div>
   ${syncCarte()}
-  <div class="card"><h3>🎨 Apparence (cet appareil)</h3>
-    <div class="themes">${[['blanc', '☀️ Blanc', 'linear-gradient(#fff 30%,#f6f7f9 30%)'], ['sombre', '🌙 Sombre', 'linear-gradient(#0f172a 30%,#0b1120 30%)'], ['auto', '📱 Automatique', 'linear-gradient(90deg,#fff 50%,#0b1120 50%)']].map(([k, l, g]) => `<button class="theme ${themeActuel() === k ? 'on' : ''}" onclick="choisirTheme('${k}')"><i style="background:${g}"></i>${l}</button>`).join('')}</div>
-    <p class="small muted">Automatique : blanc ou sombre selon le réglage du téléphone.</p></div>
+  <div class="card"><h3>🎨 Apparence (cet appareil)</h3>${themesHtml()}</div>
   <div class="card"><h3>💾 Sauvegarde</h3>
     <p class="small muted">Les données sont gardées dans ce téléphone / navigateur. Téléchargez une sauvegarde régulièrement (et envoyez-la-vous sur WhatsApp ou par e-mail).</p>
     <div class="btns"><button class="btn primary" onclick="sauvegarder()">⬇️ Télécharger une sauvegarde</button><button class="btn" onclick="$('#fileRestore').click()">⬆️ Restaurer</button></div>
@@ -1652,9 +1652,15 @@ function appliquerTheme() {
   document.querySelector('meta[name=theme-color]').content = t === 'blanc' ? '#ffffff' : '#0f172a';
   return sombre;
 }
+function themesHtml() {
+  return `<div class="themes">${[['blanc', '☀️ Blanc', 'linear-gradient(#fff 30%,#f6f7f9 30%)'], ['sombre', '🌙 Sombre', 'linear-gradient(#0f172a 30%,#0b1120 30%)'], ['auto', '📱 Automatique', 'linear-gradient(90deg,#fff 50%,#0b1120 50%)']].map(([k, l, g]) => `<button class="theme ${themeActuel() === k ? 'on' : ''}" onclick="choisirTheme('${k}')"><i style="background:${g}"></i>${l}</button>`).join('')}</div>
+    <p class="small muted">Automatique : blanc ou sombre selon le réglage du téléphone. Le choix ne vaut que pour cet appareil.</p>`;
+}
+function choixTheme() { openModal(`<h3>🎨 Apparence</h3>${themesHtml()}`); }
 function choisirTheme(t) {
   try { localStorage.setItem('cn-theme', t); } catch (e) {}
-  appliquerTheme(); render(); toast(t === 'blanc' ? '☀️ Thème blanc' : t === 'sombre' ? '🌙 Thème sombre' : '📱 Thème automatique');
+  appliquerTheme(); render();
+  if (!$('#modal').classList.contains('hidden')) choixTheme(); toast(t === 'blanc' ? '☀️ Thème blanc' : t === 'sombre' ? '🌙 Thème sombre' : '📱 Thème automatique');
 }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', appliquerTheme); } catch (e) {}
 
