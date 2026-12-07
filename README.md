@@ -1,4 +1,4 @@
-# Kevmag Gestion – Pharmacie, Bar et Bureau de change
+# Dodo service – Pharmacie, Bar et Bureau de change
 
 Application séparée, dans le dossier `gestion/` : **https://kevconcept.github.io/Kevmag/gestion/** (installable sur l'écran d'accueil comme Kevmag, fonctionne sans internet, données gardées sur l'appareil).
 

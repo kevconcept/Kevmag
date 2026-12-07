@@ -1,6 +1,6 @@
 {
-  "name": "Kevmag Gestion · Pharmacie, Bar, Change",
-  "short_name": "Gestion",
+  "name": "Dodo service · Pharmacie, Bar, Change",
+  "short_name": "Dodo service",
   "description": "Gestion d'une pharmacie, d'un bar et d'un bureau de change (FC, $, €)",
   "lang": "fr",
   "start_url": "./",
