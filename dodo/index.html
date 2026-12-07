@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Dodo service">
+<meta name="apple-mobile-web-app-title" content="CN Genius">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<title>Dodo service · Pharmacie, Bar, Change</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>CN Genius · Pharmacie, Bar, Change</title>
 <style>
 :root{--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--mu:#64748b;--bd:#e2e8f0;--pr:#0f172a;--ph:#0f9d58;--ba:#d97706;--ch:#2563eb;--ok:#16a34a;--wa:#d97706;--er:#dc2626;--r:14px}
 @media (prefers-color-scheme:dark){:root{--bg:#0b1120;--card:#111827;--tx:#e5e7eb;--mu:#94a3b8;--bd:#1f2937;--pr:#e5e7eb}}
@@ -117,7 +118,7 @@ table.t td.r,table.t th.r{text-align:right}
 </head>
 <body>
 <header>
-  <h1>🏢 Dodo service</h1>
+  <h1><img src="favicon.png" alt="" style="width:26px;height:26px;border-radius:7px;vertical-align:-6px;margin-right:6px">CN Genius</h1>
   <button class="syncp hidden" id="syncP" onclick="go('plus','reglages')"></button>
   <button class="userb hidden" id="userB" onclick="verrouiller()" title="Changer d'employé / verrouiller"></button>
   <button class="rate" id="hdrRate" onclick="editTaux()"></button>
@@ -1133,7 +1134,7 @@ function reglSave() {
   Object.assign(D.config, { nomPharma: val('r_ph') || 'Pharmacie', nomBar: val('r_bar') || 'Bar', nomChange: val('r_ch') || 'Bureau de change', adresse: val('r_adr'), tel: val('r_tel'), pied: val('r_pied'), taux: t, alerteExp: Math.max(1, Math.round(num(val('r_exp'))) || 90), verrouMin: Math.round(num(val('r_verrou'))) });
   save(); render(); toast('Réglages enregistrés');
 }
-function sauvegarder() { download(`dodo-service-${dstr()}.json`, JSON.stringify(D), 'application/json'); }
+function sauvegarder() { download(`cn-genius-${dstr()}.json`, JSON.stringify(D), 'application/json'); }
 function restaurer(inp) {
   const f = inp.files[0]; if (!f) return;
   const r = new FileReader();
@@ -1271,14 +1272,14 @@ function syncCarte() {
     <div><span id="syncEtat" class="badge">${esc(p ? Sync.etat : 'Désactivée')}</span></div>
     <p class="small muted">Plusieurs téléphones et ordinateurs (pharmacie, bar, bureau de change, gérant…) partagent les mêmes données en direct. Fonctionne aussi hors ligne : l'envoi se fait au retour d'internet.</p>
     <details style="margin:8px 0"><summary><b>📘 Première installation (une seule fois, ≈ 10 min)</b></summary>
-      <p class="small">💡 Si Kevmag est déjà synchronisé, vous pouvez <b>réutiliser le même projet Firebase et le même compte</b> : passez directement à la dernière étape (les données de Dodo service restent séparées de celles de Kevmag).</p>
+      <p class="small">💡 Si Kevmag est déjà synchronisé, vous pouvez <b>réutiliser le même projet Firebase et le même compte</b> : passez directement à la dernière étape (les données de CN Genius restent séparées de celles de Kevmag).</p>
       <ol class="small">
         <li>Sur un ordinateur, allez sur <b>console.firebase.google.com</b> et connectez-vous avec un compte Google.</li>
-        <li><b>Créer un projet</b> → nom : <i>dodo-service</i> (Google Analytics : non).</li>
+        <li><b>Créer un projet</b> → nom : <i>cn-genius</i> (Google Analytics : non).</li>
         <li>Menu <b>Authentication</b> → Commencer → <b>E-mail/Mot de passe</b> → Activer. Onglet <b>Utilisateurs</b> → Ajouter un utilisateur : l'e-mail et le mot de passe de l'entreprise.</li>
         <li>Menu <b>Firestore Database</b> → Créer → mode <b>production</b> → emplacement proche (ex. europe-west).</li>
         <li>Onglet <b>Règles</b> de Firestore : remplacez tout par le texte ci-dessous, puis <b>Publier</b>.</li>
-        <li>⚙️ <b>Paramètres du projet</b> → Vos applications → icône <b>&lt;/&gt;</b> (Web) → nom « Dodo service » → Enregistrer. Copiez le bloc <b>firebaseConfig</b> et collez-le ci-dessous.</li>
+        <li>⚙️ <b>Paramètres du projet</b> → Vos applications → icône <b>&lt;/&gt;</b> (Web) → nom « CN Genius » → Enregistrer. Copiez le bloc <b>firebaseConfig</b> et collez-le ci-dessous.</li>
       </ol>
       <label>Règles Firestore à copier<textarea id="sRegles" rows="8" readonly style="font-family:ui-monospace,monospace;font-size:12px">${esc(regles(p && p.email))}</textarea></label>
       <button class="btn sm" onclick="navigator.clipboard&&navigator.clipboard.writeText(val('sRegles')).then(()=>toast('Règles copiées'))">📋 Copier les règles</button>
@@ -1505,7 +1506,7 @@ function afficherVerrou() {
   const L = $('#lock'); L.classList.remove('hidden');
   const e = D.employes.find(x => x.id === S.lock.sel && x.actif !== false);
   if (!e) {
-    L.innerHTML = `<div class="lockbox"><div style="font-size:44px">🏢</div><h2>${esc('Dodo service')}</h2><div style="opacity:.7">Qui êtes-vous ?</div>
+    L.innerHTML = `<div class="lockbox"><img src="icon-192.png" alt="" style="width:96px;height:96px;border-radius:22px"><h2>CN Genius</h2><div style="opacity:.7">Qui êtes-vous ?</div>
       <div class="who">${actifs().sort((a, b) => a.nom.localeCompare(b.nom)).map(x => `<button onclick="S.lock={sel:'${x.id}',pin:''};afficherVerrou()">${x.role === 'admin' ? '⭐' : '👤'} ${esc(x.nom)}<small>${x.role === 'admin' ? 'Gérant' : esc(droitsCourts(x))}</small></button>`).join('')}</div>
       <button class="lien" onclick="codeSecours()">Code du gérant oublié ?</button></div>`;
     return;
