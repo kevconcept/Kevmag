@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
+<script>
+// Thème choisi sur cet appareil (appliqué avant l'affichage pour éviter un éclair)
+(function () { try { var t = localStorage.getItem('cn-theme'); if (t === 'blanc' || t === 'sombre') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CN Genius">
 <link rel="manifest" href="manifest.json">
@@ -12,7 +16,18 @@
 <title>CN Genius · Pharmacie, Bar, Change</title>
 <style>
 :root{--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--mu:#64748b;--bd:#e2e8f0;--pr:#0f172a;--ph:#0f9d58;--ba:#d97706;--ch:#2563eb;--ok:#16a34a;--wa:#d97706;--er:#dc2626;--r:14px}
-@media (prefers-color-scheme:dark){:root{--bg:#0b1120;--card:#111827;--tx:#e5e7eb;--mu:#94a3b8;--bd:#1f2937;--pr:#e5e7eb}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=blanc]){--bg:#0b1120;--card:#111827;--tx:#e5e7eb;--mu:#94a3b8;--bd:#1f2937;--pr:#e5e7eb}}
+:root[data-theme=sombre]{--bg:#0b1120;--card:#111827;--tx:#e5e7eb;--mu:#94a3b8;--bd:#1f2937;--pr:#e5e7eb}
+/* Thème blanc : tout en blanc, en-tête compris */
+:root[data-theme=blanc]{--bg:#f6f7f9;--card:#fff}
+:root[data-theme=blanc] header{background:#fff;color:#0f172a;border-bottom:1px solid #e2e8f0}
+:root[data-theme=blanc] header .rate,:root[data-theme=blanc] .userb,:root[data-theme=blanc] .gear,:root[data-theme=blanc] .syncp{background:#f1f5f9;color:#0f172a}
+:root[data-theme=blanc] .syncp.err{background:#dc2626;color:#fff}:root[data-theme=blanc] .syncp.att{background:#b45309;color:#fff}
+:root[data-theme=blanc] nav{background:#fff}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.theme{border:2px solid var(--bd);border-radius:12px;padding:8px;cursor:pointer;background:var(--card);text-align:center;font-weight:600}
+.theme.on{border-color:var(--ch)}
+.theme i{display:block;height:46px;border-radius:8px;margin-bottom:6px;border:1px solid #cbd5e1}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -1124,6 +1139,9 @@ function vReglages() {
     <label>Verrouillage automatique (codes des employés)<select id="r_verrou">${opts([['2', 'Après 2 minutes sans activité'], ['5', 'Après 5 minutes'], ['10', 'Après 10 minutes'], ['30', 'Après 30 minutes'], ['60', 'Après 1 heure'], ['0', 'Jamais (seulement avec 🔒)']], String(c.verrouMin ?? 10))}</select></label>
     <button class="btn primary block" onclick="reglSave()">Enregistrer</button></div>
   ${syncCarte()}
+  <div class="card"><h3>🎨 Apparence (cet appareil)</h3>
+    <div class="themes">${[['blanc', '☀️ Blanc', 'linear-gradient(#fff 30%,#f6f7f9 30%)'], ['sombre', '🌙 Sombre', 'linear-gradient(#0f172a 30%,#0b1120 30%)'], ['auto', '📱 Automatique', 'linear-gradient(90deg,#fff 50%,#0b1120 50%)']].map(([k, l, g]) => `<button class="theme ${themeActuel() === k ? 'on' : ''}" onclick="choisirTheme('${k}')"><i style="background:${g}"></i>${l}</button>`).join('')}</div>
+    <p class="small muted">Automatique : blanc ou sombre selon le réglage du téléphone.</p></div>
   <div class="card"><h3>💾 Sauvegarde</h3>
     <p class="small muted">Les données sont gardées dans ce téléphone / navigateur. Téléchargez une sauvegarde régulièrement (et envoyez-la-vous sur WhatsApp ou par e-mail).</p>
     <div class="btns"><button class="btn primary" onclick="sauvegarder()">⬇️ Télécharger une sauvegarde</button><button class="btn" onclick="$('#fileRestore').click()">⬆️ Restaurer</button></div>
@@ -1625,7 +1643,23 @@ function empSuppr(id) {
   save(); closeModal(); render();
 }
 
+/* ================== Apparence ================== */
+function themeActuel() { try { return localStorage.getItem('cn-theme') || 'auto'; } catch (e) { return 'auto'; } }
+function appliquerTheme() {
+  const t = themeActuel(), r = document.documentElement;
+  if (t === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', t);
+  const sombre = t === 'sombre' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name=theme-color]').content = t === 'blanc' ? '#ffffff' : '#0f172a';
+  return sombre;
+}
+function choisirTheme(t) {
+  try { localStorage.setItem('cn-theme', t); } catch (e) {}
+  appliquerTheme(); render(); toast(t === 'blanc' ? '☀️ Thème blanc' : t === 'sombre' ? '🌙 Thème sombre' : '📱 Thème automatique');
+}
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', appliquerTheme); } catch (e) {}
+
 /* ================== Démarrage ================== */
+appliquerTheme();
 sessionCharger();
 render();
 if (syncParams()) demarrerSync(false);

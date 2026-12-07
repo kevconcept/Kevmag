@@ -1,5 +1,5 @@
 // CN Genius : ouverture sans internet (réseau d'abord, copie locale sinon).
-const CACHE = 'cn-genius-v3';
+const CACHE = 'cn-genius-v4';
 const FICHIERS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting()));
