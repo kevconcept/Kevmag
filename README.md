@@ -1,6 +1,6 @@
 # Dodo service – Pharmacie, Bar et Bureau de change
 
-Application séparée, dans le dossier `gestion/` : **https://kevconcept.github.io/Kevmag/gestion/** (installable sur l'écran d'accueil comme Kevmag, fonctionne sans internet, données gardées sur l'appareil).
+Application séparée, dans le dossier `dodo/` : **https://kevconcept.github.io/Kevmag/dodo/** (installable sur l'écran d'accueil comme Kevmag, fonctionne sans internet, données gardées sur l'appareil).
 
 - **Accueil** : bénéfice net du jour et du mois, ventes de la pharmacie et du bar, gain du bureau de change, soldes des caisses FC / $ / €, alertes.
 - **💊 Pharmacie** : stock par **lots avec date d'expiration** (forme, dosage, catégorie, unité de vente, prix d'achat et de vente en FC ou $, seuil d'alerte) ; vente avec recherche instantanée, patient et prescripteur, paiement en FC ou en $ (monnaie à rendre) ; sortie automatique du lot qui expire en premier, **les lots périmés ne sont jamais vendus** ; alertes stock bas / périmés / expirent bientôt, retrait des lots (pertes), liste de commande sur WhatsApp ; reçu imprimable et WhatsApp ; annulation qui remet le stock dans les bons lots.
