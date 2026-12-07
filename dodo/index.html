@@ -17,6 +17,7 @@ html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui
 button,input,select,textarea{font:inherit;color:inherit}
 header{position:sticky;top:0;z-index:20;background:#0f172a;color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;align-items:center;gap:10px}
 header h1{font-size:17px;margin:0;flex:1}
+.syncp{background:rgba(255,255,255,.12);border:0;border-radius:10px;padding:6px 8px;color:#fff;cursor:pointer;font-size:12.5px}.syncp.err{background:#dc2626}.syncp.att{background:#b45309}.syncp.hidden{display:none}
 header .rate{background:rgba(255,255,255,.12);border:0;border-radius:10px;padding:6px 10px;color:#fff;cursor:pointer;font-size:13px}
 main{max-width:1100px;margin:0 auto;padding:14px 14px 100px}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--card);border-top:1px solid var(--bd);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
@@ -97,6 +98,7 @@ table.t td.r,table.t th.r{text-align:right}
 <body>
 <header>
   <h1>🏢 Dodo service</h1>
+  <button class="syncp hidden" id="syncP" onclick="go('plus','reglages')"></button>
   <button class="rate" id="hdrRate" onclick="editTaux()"></button>
 </header>
 <main id="app"></main>
@@ -145,9 +147,10 @@ function load() {
   return defaults();
 }
 let D = load();
-function save() {
+function saveLocal() {
   try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { toast('⚠️ Enregistrement impossible (mémoire pleine) : faites une sauvegarde'); }
 }
+function save() { saveLocal(); if (typeof syncPlanifier === 'function') syncPlanifier(); }
 
 /* ================== Outils ================== */
 const $ = s => document.querySelector(s);
@@ -223,6 +226,7 @@ function render() {
   if (S.tab === 'pharma' && S.sub.pharma === 'caisse') pResults();
   if (S.tab === 'pharma' && S.sub.pharma === 'stock') pStockList();
   if (S.tab === 'change' && S.sub.change === 'operation') cUpd();
+  etatSync(Sync.etat, Sync.cls);
 }
 
 function editTaux() {
@@ -405,7 +409,7 @@ function pValider() {
     }
     return { pid: p.id, nom: l.nom, qte: l.qte, pu: l.pu, achat: p.achat || 0, lots: used };
   });
-  const v = Object.assign({ id: uid(), no: 'PH-' + String(++D.seq.PH).padStart(5, '0'), date: nowIso(), lignes, total: tot, patient: S.patient.trim(), prescripteur: S.prescripteur.trim() }, pay);
+  const v = Object.assign({ id: uid(), no: numero('PH'), date: nowIso(), lignes, total: tot, patient: S.patient.trim(), prescripteur: S.prescripteur.trim() }, pay);
   D.pharma.ventes.push(v); save();
   S.cart = []; S.patient = ''; S.prescripteur = ''; S.q = ''; resetPay();
   render(); showRecu('pharma', v.id);
@@ -645,7 +649,7 @@ function bValider() {
   for (const l of t.lignes) { const p = bFind(l.pid); if (!p || p.stock < l.qte) return toast('Stock insuffisant : ' + l.nom); }
   const tot = tableTotal(t), pay = checkPay(tot); if (!pay) return;
   const lignes = t.lignes.map(l => { const p = bFind(l.pid); p.stock -= l.qte; return { pid: l.pid, nom: l.nom, qte: l.qte, pu: l.pu, achat: p.achat || 0 }; });
-  const v = Object.assign({ id: uid(), no: 'BR-' + String(++D.seq.BR).padStart(5, '0'), date: nowIso(), table: t.nom, serveur: t.serveur, ouvert: t.ouvert, lignes, total: tot }, pay);
+  const v = Object.assign({ id: uid(), no: numero('BR'), date: nowIso(), table: t.nom, serveur: t.serveur, ouvert: t.ouvert, lignes, total: tot }, pay);
   D.bar.ventes.push(v);
   D.bar.tables = D.bar.tables.filter(x => x.id !== t.id); S.tableId = null; resetPay();
   save(); render(); showRecu('bar', v.id);
@@ -826,7 +830,7 @@ function cValider() {
   if (!r || r.recoit <= 0) return toast('Montant invalide');
   const dispo = soldes()[c.vers];
   if (r.recoit > dispo) return toast(`Caisse ${c.vers} insuffisante : approvisionnez la caisse d'abord`);
-  const o = { id: uid(), no: 'CH-' + String(++D.seq.CH).padStart(5, '0'), date: nowIso(), de: c.de, vers: c.vers, donne: r.donne, recoit: r.recoit, txt: r.txt, gain: r.gain, taux: JSON.parse(JSON.stringify(T())), client: c.client.trim(), tel: c.tel.trim(), piece: c.piece.trim() };
+  const o = { id: uid(), no: numero('CH'), date: nowIso(), de: c.de, vers: c.vers, donne: r.donne, recoit: r.recoit, txt: r.txt, gain: r.gain, taux: JSON.parse(JSON.stringify(T())), client: c.client.trim(), tel: c.tel.trim(), piece: c.piece.trim() };
   D.change.operations.push(o); save();
   S.chg = Object.assign(S.chg, { montant: '', client: '', tel: '', piece: '' });
   render(); showRecu('change', o.id);
@@ -888,7 +892,7 @@ function cTauxSave() {
   const n = { USD: { achat: num(val('t_ua')), vente: num(val('t_uv')) }, EUR: { achat: num(val('t_ea')), vente: num(val('t_ev')) } };
   if ([n.USD.achat, n.USD.vente, n.EUR.achat, n.EUR.vente].some(x => x <= 0)) return toast('Tous les taux doivent être positifs');
   if (n.USD.vente < n.USD.achat || n.EUR.vente < n.EUR.achat) { if (!confirm('Attention : un taux de vente est inférieur au taux d\'achat (vous perdrez de l\'argent). Continuer ?')) return; }
-  D.change.taux = n; D.change.histTaux.push(Object.assign({ date: nowIso() }, JSON.parse(JSON.stringify(n))));
+  D.change.taux = n; D.change.histTaux.push(Object.assign({ id: uid(), date: nowIso() }, JSON.parse(JSON.stringify(n))));
   if ($('#t_ref').checked) D.config.taux = n.USD.vente;
   save(); render(); toast('Taux enregistrés');
 }
@@ -1045,6 +1049,7 @@ function vReglages() {
     <div class="row"><label>Taux de référence (1 $ en FC)<input class="input" id="r_taux" inputmode="decimal" value="${c.taux}"></label>
     <label>Alerte expiration (jours avant)<input class="input" id="r_exp" inputmode="numeric" value="${c.alerteExp}"></label></div>
     <button class="btn primary block" onclick="reglSave()">Enregistrer</button></div>
+  ${syncCarte()}
   <div class="card"><h3>💾 Sauvegarde</h3>
     <p class="small muted">Les données sont gardées dans ce téléphone / navigateur. Téléchargez une sauvegarde régulièrement (et envoyez-la-vous sur WhatsApp ou par e-mail).</p>
     <div class="btns"><button class="btn primary" onclick="sauvegarder()">⬇️ Télécharger une sauvegarde</button><button class="btn" onclick="$('#fileRestore').click()">⬆️ Restaurer</button></div>
@@ -1064,7 +1069,7 @@ function restaurer(inp) {
   r.onload = () => {
     try {
       const d = JSON.parse(r.result); if (!d || !d.v || !d.pharma) throw 0;
-      if (!confirm('Remplacer toutes les données actuelles par cette sauvegarde ?')) return;
+      if (!confirm('Remplacer toutes les données actuelles par cette sauvegarde ?' + (Sync.actif ? '\n\n⚠️ La synchronisation est active : TOUS les appareils connectés recevront ces données.' : ''))) return;
       D = merge(defaults(), d); save(); render(); toast('Sauvegarde restaurée');
     } catch (e) { toast('Fichier de sauvegarde invalide'); }
     inp.value = '';
@@ -1072,7 +1077,7 @@ function restaurer(inp) {
   r.readAsText(f);
 }
 function toutEffacer() {
-  if (!confirm('Effacer TOUTES les données (produits, ventes, caisse) ?')) return;
+  if (!confirm('Effacer TOUTES les données (produits, ventes, caisse) ?' + (Sync.actif ? '\n\n⚠️ La synchronisation est active : les données seront effacées sur TOUS les appareils connectés. Pour effacer seulement cet appareil, déconnectez-le d\'abord.' : ''))) return;
   if (prompt('Tapez EFFACER pour confirmer') !== 'EFFACER') return;
   D = defaults(); save(); S.cart = []; S.tableId = null; render(); toast('Données effacées');
 }
@@ -1101,8 +1106,284 @@ function chargerExemples() {
   save(); render(); toast('Exemples ajoutés');
 }
 
+/* ================== Synchronisation entre appareils (Firebase) ==================
+   Chaque produit, vente, table, opération… est un document Firestore (collections « dodo_… »,
+   à part de celles de Kevmag : le même projet Firebase peut servir aux deux applications).
+   Seules les modifications sont envoyées. Les quantités en stock (lots de la pharmacie, stock du bar)
+   sont envoyées en « +/- différence » pour rester justes quand plusieurs appareils vendent en même temps. */
+const SYNC_CLE = 'dodo-sync', SYNC_BASE = 'dodo-sync-base', FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const SC = {
+  dodo_pharma_produits: ['pharma', 'produits'], dodo_pharma_ventes: ['pharma', 'ventes'], dodo_pharma_entrees: ['pharma', 'entrees'], dodo_pharma_pertes: ['pharma', 'pertes'],
+  dodo_bar_produits: ['bar', 'produits'], dodo_bar_ventes: ['bar', 'ventes'], dodo_bar_tables: ['bar', 'tables'], dodo_bar_entrees: ['bar', 'entrees'], dodo_bar_pertes: ['bar', 'pertes'],
+  dodo_change_operations: ['change', 'operations'], dodo_change_fonds: ['change', 'fonds'], dodo_change_taux: ['change', 'histTaux'],
+  dodo_depenses: [null, 'depenses']
+};
+const SCOLL = Object.keys(SC);
+const Sync = { actif: false, fs: null, timer: null, ecoutes: [], base: null, envoi: false, refaire: false, etat: 'Désactivée', cls: '' };
+// Numéro de reçu : avec la synchronisation, le code de l'appareil évite deux fois le même numéro
+function codeAppareil() {
+  let c = localStorage.getItem('dodo-appareil');
+  if (!c) { c = 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)] + Math.floor(Math.random() * 10); localStorage.setItem('dodo-appareil', c); }
+  return c;
+}
+function numero(pre) { const n = String(++D.seq[pre]).padStart(5, '0'); return syncParams() ? `${pre}-${codeAppareil()}-${n}` : `${pre}-${n}`; }
+function changerCode(v) { v = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); if (!v) return toast('Code invalide'); localStorage.setItem('dodo-appareil', v); toast('Code de cet appareil : ' + v); render(); }
+function sArr(c) { const [a, k] = SC[c], o = a ? D[a] : D; return o[k] || (o[k] = []); }
+function syncParams() { try { return JSON.parse(localStorage.getItem(SYNC_CLE)) || null; } catch (e) { return null; } }
+function stable(o) {
+  if (Array.isArray(o)) return '[' + o.map(stable).join(',') + ']';
+  if (o && typeof o === 'object') return '{' + Object.keys(o).filter(k => o[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stable(o[k])).join(',') + '}';
+  return JSON.stringify(o);
+}
+function empreinte(o) { const t = stable(o); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return h; }
+function baseVide() { const b = { h: {}, q: {}, depuis: {}, conf: null }; SCOLL.forEach(c => { b.h[c] = {}; b.q[c] = {}; }); return b; }
+function chargerBase() { try { Sync.base = JSON.parse(localStorage.getItem(SYNC_BASE)); } catch (e) {} if (!Sync.base) Sync.base = baseVide(); SCOLL.forEach(c => { Sync.base.h[c] = Sync.base.h[c] || {}; Sync.base.q[c] = Sync.base.q[c] || {}; }); }
+function sauverBase() { try { localStorage.setItem(SYNC_BASE, JSON.stringify(Sync.base)); } catch (e) {} }
+
+// Quantités envoyées en différence
+function qtes(c, it) {
+  if (c === 'dodo_pharma_produits') { const q = {}; (it.lots || []).forEach(l => { q[l.id] = l.qte || 0; }); return q; }
+  if (c === 'dodo_bar_produits') return { s: it.stock || 0 };
+  return null;
+}
+function setQ(c, it, k, v) {
+  if (c === 'dodo_bar_produits') it.stock = v;
+  else { const l = (it.lots || []).find(x => x.id === k); if (l) l.qte = v; }
+}
+function versDoc(c, it, bq) {
+  const d = JSON.parse(JSON.stringify(it)); delete d.id;
+  const q = qtes(c, it); if (!q) return d;
+  if (c === 'dodo_pharma_produits') { d.lm = {}; (it.lots || []).forEach(l => { const m = Object.assign({}, l); delete m.qte; d.lm[l.id] = m; }); delete d.lots; }
+  else delete d.stock;
+  d.q = {};
+  for (const k in q) {
+    if (bq && bq[k] !== undefined) { const dl = q[k] - bq[k]; if (dl) d.q[k] = firebase.firestore.FieldValue.increment(dl); }
+    else d.q[k] = q[k];
+  }
+  return d;
+}
+function depuisDoc(c, d, id) {
+  const o = Object.assign({}, d, { id }); delete o.maj; delete o.supprime; delete o.q; delete o.lm;
+  const q = d.q || {};
+  if (c === 'dodo_pharma_produits') o.lots = Object.values(d.lm || {}).map(m => Object.assign({}, m, { qte: q[m.id] || 0 })).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  else if (c === 'dodo_bar_produits') o.stock = q.s || 0;
+  return o;
+}
+function confLocale() { return { config: D.config, taux: D.change.taux, seq: D.seq }; }
+
+function lireConfigFirebase(t) {
+  const c = {}; ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'].forEach(k => { const m = String(t).match(new RegExp(k + '\\s*[:=]\\s*["\']([^"\']+)["\']')); if (m) c[k] = m[1]; });
+  return c.apiKey && c.projectId ? c : null;
+}
+function chargerScript(src) { return new Promise((ok, ko) => { if ([...document.scripts].some(x => x.src === src)) return ok(); const x = document.createElement('script'); x.src = src; x.onload = ok; x.onerror = ko; document.head.appendChild(x); }); }
+async function chargerFirebase() { for (const f of ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js']) await chargerScript(FB + f); }
+function regles(email) {
+  return `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /{document=**} {\n      allow read, write: if request.auth != null\n        && request.auth.token.email == "${email || 'VOTRE-EMAIL'}";\n    }\n  }\n}`;
+}
+function majRegles() { const r = $('#sRegles'); if (r) r.value = regles(val('sEmail')); }
+function heure() { return new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
+function etatSync(t, cls) {
+  Sync.etat = t; Sync.cls = cls || '';
+  const e = $('#syncEtat'); if (e) { e.textContent = t; e.className = 'badge ' + (cls === 'ok' ? 'ok' : cls === 'err' ? 'err' : cls === 'att' ? 'warn' : ''); }
+  const p = $('#syncP'); if (p) { p.className = 'syncp' + (Sync.actif ? '' : ' hidden') + (cls === 'err' ? ' err' : cls === 'att' ? ' att' : ''); p.textContent = cls === 'ok' ? '☁️ ✓' : cls === 'err' ? '☁️ ⚠️' : '☁️ …'; p.title = t; }
+}
+function syncCarte() {
+  const p = syncParams();
+  if (p && Sync.actif) return `<div class="card"><h3>☁️ Synchronisation entre appareils</h3>
+    <div><span id="syncEtat" class="badge">${esc(Sync.etat)}</span></div>
+    <p class="small muted">Compte : <b>${esc(p.email)}</b>. Tous les appareils connectés à ce compte partagent les produits, ventes, tables ouvertes, opérations de change, caisse, dépenses et réglages, en quelques secondes. Hors ligne, les envois se font au retour d'internet.</p>
+    <label>Code de cet appareil (dans les numéros de reçus, ex. PH-${esc(codeAppareil())}-00012)<input class="input" value="${esc(codeAppareil())}" maxlength="4" onchange="changerCode(this.value)" placeholder="Ex : PH, BAR, CH1"></label>
+    <div class="btns"><button class="btn primary" onclick="syncMaintenant()">🔄 Synchroniser maintenant</button><button class="btn" onclick="desactiverSync()">Déconnecter cet appareil</button></div></div>`;
+  const cfg = p ? Object.entries(p.config || {}).map(([k, v]) => `${k}: "${v}"`).join(',\n') : '';
+  return `<div class="card"><h3>☁️ Synchronisation entre appareils</h3>
+    <div><span id="syncEtat" class="badge">${esc(p ? Sync.etat : 'Désactivée')}</span></div>
+    <p class="small muted">Plusieurs téléphones et ordinateurs (pharmacie, bar, bureau de change, gérant…) partagent les mêmes données en direct. Fonctionne aussi hors ligne : l'envoi se fait au retour d'internet.</p>
+    <details style="margin:8px 0"><summary><b>📘 Première installation (une seule fois, ≈ 10 min)</b></summary>
+      <p class="small">💡 Si Kevmag est déjà synchronisé, vous pouvez <b>réutiliser le même projet Firebase et le même compte</b> : passez directement à la dernière étape (les données de Dodo service restent séparées de celles de Kevmag).</p>
+      <ol class="small">
+        <li>Sur un ordinateur, allez sur <b>console.firebase.google.com</b> et connectez-vous avec un compte Google.</li>
+        <li><b>Créer un projet</b> → nom : <i>dodo-service</i> (Google Analytics : non).</li>
+        <li>Menu <b>Authentication</b> → Commencer → <b>E-mail/Mot de passe</b> → Activer. Onglet <b>Utilisateurs</b> → Ajouter un utilisateur : l'e-mail et le mot de passe de l'entreprise.</li>
+        <li>Menu <b>Firestore Database</b> → Créer → mode <b>production</b> → emplacement proche (ex. europe-west).</li>
+        <li>Onglet <b>Règles</b> de Firestore : remplacez tout par le texte ci-dessous, puis <b>Publier</b>.</li>
+        <li>⚙️ <b>Paramètres du projet</b> → Vos applications → icône <b>&lt;/&gt;</b> (Web) → nom « Dodo service » → Enregistrer. Copiez le bloc <b>firebaseConfig</b> et collez-le ci-dessous.</li>
+      </ol>
+      <label>Règles Firestore à copier<textarea id="sRegles" rows="8" readonly style="font-family:ui-monospace,monospace;font-size:12px">${esc(regles(p && p.email))}</textarea></label>
+      <button class="btn sm" onclick="navigator.clipboard&&navigator.clipboard.writeText(val('sRegles')).then(()=>toast('Règles copiées'))">📋 Copier les règles</button>
+    </details>
+    <label>Configuration Firebase (bloc firebaseConfig)<textarea class="input" id="sConfig" rows="4" placeholder='apiKey: "…", authDomain: "…", projectId: "…", …'>${esc(cfg)}</textarea></label>
+    <div class="row"><label>E-mail du compte<input class="input" id="sEmail" type="email" autocomplete="username" value="${esc(p ? p.email : '')}" oninput="majRegles()"></label>
+    <label>Mot de passe<input class="input" id="sMdp" type="password" autocomplete="current-password"></label></div>
+    <button class="btn primary block" onclick="activerSync('envoyer')">☁️ Activer — cet appareil a les bonnes données</button>
+    <button class="btn block" onclick="activerSync('recevoir')">⬇️ Activer et récupérer les données du compte</button>
+    <p class="small muted">Le <b>premier appareil</b> (celui qui a déjà vos produits) choisit « cet appareil a les bonnes données ». Les <b>autres appareils</b> choisissent « récupérer les données du compte ».</p></div>`;
+}
+async function activerSync(mode) {
+  const config = lireConfigFirebase(val('sConfig')), email = val('sEmail'), mdp = $('#sMdp').value;
+  if (!config) return toast('Collez la configuration Firebase (apiKey, projectId…)');
+  if (!email || !mdp) return toast("Indiquez l'e-mail et le mot de passe du compte");
+  if (!navigator.onLine) return toast('Il faut internet pour activer la synchronisation');
+  const aDesDonnees = D.pharma.produits.length || D.bar.produits.length || D.pharma.ventes.length || D.bar.ventes.length || D.change.operations.length;
+  if (mode === 'recevoir' && aDesDonnees && !confirm('Les données de CET appareil seront remplacées par celles du compte. Continuer ?')) return;
+  if (mode === 'envoyer' && !confirm('Les données de cet appareil seront envoyées sur le compte et partagées avec les autres appareils. Continuer ?')) return;
+  etatSync('Connexion…', 'att');
+  try {
+    await chargerFirebase();
+    if (!firebase.apps.length) firebase.initializeApp(config);
+    await firebase.auth().signInWithEmailAndPassword(email, mdp);
+  } catch (e) { etatSync('Erreur de connexion', 'err'); return toast(/password|credential|user/i.test(e && (e.code || e.message)) ? 'E-mail ou mot de passe incorrect' : 'Connexion impossible : vérifiez la configuration et internet'); }
+  localStorage.setItem(SYNC_CLE, JSON.stringify({ config, email }));
+  Sync.base = baseVide();
+  if (mode === 'recevoir') { D = defaults(); S.cart = []; S.tableId = null; saveLocal(); }
+  sauverBase();
+  await demarrerSync(mode === 'envoyer');
+  render();
+}
+async function demarrerSync(envoyerTout) {
+  const p = syncParams(); if (!p) return;
+  chargerBase();
+  try {
+    await chargerFirebase();
+    if (!firebase.apps.length) firebase.initializeApp(p.config);
+    const auth = firebase.auth();
+    if (!auth.currentUser) await new Promise(ok => { const fin = auth.onAuthStateChanged(u => { fin(); ok(u); }); });
+    if (!auth.currentUser) { Sync.actif = false; etatSync('Reconnectez cet appareil (mot de passe)', 'err'); render(); return; }
+    if (!Sync.fs) { Sync.fs = firebase.firestore(); try { await Sync.fs.enablePersistence({ synchronizeTabs: true }); } catch (e) {} }
+    Sync.actif = true;
+    etatSync('Synchronisation…', 'att');
+    ecouterSync();
+    if (envoyerTout) await pousserSync(); else syncPlanifier();
+  } catch (e) { Sync.actif = false; etatSync(navigator.onLine ? 'Erreur de synchronisation' : 'Hors ligne – en attente', navigator.onLine ? 'err' : 'att'); }
+  if (S.tab === 'plus' && S.sub.plus === 'reglages') render(); else etatSync(Sync.etat, Sync.cls);
+}
+function ecouterSync() {
+  if (!Sync.fs) return;
+  Sync.derniereEcoute = Date.now();
+  Sync.ecoutes.forEach(f => { try { f(); } catch (e) {} }); Sync.ecoutes = [];
+  const TS = firebase.firestore.Timestamp;
+  SCOLL.forEach(c => {
+    const q = Sync.fs.collection(c).where('maj', '>', TS.fromMillis(Sync.base.depuis[c] || 0));
+    Sync.ecoutes.push(q.onSnapshot(snap => recevoirSync(c, snap.docChanges()), () => etatSync('Erreur de synchronisation (règles Firestore ?)', 'err')));
+  });
+  Sync.ecoutes.push(Sync.fs.collection('dodo_config').doc('general').onSnapshot(d => { if (d.exists) recevoirConfig(d.data()); }, () => {}));
+}
+function recevoirSync(c, changes) {
+  let modif = false;
+  changes.forEach(ch => {
+    if (ch.type === 'removed' || (ch.doc.metadata && ch.doc.metadata.hasPendingWrites)) return;   // nos propres envois pas encore confirmés
+    const d = ch.doc.data(), id = ch.doc.id, ms = d.maj && d.maj.toMillis ? d.maj.toMillis() : 0;
+    if (ms > (Sync.base.depuis[c] || 0)) Sync.base.depuis[c] = ms;
+    const A = sArr(c), i = A.findIndex(x => x.id === id);
+    if (d.supprime) { if (i >= 0) { A.splice(i, 1); modif = true; } delete Sync.base.h[c][id]; delete Sync.base.q[c][id]; return; }
+    const obj = depuisDoc(c, d, id), sq = qtes(c, obj);
+    const local = i >= 0 ? A[i] : null;
+    const enAttente = local && Sync.base.h[c][id] !== undefined && empreinte(local) !== Sync.base.h[c][id];
+    if (enAttente) {
+      // Modification locale pas encore envoyée : elle garde la priorité, sauf les quantités, recalculées depuis le serveur
+      if (sq) {
+        const lq = qtes(c, local), bq = Sync.base.q[c][id] || {};
+        if (c === 'dodo_pharma_produits') obj.lots.forEach(l => { if (!local.lots.some(x => x.id === l.id)) local.lots.push(Object.assign({}, l)); });
+        for (const k in sq) { const dl = (lq[k] !== undefined && bq[k] !== undefined) ? lq[k] - bq[k] : 0; setQ(c, local, k, sq[k] + dl); bq[k] = sq[k]; }
+        Sync.base.q[c][id] = bq; modif = true;
+      }
+      return;
+    }
+    if (i >= 0) A[i] = obj; else A.push(obj);
+    Sync.base.h[c][id] = empreinte(obj); if (sq) Sync.base.q[c][id] = sq;
+    modif = true;
+  });
+  sauverBase();
+  if (modif) { saveLocal(); planifierRafraichir(); }
+  etatSync('Synchronisé · ' + heure(), 'ok');
+}
+function recevoirConfig(d) {
+  const enAttente = Sync.base.conf !== null && empreinte(confLocale()) !== Sync.base.conf;
+  if (d.seq) for (const k in d.seq) D.seq[k] = Math.max(D.seq[k] || 0, d.seq[k] || 0);   // numéros de reçus : toujours le plus haut
+  if (!enAttente) {
+    if (d.config) D.config = Object.assign(defaults().config, d.config);
+    if (d.taux) D.change.taux = d.taux;
+    Sync.base.conf = empreinte(confLocale());
+  }
+  sauverBase(); saveLocal(); planifierRafraichir();
+  if (enAttente) syncPlanifier();
+}
+// Rafraîchit l'écran sans couper une saisie en cours
+let rafT = null, rafAttente = false;
+function planifierRafraichir() { clearTimeout(rafT); rafT = setTimeout(rafraichir, 250); }
+function rafraichir() {
+  const a = document.activeElement;
+  if (a && $('#app').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { rafAttente = true; return; }
+  rafAttente = false; render();
+}
+document.addEventListener('focusout', () => { if (rafAttente) setTimeout(rafraichir, 300); });
+
+function syncPlanifier() { if (!Sync.actif) return; clearTimeout(Sync.timer); Sync.timer = setTimeout(pousserSync, 400); }
+async function pousserSync() {
+  if (!Sync.actif || !Sync.fs) return;
+  if (Sync.envoi) { Sync.refaire = true; return; }
+  Sync.envoi = true;
+  const FV = firebase.firestore.FieldValue, ops = [], apres = [];
+  let idAjoute = false;
+  SCOLL.forEach(c => {
+    const vus = new Set();
+    sArr(c).forEach(it => {
+      if (!it.id) { it.id = uid(); idAjoute = true; }
+      vus.add(it.id);
+      const h = empreinte(it); if (Sync.base.h[c][it.id] === h) return;
+      const data = versDoc(c, it, Sync.base.q[c][it.id]); data.maj = FV.serverTimestamp(); data.supprime = false;
+      const q = qtes(c, it);
+      ops.push([Sync.fs.collection(c).doc(it.id), data]);
+      apres.push(() => { Sync.base.h[c][it.id] = h; if (q) Sync.base.q[c][it.id] = q; });
+    });
+    Object.keys(Sync.base.h[c]).forEach(id => {
+      if (!vus.has(id)) { ops.push([Sync.fs.collection(c).doc(id), { supprime: true, maj: FV.serverTimestamp() }]); apres.push(() => { delete Sync.base.h[c][id]; delete Sync.base.q[c][id]; }); }
+    });
+  });
+  if (idAjoute) saveLocal();
+  const conf = confLocale(), hc = empreinte(conf);
+  if (Sync.base.conf !== hc) { ops.push([Sync.fs.collection('dodo_config').doc('general'), Object.assign(JSON.parse(JSON.stringify(conf)), { maj: FV.serverTimestamp() })]); apres.push(() => { Sync.base.conf = hc; }); }
+  // Marqué comme envoyé tout de suite (le retour du serveur n'est pas compté deux fois) ; annulé en cas d'échec
+  const avant = JSON.stringify(Sync.base);
+  apres.forEach(f => f()); sauverBase();
+  try {
+    if (ops.length) etatSync('Envoi de ' + ops.length + ' modification' + (ops.length > 1 ? 's' : '') + '…', 'att');
+    for (let i = 0; i < ops.length; i += 400) {
+      const b = Sync.fs.batch(); ops.slice(i, i + 400).forEach(([ref, d]) => b.set(ref, d, { merge: true }));
+      await b.commit();
+    }
+    etatSync('Synchronisé · ' + heure(), 'ok');
+  } catch (e) {
+    Sync.base = JSON.parse(avant); sauverBase();
+    etatSync(navigator.onLine ? "Erreur d'envoi (droits ou configuration)" : "Hors ligne – envoi au retour d'internet", navigator.onLine ? 'err' : 'att');
+  }
+  Sync.envoi = false;
+  if (Sync.refaire) { Sync.refaire = false; syncPlanifier(); }
+}
+function syncMaintenant() { if (!Sync.actif) return demarrerSync(false); ecouterSync(); pousserSync(); toast('Synchronisation…'); }
+async function desactiverSync() {
+  if (!confirm("Déconnecter cet appareil ? Ses données restent sur l'appareil mais ne seront plus partagées.")) return;
+  Sync.ecoutes.forEach(f => { try { f(); } catch (e) {} }); Sync.ecoutes = []; Sync.actif = false;
+  try { await firebase.auth().signOut(); } catch (e) {}
+  localStorage.removeItem(SYNC_CLE); localStorage.removeItem(SYNC_BASE);
+  etatSync('Désactivée'); render();
+}
+window.addEventListener('online', () => { if (syncParams()) Sync.actif ? (ecouterSync(), pousserSync()) : demarrerSync(false); });
+window.addEventListener('offline', () => { if (Sync.actif) etatSync('Hors ligne – en attente', 'att'); });
+// Le téléphone coupe la connexion en direct en arrière-plan : on envoie tout de suite, et on se reconnecte au retour
+document.addEventListener('visibilitychange', () => {
+  if (!syncParams()) return;
+  if (document.visibilityState === 'hidden') { if (Sync.actif) { clearTimeout(Sync.timer); pousserSync(); } }
+  else if (Sync.actif) { ecouterSync(); pousserSync(); } else demarrerSync(false);
+});
+window.addEventListener('pagehide', () => { if (Sync.actif) { clearTimeout(Sync.timer); pousserSync(); } });
+window.addEventListener('focus', () => { if (Sync.actif && Date.now() - (Sync.derniereEcoute || 0) > 30000) { ecouterSync(); pousserSync(); } });
+// Filet de sécurité : toutes les 60 s, on renvoie ce qui reste et on relance l'écoute
+setInterval(() => { if (Sync.actif && navigator.onLine && document.visibilityState === 'visible') { ecouterSync(); pousserSync(); } }, 60000);
+
 /* ================== Démarrage ================== */
 render();
+if (syncParams()) demarrerSync(false);
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>

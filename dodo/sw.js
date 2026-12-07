@@ -1,5 +1,5 @@
 // Dodo service : ouverture sans internet (réseau d'abord, copie locale sinon).
-const CACHE = 'kevmag-gestion-v2';
+const CACHE = 'kevmag-gestion-v3';
 const FICHIERS = ['./', './index.html', './manifest.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting()));
