@@ -100,6 +100,36 @@ table.t td.r,table.t th.r{text-align:right}
 @media(min-width:640px){.modal{align-items:center}.sheet{border-radius:18px}}
 .sheet .x{float:right;border:0;background:var(--bg);border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:16px}
 @media(max-width:480px){header{gap:6px;padding-left:12px;padding-right:12px}header h1{font-size:15px}header .rate,.userb,.syncp{font-size:11.5px;padding:5px 7px}.gear{width:30px;height:28px;font-size:15px}}
+/* Graphiques */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.kpis .card{margin:0}
+.kpis .lab{font-size:13px;color:var(--mu)}
+.kpis .val{font-size:22px;font-weight:700;margin-top:2px}
+.kpis .hero .val{font-size:30px}
+.kpis .hero{grid-column:1/-1}
+@media(min-width:700px){.kpis .hero{grid-column:auto}}
+.kpis .sub{font-size:12.5px;color:var(--mu);margin-top:2px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;margin-top:4px}
+.delta .ar{font-size:11px}
+.chart{position:relative;width:100%;min-height:230px}
+.chart svg{display:block;overflow:visible}
+.chart .grid{stroke:var(--bd);stroke-width:1}
+.chart .tick{fill:var(--mu);font-size:11px;font-variant-numeric:tabular-nums}
+.chart .lbl{fill:var(--tx);font-size:11.5px;font-weight:600}
+.chart .b{transition:opacity .1s;pointer-events:none}
+.chart rect.hit{fill:transparent;cursor:pointer;outline:none}
+.chart rect.hit:hover+.b,.chart rect.hit:focus+.b{opacity:.75}
+.tip{position:absolute;pointer-events:none;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:7px 10px;font-size:12.5px;box-shadow:0 6px 18px rgba(0,0,0,.12);white-space:nowrap;z-index:5;display:none}
+.tip b{display:block;font-size:14px}
+.tip .k{display:inline-block;width:12px;height:2px;vertical-align:middle;margin-right:6px}
+.rank{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:6px 10px;align-items:center;font-size:13.5px}
+.rank .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .tr{height:14px}
+.rank .bb{height:14px;border-radius:0 4px 4px 0;min-width:2px}
+.rank .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+details.chiffres summary{cursor:pointer;color:var(--mu);font-size:13.5px;margin-top:10px}
+details.chiffres table td,details.chiffres table th{font-variant-numeric:tabular-nums}
+@media(max-width:520px){.rank{grid-template-columns:1fr auto;row-gap:2px}.rank .nm{grid-column:1/-1;margin-top:6px}}
 #lock{position:fixed;inset:0;z-index:45;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
 #lock.hidden{display:none}
 .lockbox{width:100%;max-width:380px;text-align:center}
@@ -253,7 +283,8 @@ const S = {
   tableId: null, barCat: 'Tous',
   chg: { de: 'USD', vers: 'CDF', montant: '', sens: 'donne', client: '', tel: '', piece: '' },
   rap: { type: 'jour', val: dstr() },
-  depPer: dstr().slice(0, 7)
+  depPer: dstr().slice(0, 7),
+  graph: { pharma: '7j', bar: '7j', change: '7j' }
 };
 
 function go(tab, sub) {
@@ -272,6 +303,7 @@ function render() {
   const e = moi(); const ub = $('#userB');
   ub.classList.toggle('hidden', !e); if (e) ub.textContent = '👤 ' + e.nom + ' 🔒';
   if (!ongletPermis(S.tab)) S.tab = 'home';
+  ['pharma', 'bar', 'change'].forEach(a => { if (S.sub[a] === 'graph' && !peut('rapports')) S.sub[a] = { pharma: 'caisse', bar: 'commandes', change: 'operation' }[a]; });
   if (S.tab === 'plus' && !sousOngletPermis(S.sub.plus)) S.sub.plus = ['rapport', 'depenses', 'employes', 'reglages'].find(sousOngletPermis);
   $('#hdrRate').innerHTML = `1 $ = ${fc(taux())}${peut('gestion') ? ' ✏️' : ''}`;
   const tabs = [['home', '🏠', 'Accueil'], ['pharma', '💊', 'Pharmacie'], ['bar', '🍺', 'Bar'], ['change', '💱', 'Change'], ['plus', '📊', peut('rapports') ? 'Rapports' : 'Réglages']].filter(t => ongletPermis(t[0]));
@@ -280,6 +312,7 @@ function render() {
   if (S.tab === 'pharma' && S.sub.pharma === 'caisse') pResults();
   if (S.tab === 'pharma' && S.sub.pharma === 'stock') pStockList();
   if (S.tab === 'change' && S.sub.change === 'operation') cUpd();
+  dessinerGraphiques();
   etatSync(Sync.etat, Sync.cls);
 }
 
@@ -405,8 +438,8 @@ function pharmaAlertes() {
 function vPharma() {
   const al = pharmaAlertes(), n = al.bas + al.exp + al.bientot;
   return `<h2 class="ttl" style="--c:var(--ph)">💊 ${esc(D.config.nomPharma)}</h2>` +
-    subtabs('pharma', [['caisse', '🛒 Vente'], ['stock', '📦 Stock'], ['ventes', '🧾 Ventes'], ['alertes', `⚠️ Alertes${n ? ' (' + n + ')' : ''}`]]) +
-    ({ caisse: pCaisse, stock: pStockView, ventes: pVentes, alertes: pAlertes })[S.sub.pharma]();
+    subtabs('pharma', [['caisse', '🛒 Vente'], ['graph', '📈 Graphique'], ['stock', '📦 Stock'], ['ventes', '🧾 Ventes'], ['alertes', `⚠️ Alertes${n ? ' (' + n + ')' : ''}`]].filter(x => x[0] !== 'graph' || peut('rapports'))) +
+    ({ caisse: pCaisse, graph: () => vGraph('pharma'), stock: pStockView, ventes: pVentes, alertes: pAlertes })[S.sub.pharma]();
 }
 function pCaisse() {
   return `<div class="cols">
@@ -632,8 +665,8 @@ const bDispo = p => p.stock - bReserve(p.id);
 function casiers(p, q = p.stock) { const c = p.casier || 0; if (c < 2 || q < c) return q + ' u.'; const k = Math.floor(q / c), r = q % c; return `${k} cas.${r ? ' + ' + r : ''} (${q} u.)`; }
 function vBar() {
   return `<h2 class="ttl" style="--c:var(--ba)">🍺 ${esc(D.config.nomBar)}</h2>` +
-    subtabs('bar', [['commandes', `🍻 Commandes${D.bar.tables.length ? ' (' + D.bar.tables.length + ')' : ''}`], ['stock', '📦 Stock'], ['ventes', '🧾 Ventes']]) +
-    ({ commandes: bCommandes, stock: bStockView, ventes: () => ventesListe('bar', S.dateB) })[S.sub.bar]();
+    subtabs('bar', [['commandes', `🍻 Commandes${D.bar.tables.length ? ' (' + D.bar.tables.length + ')' : ''}`], ['graph', '📈 Graphique'], ['stock', '📦 Stock'], ['ventes', '🧾 Ventes']].filter(x => x[0] !== 'graph' || peut('rapports'))) +
+    ({ commandes: bCommandes, graph: () => vGraph('bar'), stock: bStockView, ventes: () => ventesListe('bar', S.dateB) })[S.sub.bar]();
 }
 function bCommandes() {
   const t = D.bar.tables.find(x => x.id === S.tableId);
@@ -845,8 +878,8 @@ function soldes() {
 }
 function vChange() {
   return `<h2 class="ttl" style="--c:var(--ch)">💱 ${esc(D.config.nomChange)}</h2>` +
-    subtabs('change', [['operation', '💱 Opération'], ['caisse', '🏦 Caisse'], ['journal', '📒 Journal'], ['taux', '📈 Taux']]) +
-    ({ operation: cOperation, caisse: cCaisse, journal: cJournal, taux: cTaux })[S.sub.change]();
+    subtabs('change', [['operation', '💱 Opération'], ['graph', '📈 Graphique'], ['caisse', '🏦 Caisse'], ['journal', '📒 Journal'], ['taux', '💹 Taux']].filter(x => x[0] !== 'graph' || peut('rapports'))) +
+    ({ operation: cOperation, graph: () => vGraph('change'), caisse: cCaisse, journal: cJournal, taux: cTaux })[S.sub.change]();
 }
 function tauxTable() {
   return `<table class="t"><tr><th>1 unité</th><th class="r">Nous achetons</th><th class="r">Nous vendons</th></tr>
@@ -1642,6 +1675,156 @@ function empSuppr(id) {
   if (!D.employes.length) D.config.secours = '';
   save(); closeModal(); render();
 }
+
+/* ================== Graphiques par activité ==================
+   Une couleur par activité (celle de sa barre de titre), une seule série par graphique,
+   colonnes fines arrondies en haut, axe et grille discrets, valeur au survol et tableau des chiffres. */
+const GCOUL = { pharma: 'var(--ph)', bar: 'var(--ba)', change: 'var(--ch)' };
+const PERIODES = [['7j', '7 jours'], ['30j', '30 jours'], ['12m', '12 mois']];
+const JOURS_C = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+function decalerMois(ym, n) { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; }
+function cases(per, decal = 0) {   // decal = 1 : la période précédente, de même longueur
+  if (per === '12m') { const fin = decalerMois(dstr().slice(0, 7), -12 * decal); return Array.from({ length: 12 }, (_, i) => decalerMois(fin, i - 11)); }
+  const n = per === '30j' ? 30 : 7;
+  return Array.from({ length: n }, (_, i) => addDays(i - n + 1 - n * decal));
+}
+function etiquette(k, per, i, n) {
+  if (k.length === 7) { const m = +k.slice(5) - 1; return { court: MOIS_C[m], long: fper(k) }; }
+  const d = new Date(k + 'T12:00');
+  const court = per === '7j' ? JOURS_C[d.getDay()] + ' ' + d.getDate() : ((n - 1 - i) % 5 === 0 ? String(d.getDate()) : '');
+  return { court, long: d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) };
+}
+// Données d'une activité sur une liste de jours ou de mois
+function donnees(act, keys) {
+  const per = k => x => !x.annule && inPeriod(x.date, k);
+  return keys.map(k => {
+    if (act === 'change') {
+      const O = D.change.operations.filter(per(k));
+      return { k, val: sum(O, o => o.gain), n: O.length, vol: sum(O, o => o.donne * mid(o.de)) };
+    }
+    const V = D[act].ventes.filter(per(k));
+    return { k, val: sum(V, v => v.total), n: V.length, cout: sum(V, v => sum(v.lignes, l => l.qte * (l.achat || 0))) };
+  });
+}
+function compact(n) {
+  const a = Math.abs(n);
+  if (a >= 1e6) return (n / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' M';
+  if (a >= 1e4) return (n / 1e3).toLocaleString('fr-FR', { maximumFractionDigits: 0 }) + ' k';
+  return Math.round(n).toLocaleString('fr-FR').replace(/[  ]/g, ' ');
+}
+function deltaHtml(cur, prev, libelle) {
+  if (!prev) return cur ? `<div class="delta muted">nouveau · pas de chiffre ${libelle}</div>` : '';
+  const p = (cur - prev) / Math.abs(prev) * 100, haut = p >= 0;
+  return `<div class="delta" style="color:${haut ? 'var(--ok)' : 'var(--er)'}"><span class="ar">${haut ? '▲' : '▼'}</span>${haut ? '+' : '−'}${Math.abs(p).toLocaleString('fr-FR', { maximumFractionDigits: 0 })} % <span class="muted" style="font-weight:400">${libelle}</span></div>`;
+}
+const G_DONNEES = {};
+function vGraph(act) {
+  const per = S.graph[act], keys = cases(per), L = donnees(act, keys), Lp = donnees(act, cases(per, 1));
+  const tot = sum(L, x => x.val), totP = sum(Lp, x => x.val), n = sum(L, x => x.n);
+  const libP = per === '12m' ? 'vs 12 mois avant' : per === '30j' ? 'vs 30 jours avant' : 'vs 7 jours avant';
+  const titre = act === 'change' ? 'Gain du change' : "Chiffre d'affaires";
+  L.forEach((x, i) => Object.assign(x, etiquette(x.k, per, i, L.length)));
+  G_DONNEES[act] = L;
+  let kpi2, kpi3;
+  if (act === 'change') {
+    const vol = sum(L, x => x.vol);
+    kpi2 = `<div class="card"><div class="lab">Opérations</div><div class="val">${n}</div><div class="sub">${n ? 'gain moyen ' + fc(tot / n) : '—'}</div></div>`;
+    kpi3 = `<div class="card"><div class="lab">Volume échangé</div><div class="val">${compact(vol)} FC</div><div class="sub">≈ ${usd(vol / taux())}</div></div>`;
+  } else {
+    const cout = sum(L, x => x.cout);
+    kpi2 = `<div class="card"><div class="lab">Ventes</div><div class="val">${n}</div><div class="sub">${n ? 'panier moyen ' + fc(tot / n) : '—'}</div></div>`;
+    kpi3 = `<div class="card"><div class="lab">Marge</div><div class="val">${fc(tot - cout)}</div><div class="sub">${tot ? Math.round((tot - cout) / tot * 100) + ' % des ventes' : '—'}</div></div>`;
+  }
+  const best = L.reduce((a, b) => b.val > a.val ? b : a, L[0]);
+  return `<div class="chips">${PERIODES.map(([k, l]) => `<button class="chip ${per === k ? 'on' : ''}" onclick="S.graph.${act}='${k}';render()">${l}</button>`).join('')}</div>
+  <div class="kpis">
+    <div class="card hero"><div class="lab">${titre} · ${PERIODES.find(x => x[0] === per)[1]}</div><div class="val">${fc(tot)}</div><div class="sub">≈ ${usd(tot / taux())}</div>${deltaHtml(tot, totP, libP)}</div>
+    ${kpi2}${kpi3}
+  </div>
+  <div class="card"><h3>${titre} par ${per === '12m' ? 'mois' : 'jour'} <span class="muted small" style="font-weight:400">(FC)</span></h3>
+    <div class="chart" data-chart="${act}" role="img" aria-label="${esc(titre)} par ${per === '12m' ? 'mois' : 'jour'}, total ${esc(fc(tot))}${best && best.val ? ', meilleur : ' + esc(best.long) + ' avec ' + esc(fc(best.val)) : ''}"></div>
+    <details class="chiffres"><summary>Voir les chiffres</summary><table class="t"><tr><th>${per === '12m' ? 'Mois' : 'Jour'}</th><th class="r">${act === 'change' ? 'Opérations' : 'Ventes'}</th><th class="r">${titre}</th></tr>
+      ${L.slice().reverse().map(x => `<tr><td>${esc(x.long)}</td><td class="r">${x.n}</td><td class="r">${fc(x.val)}</td></tr>`).join('')}
+      <tr><td><b>Total</b></td><td class="r"><b>${n}</b></td><td class="r"><b>${fc(tot)}</b></td></tr></table></details>
+  </div>
+  ${classementHtml(act, keys)}`;
+}
+// Meilleures ventes (pharmacie, bar) ou volume par devise (change) : barres horizontales classées, une seule couleur
+function classementHtml(act, keys) {
+  const debut = keys[0], fin = keys[keys.length - 1];
+  const dans = x => !x.annule && x.date.slice(0, debut.length) >= debut && x.date.slice(0, fin.length) <= fin;
+  let rows, titre;
+  if (act === 'change') {
+    const m = { USD: 0, EUR: 0, CDF: 0 };
+    D.change.operations.filter(dans).forEach(o => { m[o.de] += o.donne * mid(o.de); m[o.vers] += o.recoit * mid(o.vers); });
+    rows = [['Dollar ($)', m.USD], ['Euro (€)', m.EUR], ['Franc congolais (FC)', m.CDF]].filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]);
+    titre = 'Volume par devise (achats + ventes, en FC)';
+  } else {
+    rows = topLignes(D[act].ventes.filter(dans)).slice(0, 6).map(t => [t.nom + ' (' + t.qte + ')', t.mt]);
+    titre = act === 'pharma' ? 'Médicaments les plus vendus' : 'Boissons les plus vendues';
+  }
+  if (!rows.length) return `<div class="card"><h3>${titre}</h3><div class="empty">Aucune vente sur cette période</div></div>`;
+  const max = rows[0][1] || 1;
+  return `<div class="card"><h3>${titre}</h3><div class="rank">${rows.map(([nm, v]) => `<div class="nm" title="${esc(nm)}">${esc(nm)}</div><div class="tr"><div class="bb" style="width:${Math.max(1, v / max * 100)}%;background:${GCOUL[act]}"></div></div><div class="v">${compact(v)}</div>`).join('')}</div></div>`;
+}
+function graduation(t, top) {   // une seule écriture par axe : 0 · 5 000 · 10 000, ou 0 · 50 k · 100 k, ou 0 · 1 M · 2 M
+  const f = (v, d) => v.toLocaleString('fr-FR', { maximumFractionDigits: d }).replace(/[\u202f\u00a0]/g, ' ');
+  if (!t) return '0';
+  if (top >= 2e6) return f(t / 1e6, 1) + ' M';
+  if (top >= 1e4) return f(t / 1e3, 0) + ' k';
+  return f(t, 0);
+}
+function pasJoli(max) {   // graduation « ronde » : 1, 2 ou 5 × 10^n
+  if (max <= 0) return 1;
+  const brut = max / 4, p = Math.pow(10, Math.floor(Math.log10(brut)));
+  return [1, 2, 2.5, 5, 10].map(m => m * p).find(x => x >= brut);
+}
+function dessinerGraphiques() {
+  document.querySelectorAll('[data-chart]').forEach(el => {
+    const act = el.dataset.chart, L = G_DONNEES[act]; if (!L) return;
+    const W = Math.max(260, el.clientWidth), H = 230, gauche = 44, droite = 6, haut = 22, bas = 26;
+    const pw = W - gauche - droite, ph = H - haut - bas;
+    const max = Math.max(0, ...L.map(x => x.val)), pas = pasJoli(max), top = Math.max(pas * Math.ceil(max / pas), pas);
+    const y = v => haut + ph - (Math.max(0, v) / top) * ph;
+    const slot = pw / L.length, bw = Math.min(24, Math.max(3, slot - 2)), coul = GCOUL[act];
+    let g = '';
+    for (let t = 0; t <= top + 1e-9; t += pas) g += `<line class="grid" x1="${gauche}" x2="${W - droite}" y1="${y(t)}" y2="${y(t)}"/><text class="tick" x="${gauche - 6}" y="${y(t) + 4}" text-anchor="end">${graduation(t, top)}</text>`;
+    const imax = L.reduce((a, x, i) => x.val > L[a].val ? i : a, 0);
+    L.forEach((x, i) => {
+      const cx = gauche + slot * i + slot / 2, x0 = cx - bw / 2, y0 = y(x.val), h = haut + ph - y0, r = Math.min(4, bw / 2, h);
+      // colonne : 4 px arrondis en haut, base carrée sur l'axe
+      const path = h > 0 ? `M${x0},${haut + ph} V${y0 + r} Q${x0},${y0} ${x0 + r},${y0} H${x0 + bw - r} Q${x0 + bw},${y0} ${x0 + bw},${y0 + r} V${haut + ph} Z` : '';
+      g += `<rect class="hit" data-i="${i}" x="${gauche + slot * i}" y="${haut}" width="${slot}" height="${ph}" tabindex="0" aria-label="${esc(x.long)} : ${esc(fc(x.val))}"/>`;
+      g += path ? `<path class="b" d="${path}" fill="${coul}"/>` : `<rect class="b" width="0" height="0"/>`;
+      if (x.court) g += `<text class="tick" x="${cx}" y="${H - 8}" text-anchor="middle">${esc(x.court)}</text>`;
+    });
+    if (max > 0) { const cx = gauche + slot * imax + slot / 2; g += `<text class="lbl" x="${Math.min(W - droite - 4, Math.max(gauche + 4, cx))}" y="${y(L[imax].val) - 6}" text-anchor="middle">${compact(L[imax].val)}</text>`; }
+    else g += `<text class="tick" x="${gauche + pw / 2}" y="${haut + ph / 2}" text-anchor="middle">Aucune ${act === 'change' ? 'opération' : 'vente'} sur cette période</text>`;
+    g += `<line x1="${gauche}" x2="${W - droite}" y1="${haut + ph}" y2="${haut + ph}" stroke="var(--mu)" stroke-width="1"/>`;
+    el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg><div class="tip"></div>`;
+    const tip = el.querySelector('.tip');
+    const montrer = (rc) => {
+      const x = L[+rc.dataset.i]; if (!x) return;
+      tip.replaceChildren();
+      const v = document.createElement('b'); v.textContent = fc(x.val);
+      const l1 = document.createElement('div'); l1.textContent = x.long;
+      const l2 = document.createElement('div'); l2.className = 'muted';
+      const k = document.createElement('span'); k.className = 'k'; k.style.background = coul;
+      l2.append(k, document.createTextNode(`${x.n} ${act === 'change' ? 'opération' : 'vente'}${x.n > 1 ? 's' : ''} · ≈ ${usd(x.val / taux())}`));
+      tip.append(v, l1, l2); tip.style.display = 'block';
+      const bx = +rc.getAttribute('x') + +rc.getAttribute('width') / 2, tw = tip.offsetWidth;
+      tip.style.left = Math.min(W - tw, Math.max(0, bx - tw / 2)) + 'px';
+      tip.style.top = Math.max(0, y(x.val) - tip.offsetHeight - 10) + 'px';
+    };
+    el.querySelectorAll('rect.hit').forEach(rc => {
+      rc.addEventListener('pointerenter', () => montrer(rc)); rc.addEventListener('focus', () => montrer(rc));
+      rc.addEventListener('pointerleave', () => { tip.style.display = 'none'; }); rc.addEventListener('blur', () => { tip.style.display = 'none'; });
+    });
+  });
+}
+let gResize = null;
+window.addEventListener('resize', () => { clearTimeout(gResize); gResize = setTimeout(dessinerGraphiques, 150); });
 
 /* ================== Apparence ================== */
 function themeActuel() { try { return localStorage.getItem('cn-theme') || 'auto'; } catch (e) { return 'auto'; } }
