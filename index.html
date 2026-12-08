@@ -181,6 +181,27 @@
   .vente .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .vente .mt{font-weight:800;white-space:nowrap}
   .grille2{display:grid;gap:16px}
+  .graphe{position:relative;width:100%;min-height:220px}
+  .graphe svg{display:block;overflow:visible}
+  .graphe .grid{stroke:var(--line);stroke-width:1}
+  .graphe .tick{fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+  .graphe .lbl{fill:var(--ink);font-size:11.5px;font-weight:700}
+  .graphe .b{pointer-events:none;transition:opacity .1s}
+  .graphe rect.hit{fill:transparent;cursor:pointer;outline:none}
+  .graphe rect.hit:hover+.b,.graphe rect.hit:focus+.b{opacity:.7}
+  .g-tip{position:absolute;pointer-events:none;display:none;z-index:5;white-space:nowrap;background:var(--card,#112442);color:var(--ink);border:1px solid var(--line2,var(--line));border-radius:12px;padding:7px 10px;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  html.ios .g-tip{background:var(--barre);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+  .g-tip b{display:block;font-size:14px}
+  .g-tip .m{color:var(--muted)}
+  details.chiffres summary{cursor:pointer;color:var(--muted);font-size:14px;margin-top:8px}
+  details.chiffres td,details.chiffres th{font-variant-numeric:tabular-nums}
+  details.chiffres .r{text-align:right}
+  .g-titre{font-size:15px;margin:18px 0 10px}
+  .rang{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:8px 10px;align-items:center;font-size:14px}
+  .rang .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rang .bb{height:14px;border-radius:0 4px 4px 0;min-width:2px;background:var(--blue)}
+  .rang .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+  @media(max-width:520px){.rang{grid-template-columns:1fr auto;row-gap:3px}.rang .nm{grid-column:1/-1;margin-top:6px}}
   @media (min-width:900px){.grille2{grid-template-columns:1fr 1fr}.grille2 .card{margin-bottom:0}}
 
   /* Import et catégories */
@@ -721,6 +742,14 @@
       <button class="tuile" onclick="aller('echanges')"><span class="ico o">🔁</span>Échange</button>
       <button class="tuile" onclick="aller('acomptes')"><span class="ico v">⏳</span>Acompte</button>
       <button class="tuile" onclick="exporter()"><span class="ico p">💾</span>Sauvegarde</button>
+    </div>
+
+    <div class="card">
+      <div class="entete"><h2>📈 Chiffre d'affaires</h2><span class="muted" id="g-lib"></span></div>
+      <div class="graphe" id="g-ca" role="img"></div>
+      <details class="chiffres"><summary>Voir les chiffres</summary><div id="g-table"></div></details>
+      <h3 class="g-titre">🏆 Articles les plus vendus</h3>
+      <div class="rang" id="g-top"></div>
     </div>
 
     <div class="grille2">
@@ -1300,7 +1329,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-07 · lien CN Genius';
+const VERSION = '2026-12-08 · graphique des ventes';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -3794,24 +3823,110 @@ function bornes(p, dec=0){
 }
 const ventesEntre = (a, b) => db.ventes.filter(v => { const d = new Date(v.date); return d >= a && d < b; });
 const somme = l => l.reduce((s,v) => s+v.total, 0);
-function courbe(p){
+// Chiffre d'affaires découpé par heure, jour ou mois selon la période (partagé par la courbe et le graphique)
+function decoupage(p){
   const [a, b] = bornes(p), l = ventesEntre(a, b);
-  let n, idx;
-  if(p==='jour' || p==='date'){ n = 24; idx = d => d.getHours(); }
-  else if(p==='moisx'){ n = new Date(a.getFullYear(), a.getMonth()+1, 0).getDate(); idx = d => d.getDate()-1; }
+  let n, idx, unite;
+  if(p==='jour' || p==='date'){ n = 24; idx = d => d.getHours(); unite = 'h'; }
+  else if(p==='moisx'){ n = new Date(a.getFullYear(), a.getMonth()+1, 0).getDate(); idx = d => d.getDate()-1; unite = 'j'; }
   else if(p==='tout'){ const now = new Date(), jours = Math.round((b - a)/864e5);
-    if(jours <= 120){ n = Math.max(2, jours); idx = d => Math.floor((d - a)/864e5); }
-    else { n = Math.max(2, (now.getFullYear()-a.getFullYear())*12 + now.getMonth()-a.getMonth() + 1); idx = d => (d.getFullYear()-a.getFullYear())*12 + d.getMonth()-a.getMonth(); } }
-  else if(p==='semaine'){ n = 7; idx = d => Math.floor((d - a)/864e5); }
-  else if(p==='mois'){ n = new Date(a.getFullYear(), a.getMonth()+1, 0).getDate(); idx = d => d.getDate()-1; }
-  else { n = 12; idx = d => d.getMonth(); }
-  const t = Array(n).fill(0);
-  l.forEach(v => { const i = idx(new Date(v.date)); if(i>=0 && i<n) t[i] += v.total; });
+    if(jours <= 120){ n = Math.max(2, jours); idx = d => Math.floor((d - a)/864e5); unite = 'j'; }
+    else { n = Math.max(2, (now.getFullYear()-a.getFullYear())*12 + now.getMonth()-a.getMonth() + 1); idx = d => (d.getFullYear()-a.getFullYear())*12 + d.getMonth()-a.getMonth(); unite = 'm'; } }
+  else if(p==='semaine'){ n = 7; idx = d => Math.floor((d - a)/864e5); unite = 'j'; }
+  else if(p==='mois'){ n = new Date(a.getFullYear(), a.getMonth()+1, 0).getDate(); idx = d => d.getDate()-1; unite = 'j'; }
+  else { n = 12; idx = d => d.getMonth(); unite = 'm'; }
+  const t = Array(n).fill(0), nb = Array(n).fill(0);
+  l.forEach(v => { const i = idx(new Date(v.date)); if(i>=0 && i<n){ t[i] += v.total; nb[i]++; } });
+  return { t, nb, n, a, unite };
+}
+function courbe(p){
+  const { t, n } = decoupage(p);
   const W = 640, H = 60, max = Math.max(...t, 1);
   const pts = t.map((x,i) => [ (i/(n-1||1))*W, H - 4 - (x/max)*(H-10) ]);
   const d = pts.map((q,i) => (i?'L':'M')+q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" style="filter:blur(4px)"/><path d="${d}" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
+// ---------- Graphique du chiffre d'affaires (Accueil) ----------
+const MOIS_C = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+let G_CA = null;
+function etiquettesCA(D){
+  const { n, a, unite } = D, L = [];
+  for(let i = 0; i < n; i++){
+    let court, long;
+    if(unite==='h'){ court = i + ' h'; long = i + ' h – ' + (i+1) + ' h'; }
+    else if(unite==='m'){ const d = new Date(a.getFullYear(), a.getMonth()+i, 1); court = MOIS_C[d.getMonth()]; long = d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}); if(n > 12) court = MOIS_C[d.getMonth()] + (d.getMonth()===0 || i===0 ? ' ' + String(d.getFullYear()).slice(2) : ''); }
+    else { const d = new Date(a.getFullYear(), a.getMonth(), a.getDate()+i); court = n===7 ? d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','') : String(d.getDate()); long = d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}); }
+    L.push({ court, long, val: D.t[i], nb: D.nb[i] });
+  }
+  return L;
+}
+function graduationCA(t, top){ // une seule écriture par axe : 0 · 500 · 1 000, ou 0 · 50 k · 100 k, ou 0 · 1 M · 2 M
+  const f = (v, d) => v.toLocaleString('fr-FR', { maximumFractionDigits: d }).replace(/[  ]/g, ' ');
+  if(!t) return '0';
+  if(top >= 2e6) return f(t/1e6, 1) + ' M';
+  if(top >= 1e4) return f(t/1e3, 0) + ' k';
+  return f(t, 0);
+}
+function pasRond(max){ if(max <= 0) return 1; const brut = max/4, p = Math.pow(10, Math.floor(Math.log10(brut))); return [1,2,2.5,5,10].map(m => m*p).find(x => x >= brut); }
+function afficherGraphiqueCA(lv){
+  const D = decoupage(periode), L = etiquettesCA(D), lib = libPeriode(periode)[0];
+  G_CA = L;
+  const parUnite = D.unite==='h' ? 'heure' : D.unite==='m' ? 'mois' : 'jour';
+  $('g-lib').textContent = lib + ' · par ' + parUnite;
+  const tot = L.reduce((s,x) => s + x.val, 0), best = L.reduce((b,x) => x.val > b.val ? x : b, L[0]);
+  $('g-ca').setAttribute('aria-label', `Chiffre d'affaires par ${parUnite}, ${lib} : total ${argent(tot)}` + (best && best.val ? `, meilleur : ${best.long} avec ${argent(best.val)}` : ''));
+  const lignesT = L.filter(x => x.nb).slice().reverse();
+  $('g-table').innerHTML = lignesT.length ? `<table><tr><th>${parUnite[0].toUpperCase()+parUnite.slice(1)}</th><th class="r">Ventes</th><th class="r">Chiffre</th></tr>${lignesT.map(x => `<tr><td>${esc(x.long)}</td><td class="r">${x.nb}</td><td class="r">${esc(argent(x.val))}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="r"><b>${L.reduce((s,x)=>s+x.nb,0)}</b></td><td class="r"><b>${esc(argent(tot))}</b></td></tr></table>` : '<p class="muted">Aucune vente sur cette période.</p>';
+  // Articles les plus vendus sur la période
+  const m = {};
+  lv.forEach(v => (v.lignes||[]).forEach(l => { const k = l.nom || '?', o = m[k] = m[k] || { nom:k, qte:0, mt:0 }; o.qte += +l.qte||0; o.mt += (+l.qte||0) * (+l.prix||0); }));
+  const top = Object.values(m).sort((x,y) => y.mt - x.mt).slice(0, 6), mx = top.length ? top[0].mt || 1 : 1;
+  $('g-top').innerHTML = top.length ? top.map(o => `<div class="nm" title="${esc(o.nom)}">${esc(o.nom)} <span class="muted">× ${o.qte.toLocaleString('fr-FR')}</span></div><div><div class="bb" style="width:${Math.max(1, o.mt/mx*100)}%"></div></div><div class="v">${esc(argent(o.mt))}</div>`).join('') : '<div class="muted" style="grid-column:1/-1">Aucune vente sur cette période.</div>';
+  dessinerCA();
+}
+function dessinerCA(){
+  const el = $('g-ca'), L = G_CA; if(!el || !L || !el.clientWidth) return;
+  const W = Math.max(260, el.clientWidth), H = 220, gauche = 44, droite = 6, haut = 22, bas = 26;
+  const pw = W - gauche - droite, ph = H - haut - bas;
+  const max = Math.max(0, ...L.map(x => x.val)), pas = pasRond(max), top = Math.max(pas * Math.ceil(max/pas), pas);
+  const y = v => haut + ph - (Math.max(0, v)/top) * ph;
+  const slot = pw / L.length, bw = Math.min(24, Math.max(3, slot - 2)), coul = 'var(--blue)';
+  // une étiquette sur k, pour ne jamais se chevaucher
+  const larg = Math.max(...L.map(x => x.court.length)) * 6.5 + 8, k = Math.max(1, Math.ceil(larg / slot));
+  let g = '';
+  for(let t = 0; t <= top + 1e-9; t += pas) g += `<line class="grid" x1="${gauche}" x2="${W-droite}" y1="${y(t)}" y2="${y(t)}"/><text class="tick" x="${gauche-6}" y="${y(t)+4}" text-anchor="end">${graduationCA(t, top)}</text>`;
+  const imax = L.reduce((b, x, i) => x.val > L[b].val ? i : b, 0);
+  L.forEach((x, i) => {
+    const cx = gauche + slot*i + slot/2, x0 = cx - bw/2, y0 = y(x.val), h = haut + ph - y0, r = Math.min(4, bw/2, h);
+    const path = h > 0 ? `M${x0},${haut+ph} V${y0+r} Q${x0},${y0} ${x0+r},${y0} H${x0+bw-r} Q${x0+bw},${y0} ${x0+bw},${y0+r} V${haut+ph} Z` : '';
+    g += `<rect class="hit" data-i="${i}" x="${gauche + slot*i}" y="${haut}" width="${slot}" height="${ph}" tabindex="0" aria-label="${esc(x.long)} : ${esc(argent(x.val))}"/>`;
+    g += path ? `<path class="b" d="${path}" fill="${coul}"/>` : '<rect class="b" width="0" height="0"/>';
+    if(i % k === 0) g += `<text class="tick" x="${cx}" y="${H-8}" text-anchor="middle">${esc(x.court)}</text>`;
+  });
+  const compactCA = v => graduationCA(v, v) + ' ' + db.devise;
+  if(max > 0){ const cx = gauche + slot*imax + slot/2; g += `<text class="lbl" x="${Math.min(W-droite-30, Math.max(gauche+30, cx))}" y="${y(L[imax].val)-6}" text-anchor="middle">${esc(compactCA(L[imax].val))}</text>`; }
+  else g += `<text class="tick" x="${gauche + pw/2}" y="${haut + ph/2}" text-anchor="middle">Aucune vente sur cette période</text>`;
+  g += `<line x1="${gauche}" x2="${W-droite}" y1="${haut+ph}" y2="${haut+ph}" stroke="var(--muted)" stroke-width="1"/>`;
+  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg><div class="g-tip"></div>`;
+  const tip = el.querySelector('.g-tip');
+  const montrer = rc => {
+    const x = L[+rc.dataset.i]; if(!x) return;
+    tip.replaceChildren();
+    const v = document.createElement('b'); v.textContent = argent(x.val);
+    const l1 = document.createElement('div'); l1.textContent = x.long;
+    const l2 = document.createElement('div'); l2.className = 'm'; l2.textContent = x.nb + ' vente' + (x.nb>1?'s':'') + (db.taux && x.val ? ' · ' + autreMontant(x.val) : '');
+    tip.append(v, l1, l2); tip.style.display = 'block';
+    const bx = +rc.getAttribute('x') + +rc.getAttribute('width')/2, tw = tip.offsetWidth;
+    tip.style.left = Math.min(W - tw, Math.max(0, bx - tw/2)) + 'px';
+    tip.style.top = Math.max(0, y(x.val) - tip.offsetHeight - 10) + 'px';
+  };
+  el.querySelectorAll('rect.hit').forEach(rc => {
+    rc.addEventListener('pointerenter', () => montrer(rc)); rc.addEventListener('focus', () => montrer(rc));
+    rc.addEventListener('pointerleave', () => { tip.style.display = 'none'; }); rc.addEventListener('blur', () => { tip.style.display = 'none'; });
+  });
+}
+let gcaResize = null;
+window.addEventListener('resize', () => { clearTimeout(gcaResize); gcaResize = setTimeout(dessinerCA, 150); });
 function anneau(pct){
   const r = 40, c = 2*Math.PI*r;
   return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${r}" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="10"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c*pct/100).toFixed(1)} ${c.toFixed(1)}" style="filter:drop-shadow(0 0 6px rgba(247,183,51,.6))"/></svg><b>${pct}%</b>`;
@@ -3861,6 +3976,7 @@ function afficherAccueil(){
     li.innerHTML = h; li.classList.remove('hide');
   } else li.classList.add('hide');
   $('h-courbe').innerHTML = courbe(periode);
+  afficherGraphiqueCA(lv);
   document.querySelectorAll('#h-pills .pill').forEach(x => x.classList.toggle('on', x.dataset.p===periode));
   $('h-taux').textContent = db.taux ? '💱 1 $ = ' + (+db.taux).toLocaleString('fr-FR') + ' FC' : '💵 Devise : ' + db.devise;
   const tot = db.produits.length, out = db.produits.filter(p=>p.stock<=0).length, bas = db.produits.filter(p=>p.stock>0 && p.stock<=p.seuil).length, ok = tot-out-bas;
