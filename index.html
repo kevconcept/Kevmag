@@ -209,6 +209,12 @@
   .depot:hover,.depot.survol{border-color:var(--green);background:rgba(46,204,113,.08)}
   .depot b{display:block;font-size:16px;color:var(--ink);margin:6px 0 4px}
   .depot input{display:none}
+  .lu-h{display:flex;gap:8px;align-items:center}
+  .lu-h input{flex:1;min-width:0;padding:9px 10px;font-weight:700}
+  .lu-h .tag{flex:none}
+  .lu-g{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-top:6px}
+  .lu-g label{margin:0;font-size:12px}
+  .lu-g input,.lu-g select{padding:8px 9px;width:100%}
   .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;margin-top:12px;scrollbar-width:none}
   .chips::-webkit-scrollbar{display:none}
   .chip{flex:0 0 auto;border:1px solid var(--line2);background:rgba(255,255,255,.07);color:var(--ink);font-weight:700;font-size:13.5px;padding:8px 13px;border-radius:99px;cursor:pointer;font-family:inherit;white-space:nowrap}
@@ -953,6 +959,7 @@
   <section id="v-stock" class="hide">
     <div class="card">
       <h2 id="p-titre">Ajouter un produit</h2>
+      <button class="btn alt full" style="margin:0 0 12px" onclick="$('i-carte').scrollIntoView({behavior:'smooth',block:'start'})">📥 Importer plusieurs articles (fichier Excel, PDF ou photo)</button>
       <input type="hidden" id="p-id">
       <label>Nom</label><input id="p-nom" placeholder="Ex : Mousse D16 1900x1400x12, Matelas Bonheur 1900x900x100…" oninput="devinerFormulaire()" onchange="majChampsMousse()">
       <div class="row">
@@ -987,14 +994,16 @@
     <button class="btn alt full" style="margin:0 0 16px" onclick="aller('transferts')">🚚 Transferts entre magasins (envoi / réception)</button>
     <button class="btn full" style="margin:0 0 10px" onclick="aller('entrees')">📥 Entrées d'articles (usine / autres magasins)</button>
     <button class="btn alt full" style="margin:0 0 10px" onclick="aller('tarifs')">💲 Tarifs : prix de tous les articles</button>
-    <div class="card">
+    <div class="card" id="i-carte">
       <h2>📥 Importer une liste de produits</h2>
       <label class="depot" id="i-depot">
-        <input type="file" id="i-fichier" accept=".csv,.xlsx,.xls,.txt,.jpg,.jpeg,.png,image/*" onchange="lireFichier(this.files[0]);this.value=''">
+        <input type="file" id="i-fichier" accept=".csv,.xlsx,.xls,.ods,.txt,.pdf,.jpg,.jpeg,.png,image/*,application/pdf" onchange="lireFichier(this.files[0]);this.value=''">
         <span style="font-size:30px">📄</span>
-        <b>Choisir un fichier Excel, CSV ou une photo (JPG)</b>
-        <span class="muted">📷 Photo d'une liste de prix : Kevmag lit les tailles et les prix, vous vérifiez avant d'importer.<br>Colonnes reconnues : nom, catégorie, prix, stock, alerte, densité, longueur, largeur, épaisseur.<br>Sans catégorie, Kevmag la devine d'après le nom (mousse, matelas, lit…).</span>
+        <b>Choisir un fichier Excel, CSV, PDF ou une image</b>
+        <span class="muted">📷 Photo d'une liste de prix ou d'une liste d'articles : Kevmag lit les noms, les tailles et les prix, vous vérifiez avant d'importer.<br>📄 PDF : facture, catalogue, liste de prix (un PDF scanné est lu comme une photo).<br>Colonnes reconnues : nom, catégorie, prix, stock, alerte, densité, longueur, largeur, épaisseur. Sans titres de colonnes : le nom, puis le prix, puis le stock.<br>Sans catégorie, Kevmag la devine d'après le nom (mousse, matelas, lit…).</span>
       </label>
+      <input type="file" id="i-camera" accept="image/*" capture="environment" class="hide" onchange="lireFichier(this.files[0]);this.value=''">
+      <button class="btn alt full" style="margin-top:10px" onclick="$('i-camera').click()">📷 Prendre une photo de la liste</button>
       <button class="lien" style="margin-top:10px;padding:0" onclick="telechargerModele()">⬇️ Télécharger un modèle de fichier</button>
       <div id="i-statut" class="hide" style="margin-top:14px;padding:14px;border-radius:14px;background:rgba(79,140,255,.15);font-weight:700;text-align:center"></div>
       <div id="i-apercu" class="hide" style="margin-top:14px">
@@ -1329,7 +1338,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-08 · graphique des ventes';
+const VERSION = '2026-12-09 · import PDF et photo';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -1988,7 +1997,8 @@ const COLONNES = {
   nom:['nom','produit','article','designation','libelle','description','name'],
   cat:['categorie','cat','type','famille','rayon','category'],
   gamme:['gamme','sous categorie','sous-categorie','modele','collection','marque'],
-  prix:['prix de vente','prix vente','prix','pu','prix unitaire','tarif','montant','price'],
+  achat:["prix d'achat",'prix d achat','prix achat','pa','cout',"cout d'achat",'achat','prix de revient'],
+  prix:['prix de vente','prix vente','pv','prix','pu','prix unitaire','pu vente','tarif','montant','price'],
   stock:['stock','quantite','qte','qty','nombre','nb'],
   seuil:['alerte','seuil','stock min','minimum','min'],
   densite:['densite','dens'], long:['longueur','long'], larg:['largeur','larg'], ep:['epaisseur','ep','hauteur']
@@ -2018,13 +2028,43 @@ async function lireFichier(f){
   if(/^image\//.test(f.type) || /\.(jpe?g|png|heic)$/i.test(f.name)) return lirePhoto(f);
   try{
     let lignes;
-    if(/\.(xlsx|xls)$/i.test(f.name)){
+    if(/\.pdf$/i.test(f.name) || f.type==='application/pdf') return await lirePdfProduits(f);
+    if(/\.(xlsx|xls|ods)$/i.test(f.name)){
       try{ await chargerXLSX(); }catch(e){ return toast('Il faut internet pour lire un fichier Excel. Ou enregistrez-le en CSV.'); }
       const wb = XLSX.read(await f.arrayBuffer(), { type:'array' });
       lignes = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, defval:'', raw:true });
     } else lignes = lireCSV(await f.text());
     preparerImport(lignes.filter(l => l.some(c => String(c).trim()!=='')));
-  }catch(e){ toast('Impossible de lire ce fichier'); }
+  }catch(e){ statut(''); toast(navigator.onLine ? 'Impossible de lire ce fichier' : 'Il faut internet pour lire ce fichier'); }
+}
+// Mots placés sur une page (PDF ou photo) → lignes de cellules : même hauteur = même ligne, grand écart = nouvelle colonne
+function cellulesMots(M){
+  M = M.filter(m => m.t && m.t.trim());
+  if(!M.length) return [];
+  const hMed = M.map(m => m.h).sort((a,b)=>a-b)[M.length>>1] || 12;
+  M.sort((a,b) => a.y - b.y);
+  const L = [];
+  M.forEach(m => { const l = L.find(l => Math.abs(l.y - m.y) < hMed*0.6); if(l){ l.m.push(m); l.y = (l.y*(l.m.length-1) + m.y)/l.m.length; } else L.push({ y:m.y, m:[m] }); });
+  return L.sort((a,b) => a.y - b.y).map(l => {
+    const ms = l.m.sort((a,b) => a.x0 - b.x0), cells = []; let cur = null, fin = -1e9;
+    ms.forEach(m => { if(cur!==null && m.x0 - fin < hMed*1.1) cur += ' ' + m.t.trim(); else { if(cur!==null) cells.push(cur); cur = m.t.trim(); } fin = Math.max(fin, m.x1); });
+    if(cur!==null) cells.push(cur);
+    return cells;
+  });
+}
+async function lirePdfProduits(f){
+  annulerImport(); statut('📂 Lecture du PDF…');
+  await chargerPdfJs();
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise, rows = [];
+  for(let n = 1; n <= Math.min(pdf.numPages, 20); n++){
+    const tc = await (await pdf.getPage(n)).getTextContent();
+    rows.push(...cellulesMots(tc.items.filter(it => it.str && it.str.trim()).map(it => ({ t:it.str, x0:it.transform[4], x1:it.transform[4] + (it.width||0), y:-it.transform[5], h:Math.abs(it.transform[3]) || it.height || 10 }))));
+  }
+  if(rows.flat().join('').replace(/\s/g,'').length >= 15){ statut(''); return preparerImport(rows, true); }
+  // PDF scanné : la première page est lue comme une photo
+  const pg = await pdf.getPage(1), vp = pg.getViewport({ scale:2.5 }), cv = document.createElement('canvas');
+  cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext:cv.getContext('2d'), viewport:vp }).promise;
+  statut(''); return lirePhoto(await new Promise(ok => cv.toBlob(ok, 'image/png')));
 }
 /* Lecture d'une photo de liste de prix (reconnaissance de texte) */
 function chargerOCR(){
@@ -2074,7 +2114,13 @@ function preparerPhoto(passes){
   paires.forEach(([d,t,p]) => { if(d > hMed*0.9 || res.get(t.k).prix!=null || pris.has(p)) return; res.get(t.k).prix = p.v; pris.add(p); });
   photoLibres = P.filter(p => !pris.has(p)).map(p => p.v);
   const texte = passes.map(d => d.text).join('\n'), mots = passes[0].words;
-  if(!res.size){ toast('Aucune taille ni prix trouvé sur la photo'); return; }
+  if(!res.size){   // pas une liste de matelas / mousses : liste d'articles quelconque (nom … prix … stock)
+    // les trois lectures sont comparées : on garde celle qui trouve le plus d'articles avec un prix
+    const essais = passes.map(d => cellulesMots(d.words.filter(m => m.confidence > 10).map(m => ({ t:m.text, x0:m.bbox.x0, x1:m.bbox.x1, y:(m.bbox.y0+m.bbox.y1)/2, h:m.bbox.y1-m.bbox.y0 }))));
+    const note = r => { const L = r.map(ligneSansTitre).filter(Boolean); return L.length * 10 + L.filter(l => l[2] !== '').length; };
+    const rows = essais.reduce((a, r) => note(r) > note(a) ? r : a, essais[0]);
+    return preparerImport(rows, true, '📷 Photo lue : vérifiez chaque nom et chaque prix avec la photo avant d\'importer (la lecture peut se tromper ou oublier une ligne). Touchez une case pour corriger.');
+  }
   // Catégorie et gamme d'après le texte de la photo (ex. « MATELA BONHEUR 900 »)
   const tx = sansAccent(texte + ' ' + mots.map(m=>m.text).join(' '));
   const cat = /matela/.test(tx) ? 'Matelas' : /mousse/.test(tx) ? 'Mousse' : 'Matelas';
@@ -2117,22 +2163,36 @@ function ajouterLignePhoto(){
 }
 function prixPhoto(i, v){ const p = importEnCours[i]; p.prix = nombre(v); p.manque = v.trim()===''; p.vides = p.vides.filter(k => k!=='prix'); if(p.manque) p.vides.push('prix'); afficherPhotoInfo(); afficherImport(); }
 
-function preparerImport(lignes){
+const estNombre = c => /^[\d\s\u00a0\u202f.,]+\s*(\$|fc|usd|cdf)?$/i.test(String(c).trim()) && /\d/.test(c);
+// Ligne sans titres : le texte = le nom, puis les nombres = prix, stock
+function ligneSansTitre(r){
+  let cells = r.map(c => String(c ?? '').trim()).filter(Boolean);
+  if(cells.length===1){ const t = cells[0].split(/\s+/), fin = []; while(t.length > 1 && estNombre(t[t.length-1])) fin.unshift(t.pop()); cells = [t.join(' '), ...fin]; }
+  while(cells.length > 1 && estNombre(cells[0]) && !estNombre(cells[1])) cells.shift();   // n° de ligne
+  const txt = [], nums = [];
+  cells.forEach(c => { if(estNombre(c) && txt.length) nums.push(c); else if(!nums.length) txt.push(c); });
+  const nom = txt.join(' ').replace(/^\d{1,3}[.)-]\s+/, '').replace(/^[\s\-–•*|:;.]+|[\s\-–•*|:;]+$/g, '');
+  if(!nums.length || !/[a-zà-ÿ]{2}/i.test(nom) || /^(total|sous[- ]total|montant|net a payer|tva)/.test(sansAccent(nom))) return null;
+  return [nom, nums[0], nums[1] ?? ''];
+}
+let importLu = false;
+function preparerImport(lignes, lu = false, note = ''){
+  importLu = lu;
   if(!lignes.length) return toast('Le fichier est vide');
-  // Trouver la ligne des titres de colonnes (dans les 5 premières lignes)
+  // Trouver la ligne des titres de colonnes (dans les premières lignes)
   let idx = {}, debut = 0;
-  for(let r=0; r<Math.min(5,lignes.length); r++){
-    const t = lignes[r].map(sansAccent), m = {};
+  for(let r=0; r<Math.min(lu ? 12 : 5,lignes.length); r++){
+    const t = lignes[r].map(c => sansAccent(c).replace(/\(.*?\)|[$:*.]/g,'').replace(/\s+/g,' ').trim()), m = {};
     for(const [k, noms] of Object.entries(COLONNES)){
       const c = t.findIndex(x => noms.includes(x)); const c2 = c>=0 ? c : t.findIndex(x => x && noms.some(n => n.length>3 && x.startsWith(n)));
       if(c2>=0 && !Object.values(m).includes(c2)) m[k] = c2;
     }
     if(m.nom!==undefined){ idx = m; debut = r+1; break; }
   }
-  if(idx.nom===undefined){ idx = { nom:0, prix:1, stock:2 }; debut = 0; }
+  if(idx.nom===undefined){ idx = { nom:0, prix:1, stock:2 }; debut = 0; if(lu || lignes.some(l => l.filter(c => String(c??'').trim()).length===1)) lignes = lignes.map(ligneSansTitre).filter(Boolean); }
   const val = (l,k) => idx[k]!==undefined ? l[idx[k]] : '';
   importEnCours = lignes.slice(debut).map(l => {
-    const nom = String(val(l,'nom')).trim(); if(!nom) return null;
+    const nom = String(val(l,'nom')).trim(); if(!nom || /^(total|sous[- ]total|montant total|net a payer|tva)\b/.test(sansAccent(nom))) return null;
     const cat = devinerCat(nom, val(l,'cat'));
     const p = { nom, cat, prix: nombre(val(l,'prix')), stock: Math.round(nombre(val(l,'stock'))), seuil: idx.seuil!==undefined ? Math.round(nombre(val(l,'seuil'))) : 2 };
     // Colonnes absentes ou cases vides : on ne touche pas à ces valeurs pour un produit déjà enregistré
@@ -2144,10 +2204,12 @@ function preparerImport(lignes){
       p.larg = nombre(val(l,'larg')) || m.larg || 0; p.ep = nombre(val(l,'ep')) || m.ep || 0;
     }
     p.existe = db.produits.find(x => sansAccent(x.nom)===sansAccent(nom)) ? true : false;
+    if(lu) p.lu = true;
     return p;
   }).filter(Boolean);
+  if(note){ $('i-photo').textContent = note; $('i-photo').classList.remove('hide'); } else $('i-photo').classList.add('hide');
   if(!importEnCours.length) return toast('Aucun produit trouvé dans le fichier');
-  $('i-maj-seul').checked = idx.stock===undefined;   // liste de prix sans stock : on n'ajoute rien
+  $('i-maj-seul').checked = idx.stock===undefined && !lu;   // liste de prix sans stock : on n'ajoute rien
   afficherImport();
 }
 function afficherImport(){
@@ -2160,7 +2222,14 @@ function afficherImport(){
   if(photo){
     $('i-lignes').innerHTML = ordre.map(([p,i]) => `<tr><td><b>${esc(taille(p.nom).join(' × '))}</b> <span class="tag ${p.existe?'maj':'new'}">${p.existe?'mise à jour':'nouveau'}</span><br><span class="muted">${esc(p.nom)}</span></td>
       <td class="num"><input type="number" step="any" min="0" inputmode="decimal" value="${p.manque?'':p.prix}" placeholder="à compléter" onchange="prixPhoto(${i},this.value)" style="width:110px;padding:9px 10px;text-align:right;${p.manque?'border-color:var(--orange);background:rgba(245,165,36,.14)':''}"></td></tr>`).join('');
-  } else
+  } else if(importLu){
+  $('i-tete').innerHTML = '<tr><th>Articles lus (touchez une case pour corriger)</th></tr>';
+  $('i-lignes').innerHTML = ordre.map(([p,i]) => `<tr><td><div class="lu-h"><input value="${esc(p.nom)}" onchange="corrigerLu(${i},'nom',this.value)" aria-label="Nom"><span class="tag ${p.existe?'maj':'new'}">${p.existe?'mise à jour':'nouveau'}</span><button class="lien" onclick="importEnCours.splice(${i},1);afficherImport()" aria-label="Retirer cette ligne">✕</button></div>
+    <div class="lu-g"><label>Catégorie<select class="imp-cat" onchange="importEnCours[${i}].cat=this.value;importEnCours[${i}].vides=importEnCours[${i}].vides.filter(k=>k!=='cat');afficherImport()">${CATS.map(c=>`<option ${c===p.cat?'selected':''}>${c}</option>`).join('')}</select></label>
+    <label>Prix (${db.devise})<input type="number" step="any" min="0" inputmode="decimal" value="${p.prix||''}" onchange="corrigerLu(${i},'prix',this.value)"></label>
+    <label>Stock<input type="number" min="0" inputmode="numeric" value="${p.vides.includes('stock')?'':p.stock}" placeholder="${p.existe?'inchangé':'0'}" onchange="corrigerLu(${i},'stock',this.value)"></label></div></td></tr>`).join('');
+  }
+  else
   $('i-lignes').innerHTML = ordre.map(([p,i]) => `<tr><td>${esc(p.nom)} <span class="tag ${p.existe?'maj':'new'}">${p.existe?'mise à jour':'nouveau'}</span>${details(p)?'<br><span class="muted">'+esc(details(p))+'</span>':''}${p.cat==='Matelas' && (p.gamme||devinerGamme(p.nom))?'<br><span class="muted">Gamme : '+esc(p.gamme||devinerGamme(p.nom))+'</span>':''}</td>
     <td><select class="imp-cat" onchange="importEnCours[${i}].cat=this.value;importEnCours[${i}].vides=importEnCours[${i}].vides.filter(k=>k!=='cat');afficherImport()">${CATS.map(c=>`<option ${c===p.cat?'selected':''}>${c}</option>`).join('')}</select></td>
     <td class="num">${p.existe && p.vides.includes('prix') ? '<span class="muted">inchangé</span>' : argent2h(p.prix)}</td><td class="num">${p.existe && p.vides.includes('stock') ? '<span class="muted">inchangé</span>' : p.stock}</td></tr>`).join('');
@@ -2169,13 +2238,19 @@ function afficherImport(){
   $('i-resume').innerHTML += ignores ? `<span class="chip" style="cursor:default">🚫 ${ignores} absent${ignores>1?'s':''} du stock, ignoré${ignores>1?'s':''}</span>` : '';
   $('i-apercu').classList.remove('hide');
 }
-function annulerImport(){ importEnCours = []; $('i-apercu').classList.add('hide'); $('i-photo').classList.add('hide'); }
+function corrigerLu(i, k, v){
+  const p = importEnCours[i]; if(!p) return;
+  if(k==='nom'){ p.nom = v.trim(); p.existe = !!db.produits.find(x => sansAccent(x.nom)===sansAccent(p.nom)); if(p.vides.includes('cat')) p.cat = devinerCat(p.nom, ''); }
+  else { p[k] = k==='stock' ? Math.max(0, Math.round(nombre(v))) : nombre(v); p.vides = p.vides.filter(x => x!==k); if(v==='' && k==='stock') p.vides.push('stock'); }
+  afficherImport();
+}
+function annulerImport(){ importEnCours = []; importLu = false; $('i-apercu').classList.add('hide'); $('i-photo').classList.add('hide'); }
 function confirmerImport(){
   let n = 0, m = 0;
   const seul = $('i-maj-seul').checked && !importEnCours.some(x => x.ocr);
   importEnCours.forEach(src => {
     if(seul && !src.existe) return;   // on n'ajoute pas les produits absents du stock
-    const p = { ...src }; delete p.existe;
+    const p = { ...src }; delete p.existe; delete p.lu;
     if(p.cat!=='Mousse'){ delete p.densite; delete p.long; delete p.larg; delete p.ep; }
     else if(p.densite===undefined) Object.assign(p, { densite:0, long:0, larg:0, ep:0 }, mesuresDuNom(p.nom));
     if(p.cat==='Matelas'){ if(!p.gamme) p.gamme = devinerGamme(p.nom); } else delete p.gamme;
