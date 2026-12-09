@@ -130,6 +130,24 @@ table.t td.r,table.t th.r{text-align:right}
 details.chiffres summary{cursor:pointer;color:var(--mu);font-size:13.5px;margin-top:10px}
 details.chiffres table td,details.chiffres table th{font-variant-numeric:tabular-nums}
 @media(max-width:520px){.rank{grid-template-columns:1fr auto;row-gap:2px}.rank .nm{grid-column:1/-1;margin-top:6px}}
+.hidden-file{display:none}
+.imp-choix{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.imp-choix .btn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 8px;text-align:center}
+.imp-choix .btn span{font-size:28px}
+.imp-choix .btn small{font-weight:400;color:var(--mu);font-size:12px}
+.imp-etat{padding:12px;border-radius:10px;background:var(--bd);font-weight:600;text-align:center;margin-bottom:10px}
+.imp-etat.hidden{display:none}
+.imp-l{display:flex;flex-direction:column;gap:10px;margin-top:6px;max-height:55vh;overflow:auto}
+.imp-r{border:1px solid var(--bd);border-radius:12px;padding:10px}
+.imp-r.off{opacity:.45}
+.imp-h{display:flex;gap:8px;align-items:center}
+.imp-h input[type=checkbox]{width:20px;height:20px;flex:none}
+.imp-h .input{flex:1;min-width:0;font-weight:600}
+.imp-h .badge{flex:none}
+.imp-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:0 8px;margin-top:8px}
+.imp-g label{margin-bottom:4px;font-size:12px}
+.imp-g .input,.imp-g select,.imp-g input[type=date]{padding:7px 8px}
+.input.manque{border-color:var(--er);background:rgba(220,38,38,.06)}
 #lock{position:fixed;inset:0;z-index:45;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
 #lock.hidden{display:none}
 .lockbox{width:100%;max-width:380px;text-align:center}
@@ -525,7 +543,7 @@ function pStockView() {
   return `<div class="card">
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center">
       <div class="muted small">${P.length} médicament(s) · valeur d'achat ${fc(valA)} · valeur de vente ${fc(valV)}</div>
-      <button class="btn primary" onclick="pForm()">＋ Nouveau médicament</button></div>
+      <div class="btns" style="margin-top:0"><button class="btn primary" onclick="pForm()">＋ Nouveau médicament</button><button class="btn" onclick="impChoix('pharma')">📥 Importer (fichier, photo)</button></div></div>
     <input class="input" style="margin-top:10px" placeholder="🔎 Rechercher dans le stock…" value="${esc(S.qs)}" oninput="S.qs=this.value;pStockList()">
     <div class="chips" style="margin-top:10px">${[['tous', 'Tous'], ['bas', `📉 Stock bas (${al.bas})`], ['expire', `⛔ Périmés (${al.exp})`], ['bientot', `⏳ Expirent bientôt (${al.bientot})`]].map(([k, l]) => `<button class="chip ${S.pFiltre === k ? 'on' : ''}" onclick="S.pFiltre='${k}';render()">${l}</button>`).join('')}</div>
     <div id="stockP" class="list"></div></div>`;
@@ -772,7 +790,7 @@ function bStockView() {
   return `<div class="card">
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center">
       <div class="muted small">${P.length} produit(s) · valeur d'achat ${fc(sum(P, p => p.stock * (p.achat || 0)))} · valeur de vente ${fc(sum(P, p => p.stock * p.prix))}</div>
-      <button class="btn primary" onclick="bForm()">＋ Nouveau produit</button></div>
+      <div class="btns" style="margin-top:0"><button class="btn primary" onclick="bForm()">＋ Nouveau produit</button><button class="btn" onclick="impChoix('bar')">📥 Importer (fichier, photo)</button></div></div>
     <input class="input" style="margin-top:10px" placeholder="🔎 Rechercher…" value="${esc(S.qb)}" onchange="S.qb=this.value;render()">
     ${cats.map(c => { const G = L.filter(p => p.cat === c).sort((a, b) => a.nom.localeCompare(b.nom)); return G.length ? `<h3 style="margin:14px 0 4px">${c}</h3><div class="list" style="margin-top:0">${G.map(p => `<button class="item" onclick="bFiche('${p.id}')"><div><b>${esc(p.nom)}</b><div class="small muted">Vente ${fc(p.prix)} · achat ${fc(p.achat || 0)} · marge ${fc(p.prix - (p.achat || 0))}</div></div>
       <div class="right"><span class="badge ${p.stock <= 0 ? 'err' : p.stock <= (p.seuil || 0) ? 'warn' : 'ok'}">${casiers(p)}</span></div></button>`).join('')}</div>` : ''; }).join('')}
@@ -1825,6 +1843,310 @@ function dessinerGraphiques() {
 }
 let gResize = null;
 window.addEventListener('resize', () => { clearTimeout(gResize); gResize = setTimeout(dessinerGraphiques, 150); });
+
+/* ================== Importer des articles (fichier Excel / CSV / PDF ou photo) ================== */
+const IMP = { act: null, lignes: [], devise: 'CDF', source: '', majPrix: true };
+const IMP_COL = [   // du plus précis au plus général
+  ['achat', ["prix d'achat", 'prix achat', 'p.a', 'pa', 'cout', "cout d'achat", 'achat', 'pu achat', 'prix de revient']],
+  ['prix', ['prix de vente', 'prix vente', 'p.v', 'pv', 'pu vente', 'prix unitaire', 'p.u', 'pu', 'prix', 'tarif', 'price', 'vente']],
+  ['seuil', ['seuil', 'alerte', 'stock min', 'stock minimum', 'minimum']],
+  ['qte', ['quantite', 'qte', 'qty', 'stock', 'nombre', 'nb', 'quantity']],
+  ['exp', ["date d'expiration", 'date de peremption', 'expiration', 'peremption', 'exp', 'dlu', 'expiry']],
+  ['lot', ['numero de lot', 'n° lot', 'n lot', 'no lot', 'lot', 'batch']],
+  ['dosage', ['dosage', 'dose']],
+  ['forme', ['forme', 'presentation', 'forme galenique']],
+  ['unite', ['unite', 'conditionnement', 'vendu par', 'unite de vente']],
+  ['casier', ['par casier', 'casier', 'carton', 'colisage', 'unites par casier']],
+  ['cat', ['categorie', 'cat', 'famille', 'classe', 'type', 'rayon', 'category']],
+  ['nom', ['designation', 'nom', 'produit', 'article', 'libelle', 'medicament', 'boisson', 'description', 'name', 'item', 'denomination']]
+];
+function impColonne(cell) {
+  const c = norm(cell).replace(/[()$€:*]|fc|usd|cdf|en /g, ' ').replace(/\s+/g, ' ').trim();
+  if (!c || c.length > 40) return null;
+  for (const [k, mots] of IMP_COL) if (mots.some(m => c === m)) return k;
+  for (const [k, mots] of IMP_COL) if (mots.some(m => m.length >= 3 && (c.startsWith(m + ' ') || c.endsWith(' ' + m) || c.includes(' ' + m + ' ')))) return k;
+  return null;
+}
+// Nombre écrit à la française ou à l'anglaise : « 1 500 », « 1.500 », « 2,50 », « 2.50 $ »
+function impNombre(v) {
+  if (typeof v === 'number') return v;
+  let t = String(v ?? '').replace(/[\s  ]|fc|cdf|usd|\$|€/gi, '');
+  if (!/\d/.test(t)) return NaN;
+  if (/^\d{1,3}([.,]\d{3})+$/.test(t)) t = t.replace(/[.,]/g, '');
+  else t = t.replace(/,(?=\d+$)/, '.').replace(/,/g, '');
+  const n = parseFloat(t); return isFinite(n) && /^-?\d+(\.\d+)?$/.test(t) ? n : NaN;
+}
+// Date d'expiration : 2027-03-31, 31/03/2027, 03/2027, 03/27, numéro de date Excel
+function impDate(v) {
+  if (typeof v === 'number' && v > 30000 && v < 80000) { const d = new Date(Math.round((v - 25569) * 864e5)); return d.toISOString().slice(0, 10); }
+  const s = String(v ?? '').trim(); let m;
+  if ((m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`;
+  if ((m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/))) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${pad(+m[2])}-${pad(+m[1])}`; }
+  if ((m = s.match(/^(\d{1,2})[-/.](\d{4}|\d{2})$/)) && +m[1] >= 1 && +m[1] <= 12) { const y = +(m[2].length === 2 ? '20' + m[2] : m[2]); return dstr(new Date(y, +m[1], 0)); }
+  return '';
+}
+const RE_DOSAGE = /(\d+(?:[.,]\d+)?\s?(?:mg|g|ml|mcg|µg|ui|%|mg\/ml|mg\/5ml)(?:\s?\/\s?\d+(?:[.,]\d+)?\s?(?:mg|ml|g))?)\b/i;
+function impForme(nom) {
+  const n = norm(nom);
+  const R = [['Sirop', /\bsirop|\bsyr/], ['Suspension', /\bsusp/], ['Injectable', /\binj|\bampoule|\bamp\b|\bvial/], ['Perfusion', /\bperf|\bserum|\bsoluté|\bsolute/], ['Pommade / Crème', /\bpommade|\bcreme|\bgel\b|\bonguent/],
+    ['Collyre', /\bcollyre|\bgouttes? (oph|yeux)/], ['Suppositoire', /\bsuppo/], ['Sachet', /\bsachet|\bsach\b/], ['Ovule', /\bovule/], ['Gélule', /\bgelule|\bcaps/], ['Comprimé', /\bcomp|\bcp\b|\bcpr|\btab|\bcpm/],
+    ['Matériel médical', /\bseringue|\bgant|\bcompresse|\bcoton|\bsparadrap|\bbande|\btest\b|\bcatheter|\bperfuseur|\bmasque|\bthermometre/]];
+  for (const [f, re] of R) if (re.test(n)) return f;
+  return '';
+}
+function impCatBar(nom) {
+  const n = norm(nom);
+  const R = [['Bières', /\bbiere|\bprimus|\bsimba|\bskol|\bheineken|\bcastel|\btembo|\bnkoyi|\bturbo|\bdoppel|\bmutzig|\bbeaufort|\bleffe|\bguinness|\b33 export|\bstella|\bcorona|\bbeer/],
+    ['Boissons sucrées', /\bcoca|\bfanta|\bsprite|\bpepsi|\bvitalo|\bsucre|\bsoda|\btonic|\bschweppes|\bmalt|\bred ?bull|\benergy|\bxxl|\bmirinda|\b7 ?up|\bdjino/],
+    ['Eaux', /\beau\b|\bwater|\bswissta|\bsource|\bminerale/], ['Jus', /\bjus\b|\bjuice|\bmaracuja|\bnectar/],
+    ['Spiritueux', /\bwhisk|\bvodka|\bgin\b|\brhum|\brum\b|\bliqueur|\bcognac|\bbrandy|\btequila|\bjack daniel|\bjohnnie|\bchivas|\bbaileys|\bmartini|\bpastis|\bamarula|\bliquor/],
+    ['Vins', /\bvin\b|\bwine|\bchampagne|\bmousseux|\bmerlot|\bcabernet|\bsangria/], ['Cigarettes', /\bcigar|\bmarlboro|\bsupermatch|\bdunhill|\bembassy|\bclope/],
+    ['Nourriture', /\bbrochette|\bpoulet|\bfrite|\bsandwich|\bchips|\barachide|\bpain\b|\bviande|\bpoisson|\bsoupe|\bplat\b|\bmbuzi|\bchinchard/]];
+  for (const [c, re] of R) if (re.test(n)) return c;
+  return 'Autres';
+}
+// Lignes « cellules » à partir de mots placés sur une page (PDF ou photo) : même hauteur = même ligne, grand écart = nouvelle colonne
+function impCellulesMots(M) {
+  M = M.filter(m => m.t && m.t.trim());
+  if (!M.length) return [];
+  const hMed = M.map(m => m.h).sort((a, b) => a - b)[M.length >> 1] || 12;
+  M.sort((a, b) => a.y - b.y);
+  const L = [];
+  M.forEach(m => { const l = L.find(l => Math.abs(l.y - m.y) < hMed * 0.6); if (l) { l.m.push(m); l.y = (l.y * (l.m.length - 1) + m.y) / l.m.length; } else L.push({ y: m.y, m: [m] }); });
+  return L.sort((a, b) => a.y - b.y).map(l => {
+    const ms = l.m.sort((a, b) => a.x0 - b.x0), cells = []; let cur = null, fin = -1e9;
+    ms.forEach(m => { if (cur !== null && m.x0 - fin < hMed * 1.1) cur += ' ' + m.t.trim(); else { if (cur !== null) cells.push(cur); cur = m.t.trim(); } fin = Math.max(fin, m.x1); });
+    if (cur !== null) cells.push(cur);
+    return cells;
+  });
+}
+// Transforme des lignes de cellules en articles
+function impAnalyser(rows) {
+  rows = rows.map(r => r.map(c => (c instanceof Date ? dstr(c) : c))).filter(r => r.some(c => String(c ?? '').trim() !== ''));
+  let iEnt = -1, map = null, devCol = {};
+  for (let i = 0; i < Math.min(rows.length, 15); i++) {
+    const m = rows[i].map(impColonne);
+    if (m.filter(Boolean).length >= 2 && m.includes('nom')) { iEnt = i; map = m; rows[i].forEach((c, j) => { const t = norm(c); if (/\$|usd|dollar/.test(t)) devCol[j] = 'USD'; else if (/\bfc\b|cdf|franc/.test(t)) devCol[j] = 'CDF'; }); break; }
+  }
+  const items = [];
+  const ajouter = it => {
+    let nom = String(it.nom || '').replace(/\s+/g, ' ').replace(/^[\s\-–•*.|:;]+|[\s\-–•*|:;]+$/g, '').trim();
+    if (!nom || !/[a-zà-ÿ]{2}/i.test(nom) || nom.length > 90) return;
+    if (/^(total|sous[- ]total|montant|tva|net a payer|page \d)/i.test(norm(nom))) return;
+    it.nom = nom; items.push(it);
+  };
+  if (map) {
+    const col = k => map.indexOf(k);
+    rows.slice(iEnt + 1).forEach(r => {
+      if (r.length === 1 && map.length > 2) return;   // titre de rubrique
+      const g = k => { const j = col(k); return j >= 0 ? r[j] : ''; };
+      const it = { nom: map.map((k, j) => k === 'nom' ? r[j] : '').filter(x => String(x ?? '').trim()).join(' ') };
+      if (!String(it.nom).trim()) it.nom = r.filter(c => typeof c === 'string' && /[a-z]{2}/i.test(c) && !impColonne(c)).join(' ');
+      ['prix', 'achat', 'qte', 'seuil', 'casier'].forEach(k => { const n = impNombre(g(k)); if (!isNaN(n)) it[k] = n; });
+      if (col('exp') >= 0) it.exp = impDate(g('exp'));
+      ['lot', 'dosage', 'forme', 'unite', 'cat'].forEach(k => { const v = String(g(k) ?? '').trim(); if (v) it[k] = v; });
+      it.devPrix = devCol[col('prix')]; it.devAchat = devCol[col('achat')];
+      ajouter(it);
+    });
+  } else {
+    rows.forEach(r => {
+      // Sans en-tête : le texte = le nom ; les nombres à la fin = (quantité) (prix d'achat) prix de vente
+      let cells = r.map(c => String(c ?? '').trim()).filter(Boolean);
+      if (cells.length === 1) {   // une seule cellule : on détache les nombres en fin de ligne
+        const toks = cells[0].split(/\s+/), fin = [];
+        while (toks.length > 1 && (!isNaN(impNombre(toks[toks.length - 1])) || impDate(toks[toks.length - 1])) && !/^(mg|g|ml)$/i.test(toks[toks.length - 1])) fin.unshift(toks.pop());
+        cells = [toks.join(' '), ...fin];
+      }
+      const txt = [], nums = []; let exp = '';
+      cells.forEach(c => { const d = /[-/.]/.test(c) ? impDate(c) : ''; if (d) exp = d; else if (!isNaN(impNombre(c)) && !nums.length && !txt.length) { /* n° de ligne */ } else if (!isNaN(impNombre(c))) nums.push(impNombre(c)); else if (!nums.length) txt.push(c); });
+      if (!nums.length) return;
+      const it = { nom: txt.join(' ').replace(/^\d{1,3}[.)-]\s+/, '') };
+      if (nums.length === 1) it.prix = nums[0];
+      else if (nums.length === 2) { it.qte = nums[0]; it.prix = nums[1]; }
+      else { it.qte = nums[nums.length - 3]; it.achat = nums[nums.length - 2]; it.prix = nums[nums.length - 1]; }
+      if (exp) it.exp = exp;
+      ajouter(it);
+    });
+  }
+  return items;
+}
+function impDeviner(items) {   // prix en FC ou en $ ?
+  const dv = items.map(i => i.devPrix).find(Boolean); if (dv) return dv;
+  const P = items.map(i => i.prix).filter(x => x > 0); if (!P.length) return 'CDF';
+  const dec = P.filter(x => x % 1 !== 0).length, petits = P.filter(x => x < 100).length;
+  return dec > P.length / 3 || petits === P.length ? 'USD' : 'CDF';
+}
+function impTrouver(act, it) {
+  const P = D[act].produits;
+  if (act === 'pharma') {
+    const k = norm([it.nom, it.dosage].filter(Boolean).join(' ')).replace(/\s+/g, '');
+    return P.find(p => norm([p.nom, p.dosage].filter(Boolean).join(' ')).replace(/\s+/g, '') === k) || P.find(p => !it.dosage && norm(p.nom).replace(/\s+/g, '') === norm(it.nom).replace(/\s+/g, ''));
+  }
+  return P.find(p => norm(p.nom).replace(/\s+/g, '') === norm(it.nom).replace(/\s+/g, ''));
+}
+function impPreparer(act, items, source) {
+  if (!items.length) { impEtat(''); return toast('Aucun article reconnu dans ce fichier'); }
+  IMP.act = act; IMP.source = source; IMP.devise = impDeviner(items);
+  IMP.lignes = items.map(it => {
+    const l = { ok: true, nom: it.nom, qte: Math.max(0, Math.round(it.qte || 0)), prix: it.prix || 0, achat: it.achat || 0, devAchat: it.devAchat };
+    if (act === 'pharma') {
+      if (!it.dosage) { const m = l.nom.match(RE_DOSAGE); if (m) { l.dosage = m[1].replace(/\s+/g, ' '); l.nom = l.nom.replace(m[0], ' ').replace(/\s+/g, ' ').trim(); } } else l.dosage = it.dosage;
+      l.forme = FORMES.find(f => norm(f) === norm(it.forme || '')) || impForme(it.forme || it.nom) || (it.forme ? 'Autre' : 'Comprimé');
+      l.categorie = it.cat || ''; l.unite = UNITES.find(u => norm(u) === norm(it.unite || '')) || '';
+      l.exp = it.exp || ''; l.lot = it.lot || ''; l.seuil = it.seuil;
+    } else {
+      l.cat = CATS_B.find(c => norm(c) === norm(it.cat || '')) || impCatBar(it.cat ? it.cat + ' ' + it.nom : it.nom);
+      l.casier = it.casier; l.seuil = it.seuil;
+    }
+    return l;
+  });
+  impEtat(''); impVue();
+}
+const impFC = (v, dev) => dev === 'USD' ? Math.round(v * taux()) : Math.round(v);
+function impVue() {
+  const act = IMP.act, L = IMP.lignes, ph = act === 'pharma';
+  const sc = document.querySelector('.imp-l'), haut = sc ? sc.scrollTop : 0;
+  const nb = L.filter(l => l.ok && l.nom.trim()).length, maj = L.filter(l => l.ok && impTrouver(act, l)).length, sansPrix = L.filter(l => l.ok && !(l.prix > 0) && !impTrouver(act, l)).length;
+  openModal(`<h3>📥 Vérifier avant d'importer</h3>
+  <div class="small muted">${esc(IMP.source)} · ${L.length} ligne(s) lue(s). Corrigez si besoin, décochez ce qui n'est pas un article.</div>
+  <div class="row" style="margin-top:10px"><label>Les prix sont en<select onchange="IMP.devise=this.value;impVue()">${opts([['CDF', 'Francs (FC)'], ['USD', 'Dollars ($)']], IMP.devise)}</select></label>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:18px;color:var(--tx)"><input type="checkbox" style="width:auto" ${IMP.majPrix ? 'checked' : ''} onchange="IMP.majPrix=this.checked;impVue()"> Mettre à jour les prix des articles déjà en stock</label></div>
+  <div class="imp-l">${L.map((l, i) => {
+    const ex = impTrouver(act, l);
+    return `<div class="imp-r ${l.ok ? '' : 'off'}">
+      <div class="imp-h"><input type="checkbox" ${l.ok ? 'checked' : ''} onchange="IMP.lignes[${i}].ok=this.checked;impVue()" aria-label="Importer cette ligne">
+        <input class="input" value="${esc(l.nom)}" onchange="IMP.lignes[${i}].nom=this.value;impVue()" aria-label="Nom">
+        ${ex ? `<span class="badge info" title="${esc(ph ? pNom(ex) : ex.nom)}">déjà en stock</span>` : '<span class="badge ok">nouveau</span>'}</div>
+      <div class="imp-g">
+        ${ph ? `<label>Dosage<input class="input" value="${esc(l.dosage || '')}" onchange="IMP.lignes[${i}].dosage=this.value;impVue()"></label>
+        <label>Forme<select onchange="IMP.lignes[${i}].forme=this.value">${opts(FORMES, l.forme)}</select></label>` : `<label>Catégorie<select onchange="IMP.lignes[${i}].cat=this.value">${opts(CATS_B, l.cat)}</select></label>`}
+        <label>Quantité<input class="input" inputmode="numeric" value="${l.qte || ''}" onchange="IMP.lignes[${i}].qte=Math.max(0,Math.round(num(this.value)))"></label>
+        <label>Prix de vente<input class="input ${!(l.prix > 0) && !ex ? 'manque' : ''}" inputmode="decimal" value="${l.prix || ''}" onchange="IMP.lignes[${i}].prix=num(this.value);impVue()"></label>
+        <label>Prix d'achat<input class="input" inputmode="decimal" value="${l.achat || ''}" onchange="IMP.lignes[${i}].achat=num(this.value)"></label>
+        ${ph ? `<label>Expiration<input type="date" value="${esc(l.exp || '')}" onchange="IMP.lignes[${i}].exp=this.value"></label>` : ''}
+      </div></div>`;
+  }).join('')}</div>
+  ${sansPrix ? `<div class="small" style="color:var(--er);margin-top:8px">⚠️ ${sansPrix} nouvel article sans prix de vente : complétez-le ou décochez-le.</div>` : ''}
+  <div class="small muted" style="margin-top:8px">${nb - maj} nouveau(x) · ${maj} déjà en stock (la quantité est ajoutée au stock${IMP.majPrix ? ', le prix est mis à jour' : ''}).</div>
+  <button class="btn primary block" onclick="impValider()" ${nb && !sansPrix ? '' : 'disabled'}>✅ Importer ${nb} article(s)</button>`);
+  const sc2 = document.querySelector('.imp-l'); if (sc2) sc2.scrollTop = haut;
+}
+function impValider() {
+  if (!need('gestion')) return;
+  const act = IMP.act, ph = act === 'pharma', dv = IMP.devise;
+  let n = 0, m = 0;
+  IMP.lignes.filter(l => l.ok && l.nom.trim()).forEach(l => {
+    const prix = impFC(l.prix || 0, dv), achat = impFC(l.achat || 0, l.devAchat || dv), q = Math.max(0, Math.round(l.qte || 0));
+    let p = impTrouver(act, l);
+    if (p) { if (IMP.majPrix) { if (prix > 0) p.prix = prix; if (achat > 0) p.achat = achat; } m++; }
+    else {
+      if (!(prix > 0)) return;
+      p = ph ? { id: uid(), lots: [], cree: nowIso(), nom: l.nom.trim(), dosage: (l.dosage || '').trim(), forme: l.forme || 'Comprimé', categorie: l.categorie || '', unite: l.unite || 'Unité', prix, achat, seuil: l.seuil >= 0 ? Math.round(l.seuil) : 5 }
+        : { id: uid(), stock: 0, cree: nowIso(), nom: l.nom.trim(), cat: l.cat || 'Autres', prix, achat, casier: Math.round(l.casier || 0) || 12, seuil: l.seuil >= 0 ? Math.round(l.seuil) : 12 };
+      D[act].produits.push(p); n++;
+    }
+    if (q > 0) {
+      if (ph) { const lot = { id: uid(), lot: l.lot || '', exp: l.exp || '', qte: q, date: nowIso() }; p.lots.push(lot); D.pharma.entrees.push({ id: uid(), date: nowIso(), pid: p.id, nom: pNom(p), qte: q, achat: p.achat, lot: lot.lot, exp: lot.exp, fournisseur: 'Import : ' + IMP.source, par: nomMoi() }); }
+      else { p.stock += q; D.bar.entrees.push({ id: uid(), date: nowIso(), pid: p.id, nom: p.nom, qte: q, achat: p.achat, fournisseur: 'Import : ' + IMP.source, par: nomMoi() }); }
+    }
+  });
+  save(); closeModal(); render();
+  toast(`✅ ${n} article(s) ajouté(s)${m ? ' · ' + m + ' mis à jour' : ''}`);
+}
+function impModele(act) {
+  const csv = act === 'pharma'
+    ? 'Nom;Dosage;Forme;Catégorie;Unité;Quantité;Prix d\'achat;Prix de vente;N° de lot;Expiration\nParacétamol;500 mg;Comprimé;Antalgique;Plaquette;50;800;1500;L2301;31/12/2027\nAmoxicilline;250 mg/5 ml;Sirop;Antibiotique;Flacon;20;3500;6000;;06/2027\n'
+    : 'Nom;Catégorie;Quantité;Prix d\'achat;Prix de vente;Par casier\nPrimus 72 cl;Bières;48;2000;3000;12\nCoca-Cola 33 cl;Boissons sucrées;24;1200;2000;24\n';
+  download(act === 'pharma' ? 'modele-medicaments.csv' : 'modele-boissons.csv', '﻿' + csv, 'text/csv;charset=utf-8');
+}
+function impChoix(act) {
+  if (!need('gestion')) return;
+  const ph = act === 'pharma';
+  openModal(`<h3>📥 Importer des ${ph ? 'médicaments' : 'produits'}</h3>
+  <p class="small muted">Ajoutez plusieurs articles d'un coup depuis une liste : fichier <b>Excel</b>, <b>CSV</b>, <b>PDF</b> (facture, bon de livraison, catalogue) ou <b>photo</b> d'une liste. Vous vérifiez tout avant l'enregistrement.</p>
+  <input type="file" id="impF" class="hidden-file" accept=".xlsx,.xls,.ods,.csv,.txt,.pdf,image/*,application/pdf,text/csv" onchange="impFichier('${act}',this.files[0]);this.value=''">
+  <input type="file" id="impP" class="hidden-file" accept="image/*" capture="environment" onchange="impFichier('${act}',this.files[0]);this.value=''">
+  <div class="imp-choix">
+    <button class="btn" onclick="document.getElementById('impF').click()"><span>📄</span>Choisir un fichier<small>Excel, CSV, PDF ou image</small></button>
+    <button class="btn" onclick="document.getElementById('impP').click()"><span>📷</span>Prendre une photo<small>d'une liste ou d'une facture</small></button>
+  </div>
+  <div id="impEtat" class="imp-etat hidden"></div>
+  <p class="small muted">Colonnes reconnues : nom${ph ? ', dosage, forme, catégorie, unité' : ', catégorie, par casier'}, quantité, prix d'achat, prix de vente${ph ? ', n° de lot, expiration' : ''}. Sans titres de colonnes, les nombres en fin de ligne sont lus comme : quantité, prix d'achat, prix de vente.</p>
+  <button class="btn ghost sm" onclick="impModele('${act}')">⬇️ Télécharger un modèle de fichier</button>`);
+}
+function impEtat(t) { const e = document.getElementById('impEtat'); if (!e) return; e.textContent = t; e.classList.toggle('hidden', !t); }
+function impScript(src, test) {
+  if (test()) return Promise.resolve();
+  return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+}
+const impXLSX = () => impScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', () => window.XLSX);
+async function impPdfJs() {
+  await impScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', () => window.pdfjsLib);
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+const impTess = () => impScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', () => window.Tesseract);
+async function impPhoto(img) {
+  await impTess();
+  const w = await Tesseract.createWorker('fra', 1, { langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/fra@1.0.0/4.0.0_best_int',
+    logger: m => { if (m.status === 'recognizing text') impEtat('📷 Lecture de la photo… ' + Math.round(m.progress * 100) + ' %'); else if (/load|initiali/.test(m.status)) impEtat('📷 Préparation de la lecture…'); } });
+  try {
+    await w.setParameters({ tessedit_pageseg_mode: '11' });
+    const d = (await w.recognize(img)).data;
+    return impCellulesMots(d.words.filter(m => m.confidence > 25).map(m => ({ t: m.text, x0: m.bbox.x0, x1: m.bbox.x1, y: (m.bbox.y0 + m.bbox.y1) / 2, h: m.bbox.y1 - m.bbox.y0 })));
+  } finally { await w.terminate(); }
+}
+async function impFichier(act, f) {
+  if (!f) return;
+  const nom = f.name || 'photo', ext = (nom.match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase();
+  try {
+    let rows;
+    if (/^image\//.test(f.type) || /^(jpe?g|png|heic|webp|gif|bmp)$/.test(ext)) {
+      if (!navigator.onLine) return toast('Il faut internet pour lire une photo');
+      impEtat('📷 Préparation de la lecture…'); rows = await impPhoto(f);
+    } else if (ext === 'pdf' || f.type === 'application/pdf') {
+      impEtat('📂 Lecture du PDF…'); await impPdfJs();
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise; rows = [];
+      for (let n = 1; n <= Math.min(pdf.numPages, 20); n++) {
+        const tc = await (await pdf.getPage(n)).getTextContent();
+        rows.push(...impCellulesMots(tc.items.filter(it => it.str && it.str.trim()).map(it => { const h = Math.abs(it.transform[3]) || it.height || 10; return { t: it.str, x0: it.transform[4], x1: it.transform[4] + (it.width || 0), y: -it.transform[5], h }; })));
+      }
+      if (rows.flat().join('').replace(/\s/g, '').length < 15) {   // PDF scanné : on lit les pages comme des photos
+        rows = [];
+        for (let n = 1; n <= Math.min(pdf.numPages, 5); n++) {
+          impEtat(`📷 PDF scanné : lecture de la page ${n}…`);
+          const pg = await pdf.getPage(n), vp = pg.getViewport({ scale: 2.5 }), cv = document.createElement('canvas');
+          cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+          rows.push(...await impPhoto(cv));
+        }
+      }
+    } else if (['xlsx', 'xls', 'ods', 'csv', 'txt'].includes(ext) || /sheet|excel|csv|text/.test(f.type)) {
+      impEtat('📂 Lecture du fichier…');
+      if (ext === 'csv' || ext === 'txt' || /csv|text\/plain/.test(f.type)) {
+        const t = (await f.text()).replace(/^﻿/, ''), l1 = t.split(/\r?\n/)[0] || '';
+        const sep = [';', '\t', ','].map(c => [c, l1.split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
+        rows = impCSV(t, sep);
+      } else {
+        await impXLSX();
+        const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true }); rows = [];
+        wb.SheetNames.forEach(sn => rows.push(...XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '', raw: true })));
+      }
+    } else return toast('Format non reconnu : Excel, CSV, PDF ou photo');
+    impPreparer(act, impAnalyser(rows), nom);
+  } catch (e) { console.error(e); impEtat(''); toast(navigator.onLine ? 'Impossible de lire ce fichier' : 'Il faut internet pour lire ce fichier'); }
+}
+function impCSV(texte, sep) {
+  const L = []; let ligne = [], champ = '', guil = false;
+  for (let i = 0; i < texte.length; i++) {
+    const ch = texte[i];
+    if (guil) { if (ch === '"') { if (texte[i + 1] === '"') { champ += '"'; i++; } else guil = false; } else champ += ch; }
+    else if (ch === '"') guil = true;
+    else if (ch === sep) { ligne.push(champ); champ = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && texte[i + 1] === '\n') i++; ligne.push(champ); L.push(ligne); ligne = []; champ = ''; }
+    else champ += ch;
+  }
+  if (champ || ligne.length) { ligne.push(champ); L.push(ligne); }
+  return L;
+}
 
 /* ================== Apparence ================== */
 function themeActuel() { try { return localStorage.getItem('cn-theme') || 'auto'; } catch (e) { return 'auto'; } }
