@@ -442,6 +442,51 @@
   @keyframes kenburns{from{transform:scale(1) translate(0,0)}to{transform:scale(1.14) translate(-2%,-1%)}}
   @keyframes kenburns2{from{transform:scale(1.14) translate(2%,1%)}to{transform:scale(1) translate(0,0)}}
   .af-voile{position:absolute;inset:0;background:var(--voile)}
+  /* ===== Ordinateur : rendu fluide (moins de flou recalculé à chaque image) ===== */
+  @media (min-width:900px){
+    html.ios .card, html.ios .kpi, html.ios .tuile, html.ios .resultats, html.ios .rond, html.ios .toast, html.ios .cherche input, html.ios .chip, html.ios .btn.alt, html.ios .pill,
+    html.anim.ios .card, html.anim.ios .kpi, html.anim.ios .tuile, html.anim.ios .cherche input, html.anim:not(.ios) .card, html.anim:not(.ios) .kpi, html.anim:not(.ios) .tuile{-webkit-backdrop-filter:none;backdrop-filter:none}
+    :root.ios{--verre:rgba(255,255,255,.88);--verre2:rgba(255,255,255,.74)}
+    :root.anim.ios{--verre:rgba(255,255,255,.84);--verre2:rgba(255,255,255,.70);--barre:rgba(255,255,255,.80)}
+    html.ios header.top, html.ios .side, html.ios nav.bas, html.anim.ios header.top, html.anim.ios nav.bas{-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
+    html.anim:not(.ios) .card, html.anim:not(.ios) .kpi, html.anim:not(.ios) .tuile{background:linear-gradient(180deg,rgba(22,48,90,.86),rgba(17,36,66,.9))}
+    .af.on{animation-duration:16s}
+    .card, .kpi, .tuile{transition:transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease}
+    .kpi:hover, .tuile:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(15,30,60,.16)}
+    tbody tr{transition:background-color .15s ease}
+    tbody tr:hover{background-color:rgba(0,122,255,.06)}
+    .side [data-v]{transition:background-color .18s ease, transform .18s ease, color .18s ease}
+    .side [data-v]:hover{transform:translateX(3px)}
+  }
+  @media (min-width:900px) and (prefers-color-scheme:dark){
+    :root.ios{--verre:rgba(30,30,38,.90);--verre2:rgba(46,46,56,.80)}
+    :root.anim.ios{--verre:rgba(26,26,34,.86);--verre2:rgba(44,44,54,.76);--barre:rgba(22,22,28,.82)}
+  }
+  /* ===== Animations ===== */
+  @keyframes vue-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  @keyframes carte-in{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+  @keyframes pop-in{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+  @keyframes brille{0%{background-position:-160% 0}100%{background-position:260% 0}}
+  main>section.entre{animation:vue-in .34s cubic-bezier(.2,.8,.2,1)}
+  main>section.entre > .card, main>section.entre > .hero, main>section.entre .kpi, main>section.entre .tuile{animation:carte-in .46s cubic-bezier(.2,.8,.2,1) backwards}
+  main>section.entre > :nth-child(2){animation-delay:.04s} main>section.entre > :nth-child(3){animation-delay:.08s}
+  main>section.entre > :nth-child(4){animation-delay:.12s} main>section.entre > :nth-child(5){animation-delay:.16s}
+  main>section.entre > :nth-child(n+6){animation-delay:.2s}
+  main>section.entre .kpi:nth-child(2), main>section.entre .tuile:nth-child(2){animation-delay:.06s}
+  main>section.entre .kpi:nth-child(3), main>section.entre .tuile:nth-child(3){animation-delay:.12s}
+  main>section.entre .kpi:nth-child(n+4), main>section.entre .tuile:nth-child(n+4){animation-delay:.18s}
+  .btn, .pill, .chip, .rond, nav.bas button{transition:transform .14s ease, filter .18s ease, background-color .18s ease, box-shadow .18s ease}
+  .btn:active, .pill:active, .chip:active, .rond:active, nav.bas button:active{transform:scale(.96)}
+  @media (hover:hover){ .btn:hover{filter:brightness(1.06)} .pill:hover, .chip:hover{filter:brightness(1.08)} }
+  .hero .ca{background:linear-gradient(100deg,#fff 40%,rgba(255,255,255,.65) 50%,#fff 60%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:brille 5s ease-in-out infinite;font-variant-numeric:tabular-nums}
+  #modif-carte, #modif2-carte, #histo-carte, #blv-carte, #cs-carte, #on-carte, #apercu > div{animation:pop-in .3s cubic-bezier(.2,.9,.25,1.05)}
+  .toast{transition:opacity .25s ease, transform .35s cubic-bezier(.2,.9,.25,1.2)}
+  .toast:not(.show){transform:translateX(-50%) translateY(14px)}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  @media (prefers-reduced-motion: reduce){
+    main>section.entre, main>section.entre *, .hero .ca, #modif-carte, #modif2-carte, #histo-carte, #blv-carte, #cs-carte, #on-carte, #apercu > div{animation:none!important}
+    .btn, .pill, .chip, .rond, .card, .kpi, .tuile{transition:none!important}
+  }
   html.ios #anim-fond{--voile:rgba(238,241,248,.18)}
   @media (prefers-color-scheme:dark){ html.ios #anim-fond{--voile:rgba(10,10,16,.28)} }
   html.anim #ciel{display:none}
@@ -1329,7 +1374,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-08 · graphique des ventes';
+const VERSION = '2026-12-13 · rapide et fluide';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -1379,16 +1424,38 @@ const argent2 = n => db.taux ? argent(n) + ' · ' + autreMontant(n) : argent(n);
 const argent2h = n => db.taux ? `${argent(n)}<br><span class="muted" style="font-size:12px">${autreMontant(n)}</span>` : argent(n);
 const jour = d => { const x = new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
 const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Montant qui défile jusqu'à sa valeur (chiffre d'affaires de l'accueil) */
+function compterVers(el, val){
+  const fin = argent(val), calme = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dep = Number(el.dataset.val || 0); el.dataset.val = val;
+  if(calme || Math.abs(val - dep) < 0.01 || el.offsetParent === null){ el.textContent = fin; return; }
+  cancelAnimationFrame(el._raf); const t0 = performance.now(), d = 650;
+  const pas = t => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = k < 1 ? argent(Math.round((dep + (val - dep) * e) * 100) / 100) : fin; if(k < 1) el._raf = requestAnimationFrame(pas); };
+  el._raf = requestAnimationFrame(pas);
+}
+/* Longues listes : les premières lignes tout de suite, la suite à l'image suivante (pas de gel de l'écran) */
+function remplirProgressif(el, html){
+  cancelAnimationFrame(el._prog);
+  const morceaux = html.split(/(?=<tr[\s>])/);
+  if(morceaux.length <= 90){ el.innerHTML = html; return; }
+  el.innerHTML = morceaux.slice(0, 70).join(''); let k = 70;
+  const suite = () => { if(!el.isConnected) return; el.insertAdjacentHTML('beforeend', morceaux.slice(k, k + 120).join('')); k += 120; if(k < morceaux.length) el._prog = requestAnimationFrame(suite); };
+  el._prog = requestAnimationFrame(suite);
+}
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2000); }
 
 /* Navigation */
 const TITRES = { accueil:'Accueil', caisse:'Caisse', stock:'Stock', acomptes:'Acomptes', echanges:'Échanges', transferts:'Transferts', entrees:'Entrées', tarifs:'Tarifs', rapport:'Rapport', reglages:'Réglages' };
 function aller(v){
   document.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x.dataset.v===v));
-  document.querySelectorAll('main>section').forEach(s => s.classList.toggle('hide', s.id !== 'v-'+v));
+  let cible = null;
+  document.querySelectorAll('main>section').forEach(s => { const on = s.id === 'v-'+v; s.classList.toggle('hide', !on); s.classList.remove('entre'); if(on) cible = s; });
   $('titre').textContent = TITRES[v] || '';
   $('q-res').classList.add('hide');
-  window.scrollTo(0,0); rafraichir();
+  window.scrollTo(0,0); if(Rendu.attente.has(v)) rendreVue(v); else rafraichir();
+  if(cible) requestAnimationFrame(() => cible.classList.add('entre'));
+  if(v==='accueil' && typeof dessinerCA==='function') dessinerCA();
   if(v==='rapport') prechargerExports();
 }
 document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { fermerMenu(); aller(b.dataset.v); });
@@ -1941,8 +2008,8 @@ function afficherStock(){
   const lignesCat = (c,l) => c==='Mousse' ? lignesMousse(l) : c!=='Matelas' ? l.map(ligneStock).join('')
     : [...GAMMES, ''].map(g => [g, l.filter(p => (p.gamme||'')===g).sort(parTaille)]).filter(x => x[1].length)
         .map(([g,ll]) => `<tr class="sous"><td colspan="4">${g || 'Autres matelas'}<span>${ll.length}</span></td></tr>` + ll.map(ligneStock).join('')).join('');
-  $('s-liste').innerHTML = liste.length ? groupes.map(([c,l]) => `<tr class="groupe"><td colspan="4">${ICONES[c]} ${c}<span>${l.length} produit${l.length>1?'s':''}</span></td></tr>` + lignesCat(c,l)).join('')
-    : `<tr><td colspan="4" class="muted">${db.produits.length ? 'Aucun produit trouvé.' : 'Aucun produit <b>sur cet appareil</b>. Ajoutez-en un ci-dessus ou importez une liste.<br>Vos produits sont sur un autre téléphone ou ordinateur ? <button class="lien" style="padding:0" onclick="aller(\'reglages\')">Transférez-les avec la sauvegarde ›</button>'}</td></tr>`;
+  remplirProgressif($('s-liste'), liste.length ? groupes.map(([c,l]) => `<tr class="groupe"><td colspan="4">${ICONES[c]} ${c}<span>${l.length} produit${l.length>1?'s':''}</span></td></tr>` + lignesCat(c,l)).join('')
+    : `<tr><td colspan="4" class="muted">${db.produits.length ? 'Aucun produit trouvé.' : 'Aucun produit <b>sur cet appareil</b>. Ajoutez-en un ci-dessus ou importez une liste.<br>Vos produits sont sur un autre téléphone ou ordinateur ? <button class="lien" style="padding:0" onclick="aller(\'reglages\')">Transférez-les avec la sauvegarde ›</button>'}</td></tr>`);
 }
 
 /* Import d'une liste de produits (Excel / CSV) */
@@ -3940,7 +4007,7 @@ function afficherAccueil(){
   const [a,b] = bornes(periode), [pa,pb] = bornes(periode,-1), L = libPeriode(periode), lv = ventesEntre(a,b);
   const ca = somme(lv), avant = periode==='tout' ? 0 : somme(ventesEntre(pa,pb));
   $('h-lib').textContent = L[0];
-  $('h-ca').textContent = argent(ca);
+  compterVers($('h-ca'), ca);
   const t = $('h-tend');
   if(periode==='tout'){
     const [ma,mb] = bornes('mois'), [pa2,pb2] = bornes('mois',-1), cm = somme(ventesEntre(ma,mb)), pm = somme(ventesEntre(pa2,pb2));
@@ -4197,7 +4264,22 @@ async function toutEffacer(){
   db = { produits:[], ventes:[], acomptes:[], echanges:[], entrees:[], transferts:[], depenses:[], devise:db.devise, numRecu:0, boutique:db.boutique }; panier=[]; derniereVente=null; $('c-derniere').classList.add('hide'); sauver(); rafraichir();
 }
 
-function rafraichir(){ majDevisesForm(); afficherAcomptes(); afficherEchanges(); afficherTransferts(); afficherEntrees(); if(!$('c-devise').dataset.init){ $('c-devise').value = db.devise; $('c-devise').dataset.init = 1; } remplirProduits(); afficherPanier(); afficherStock(); afficherRapport(); afficherAccueil(); $('g-devise').value = db.devise; $('g-theme').value = db.theme || 'ios'; if(!document.activeElement || !document.activeElement.closest('#v-tarifs')) afficherTarifs(); { const r = remises(); $('g-rem-def').value = r.defaut; $('g-rem-mousse').value = r.mousse; $('g-rem-elengi').value = r.elengi; $('g-rem-ortho').value = r.ortho; } $('g-anim').value = modeFond(); $('g-taux').value = db.taux || '';
+/* Affichage rapide : la rubrique visible est dessinée tout de suite, les autres pendant les temps morts */
+const VUES_RENDU = { acomptes:[() => afficherAcomptes()], echanges:[() => afficherEchanges()], transferts:[() => afficherTransferts()], entrees:[() => afficherEntrees()],
+  stock:[() => afficherStock()], rapport:[() => afficherRapport()], accueil:[() => afficherAccueil()],
+  tarifs:[() => { if(!document.activeElement || !document.activeElement.closest('#v-tarifs')) afficherTarifs(); }] };
+const Rendu = { attente:new Set(), id:0 };
+function vueActive(){ const s = document.querySelector('main>section:not(.hide)'); return s ? s.id.slice(2) : 'accueil'; }
+function rendreVue(v){ if(!Rendu.attente.has(v)) return; Rendu.attente.delete(v); (VUES_RENDU[v]||[]).forEach(f => { try{ f(); }catch(e){ console.error(e); } }); }
+function rendreEnFond(){
+  const tache = dl => { Rendu.id = 0; let n = 0;
+    for(const v of [...Rendu.attente]){ rendreVue(v); n++; if(dl && dl.timeRemaining && dl.timeRemaining() < 4) break; if(!dl && n>=1) break; }
+    if(Rendu.attente.size) rendreEnFond(); };
+  if(Rendu.id) return;
+  Rendu.id = window.requestIdleCallback ? requestIdleCallback(tache, { timeout:900 }) : setTimeout(() => tache(null), 60);
+}
+function rafraichir(){ majDevisesForm(); Object.keys(VUES_RENDU).forEach(v => Rendu.attente.add(v)); rendreVue(vueActive()); rendreEnFond();
+  if(!$('c-devise').dataset.init){ $('c-devise').value = db.devise; $('c-devise').dataset.init = 1; } remplirProduits(); afficherPanier(); $('g-devise').value = db.devise; $('g-theme').value = db.theme || 'ios'; { const r = remises(); $('g-rem-def').value = r.defaut; $('g-rem-mousse').value = r.mousse; $('g-rem-elengi').value = r.elengi; $('g-rem-ortho').value = r.ortho; } $('g-anim').value = modeFond(); $('g-taux').value = db.taux || '';
   const b = db.boutique; $('g-nom').value=b.nom; $('g-adresse').value=b.adresse; CHAMPS_B.forEach(([k,id]) => $(id).value = b[k]||''); $('g-tel').value=b.tel; $('g-message').value=b.message; $('g-format').value=b.format; }
 
 charger();
