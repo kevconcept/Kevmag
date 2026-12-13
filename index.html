@@ -332,6 +332,12 @@
   .marque .logo{background:none;padding:0;box-shadow:none;border-radius:0}
   .gerant{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px}
   .gerant img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #3a4fa0;display:block}
+  .id-grille{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .id-bloc{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+  .id-apercu{height:110px;border-radius:14px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:10px}
+  .id-apercu img{max-width:100%;max-height:100%;object-fit:contain}
+  .id-ap-photo img{width:88px;height:88px;border-radius:50%;object-fit:cover;border:3px solid #3a4fa0}
+  @media (max-width:420px){ .id-grille{grid-template-columns:1fr} }
   .gerant figcaption{font-size:10px;line-height:1.15;font-weight:700;color:#24357a;text-align:center;white-space:nowrap}
   @media (max-width:899px){
     .marque{gap:6px;padding:4px 7px;border-radius:13px}
@@ -730,8 +736,8 @@
       <h1 id="titre">Accueil</h1>
       <button id="sync-pastille" class="hide" onclick="syncMaintenant();toast('🔄 Synchronisation…')" title="Synchroniser maintenant"></button>
       <div class="marque" onclick="aller('accueil')">
-        <img class="logo" src="logo.png" alt="Complast – Leader des matelas">
-        <figure class="gerant"><img src="gerant.jpg" alt="Kevine Ilunga, gérant"><figcaption><span>Gérant :</span> <span>Kevine Ilunga</span></figcaption></figure>
+        <img class="logo" id="id-logo" src="logo.png" alt="Complast – Leader des matelas">
+        <figure class="gerant" id="id-gerant-fig"><img id="id-photo" src="gerant.jpg" alt="Kevine Ilunga, gérant"><figcaption><span>Gérant :</span> <span id="id-gerant">Kevine Ilunga</span></figcaption></figure>
       </div>
       <button class="rond loupe" title="Rechercher" onclick="ouvrirRecherche()">🔎</button>
       <button class="rond plus" title="Réglages" onclick="aller('reglages')">⋯</button>
@@ -1153,6 +1159,22 @@
   <!-- REGLAGES -->
   <section id="v-reglages" class="hide">
     <div class="card">
+      <h2>🏪 Identité du magasin</h2>
+      <p class="muted" style="margin-top:0">Logo, photo et noms affichés en haut de l'application, sur les reçus et sur les rapports (PDF).</p>
+      <div class="id-grille">
+        <div class="id-bloc"><div class="id-apercu id-ap-logo"><img id="g-logo-ap" src="logo.png" alt="Logo"></div>
+          <button class="btn small" onclick="$('g-logo-fic').click()">🖼️ Changer le logo</button>
+          <button class="btn small alt" id="g-logo-reset" onclick="effacerImage('logo')">↩️ Logo d'origine</button>
+          <input type="file" id="g-logo-fic" accept="image/*" class="hide" onchange="changerImage('logo', this)"></div>
+        <div class="id-bloc"><div class="id-apercu id-ap-photo"><img id="g-photo-ap" src="gerant.jpg" alt="Photo du gérant"></div>
+          <button class="btn small" onclick="$('g-photo-fic').click()">📷 Changer la photo</button>
+          <button class="btn small alt" id="g-photo-reset" onclick="effacerImage('photo')">↩️ Photo d'origine</button>
+          <input type="file" id="g-photo-fic" accept="image/*" class="hide" onchange="changerImage('photo', this)"></div>
+      </div>
+      <label>Nom du magasin</label><input id="g-nom" onchange="majBoutique()">
+      <label>Nom du gérant</label><input id="g-gerant" placeholder="Ex : Kevine Ilunga" onchange="majBoutique()">
+    </div>
+    <div class="card">
       <h2>🎨 Apparence</h2>
       <label style="margin-top:0">Thème</label>
       <select id="g-theme" onchange="changerTheme(this.value)"><option value="ios">iOS 26 · Liquid Glass (clair / sombre selon l'iPhone)</option><option value="nuit">Nuit étoilée</option></select>
@@ -1181,8 +1203,7 @@
     </div>
     <div class="card">
       <h2>🧾 Reçus</h2>
-      <label style="margin-top:0">Nom du magasin</label><input id="g-nom" onchange="majBoutique()">
-      <label>Slogan (sous le nom)</label><input id="g-slogan" placeholder="Ex : Leader des matelas" onchange="majBoutique()">
+      <label style="margin-top:0">Slogan (sous le nom)</label><input id="g-slogan" placeholder="Ex : Leader des matelas" onchange="majBoutique()">
       <label>Adresse (siège)</label><input id="g-adresse" onchange="majBoutique()">
       <div class="row"><div><label>Ville (lieu du reçu)</label><input id="g-lieu" placeholder="Kinshasa" onchange="majBoutique()"></div>
         <div><label>E-mail</label><input id="g-email" type="email" onchange="majBoutique()"></div></div>
@@ -1374,7 +1395,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-13 · rapide et fluide';
+const VERSION = '2026-12-13 · identité modifiable';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -2791,7 +2812,7 @@ function enteteFa(){
   const legal = [['RCCM',b.rccm],['Id. Nat.',b.idnat],['N° Impôt',b.impot]].filter(x=>x[1]);
   const contact = [['Siège social',b.adresse],['E-mail',b.email],['Téléphone',b.tel],['WhatsApp',b.whatsapp]].filter(x=>x[1]);
   return `<div class="fa-tete">
-      <img src="logo.png" alt="" class="fa-logo">
+      <img src="${logoSrc()}" alt="" class="fa-logo">
       <div class="fa-nom"><h1>${esc(b.nom).toUpperCase()}</h1>${b.slogan?`<div>${esc(b.slogan).toUpperCase()}</div>`:''}</div>
     </div>
     <div class="fa-infos">
@@ -2934,11 +2955,45 @@ function rapportWhatsApp(){
   if(!n) toast('Astuce : ajoutez votre numéro WhatsApp dans Réglages → Reçus');
   ouvrirWA(n, t);
 }
-const CHAMPS_B = [['slogan','g-slogan'],['adresse','g-adresse'],['lieu','g-lieu'],['email','g-email'],['rccm','g-rccm'],['idnat','g-idnat'],['impot','g-impot'],['tel','g-tel'],['whatsapp','g-wa'],['message','g-message']];
+const CHAMPS_B = [['slogan','g-slogan'],['adresse','g-adresse'],['lieu','g-lieu'],['email','g-email'],['rccm','g-rccm'],['idnat','g-idnat'],['impot','g-impot'],['tel','g-tel'],['whatsapp','g-wa'],['message','g-message'],['gerant','g-gerant']];
 function majBoutique(){
-  db.boutique = { nom:$('g-nom').value.trim()||'Complast', format:$('g-format').value };
+  db.boutique = Object.assign({}, db.boutique, { nom:$('g-nom').value.trim()||'Complast', format:$('g-format').value });
   CHAMPS_B.forEach(([k,id]) => db.boutique[k] = $(id).value.trim());
-  sauver(); toast('Réglages des reçus enregistrés');
+  sauver(); appliquerIdentite(); toast('Réglages enregistrés');
+}
+/* Identité du magasin : logo, photo et nom du gérant modifiables (gardés avec les données, synchronisés) */
+function logoSrc(){ return (db.boutique && db.boutique.logo) || 'logo.png'; }
+function photoSrc(){ return (db.boutique && db.boutique.photo) || 'gerant.jpg'; }
+function nomGerant(){ return (db.boutique && db.boutique.gerant) || NOM_GERANT; }
+function appliquerIdentite(){
+  const b = db.boutique || {}, g = nomGerant();
+  const L = $('id-logo'); if(L.getAttribute('src') !== logoSrc()) L.src = logoSrc(); L.alt = (b.nom || 'Logo') + (b.slogan ? ' – ' + b.slogan : '');
+  const P = $('id-photo'); if(P.getAttribute('src') !== photoSrc()) P.src = photoSrc(); P.alt = g + ', gérant';
+  $('id-gerant').textContent = g; $('id-gerant-fig').classList.toggle('hide', !g);
+  $('g-logo-ap').src = logoSrc(); $('g-photo-ap').src = photoSrc();
+  $('g-logo-reset').classList.toggle('hide', !b.logo); $('g-photo-reset').classList.toggle('hide', !b.photo);
+}
+function reduireImage(fichier, max, rond){
+  return new Promise((ok, ko) => { const r = new FileReader(); r.onerror = ko; r.onload = () => { const img = new Image(); img.onerror = () => ko(new Error('image')); img.onload = () => {
+    let w = img.naturalWidth, h = img.naturalHeight;
+    if(rond){ const c = Math.min(w, h), t = Math.min(max, c), cv = document.createElement('canvas'); cv.width = cv.height = t;
+      cv.getContext('2d').drawImage(img, (w-c)/2, (h-c)/2, c, c, 0, 0, t, t); return ok({ url: cv.toDataURL('image/jpeg', .86), ratio: 1 }); }
+    const k = Math.min(1, max / Math.max(w, h)); w = Math.round(w*k); h = Math.round(h*k);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h);
+    ok({ url: cv.toDataURL('image/png'), ratio: w / h }); }; img.src = r.result; }; r.readAsDataURL(fichier); });
+}
+async function changerImage(type, input){
+  const f = input.files && input.files[0]; input.value = ''; if(!f) return;
+  try{ const r = await reduireImage(f, type==='logo' ? 420 : 220, type==='photo');
+    db.boutique = Object.assign({}, db.boutique, type==='logo' ? { logo:r.url, logoRatio:r.ratio } : { photo:r.url });
+    if(type==='logo') logoDataURL = null;
+    sauver(); appliquerIdentite(); toast(type==='logo' ? '✅ Nouveau logo enregistré' : '✅ Nouvelle photo enregistrée');
+  }catch(e){ toast('⚠️ Image illisible, essayez une autre photo'); }
+}
+async function effacerImage(type){
+  if(!await demanderOuiNon(type==='logo' ? 'Remettre le logo d\'origine ?' : 'Remettre la photo d\'origine ?', 'L\'image choisie sera remplacée par celle d\'origine.')) return;
+  const b = Object.assign({}, db.boutique); if(type==='logo'){ delete b.logo; delete b.logoRatio; logoDataURL = null; } else delete b.photo;
+  db.boutique = b; sauver(); appliquerIdentite(); toast('↩️ Image d\'origine remise');
 }
 
 /* Acomptes (réservations payées en plusieurs fois) */
@@ -3487,15 +3542,18 @@ function chargerPDF(){
     .then(() => sc('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'));
 }
 let logoDataURL = null;
+function logoPDF(doc){ if(!logoDataURL) return; const r = (db.boutique && db.boutique.logo && db.boutique.logoRatio) || 42/16;
+  let w = 42, h = w / r; if(h > 16){ h = 16; w = h * r; } try{ doc.addImage(logoDataURL, 'PNG', 14, 10 + (16 - h)/2, w, h); }catch(_){} }
 function chargerLogo(){
   if(logoDataURL) return Promise.resolve(logoDataURL);
+  if(db.boutique && db.boutique.logo) return Promise.resolve(logoDataURL = db.boutique.logo);
   return fetch('logo.png').then(r => r.blob()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(logoDataURL = f.result); f.readAsDataURL(b); })).catch(() => null);
 }
 // PDF de l'état du stock (même classement que l'écran, colonne Inventaire vide)
 function blobPDF(){
   const { jsPDF } = window.jspdf, doc = new jsPDF({ unit:'mm', format:'a4' }), b = db.boutique;
   const e = etatStock(), tot = e.reduce((s,c) => s+c.total, 0), BLEU = [34,48,122];
-  if(logoDataURL) try{ doc.addImage(logoDataURL, 'PNG', 14, 10, 42, 16); }catch(_){}
+  logoPDF(doc);
   doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.setTextColor(...BLEU); doc.text((b.nom||'').toUpperCase() + ' – ÉTAT DU STOCK', 196, 17, { align:'right' });
   doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(90);
   doc.text([(b.adresse||''), 'Stock du ' + dateEtat()], 196, 23, { align:'right' });
@@ -3584,9 +3642,9 @@ const nbDev = (x, dev) => txtPdf(fmtDev(x, dev));
 function blobRapportPDF(R){
   const CJ = R.unJour ? 'ce jour' : 'sur cette période';
   const { jsPDF } = window.jspdf, doc = new jsPDF({ unit:'mm', format:'a4' }), b = db.boutique, BLEU = [34,48,122];
-  if(logoDataURL) try{ doc.addImage(logoDataURL, 'PNG', 14, 10, 42, 16); }catch(_){}
+  logoPDF(doc);
   doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(...BLEU); doc.text(txtPdf((b.nom||'').toUpperCase() + (R.unJour ? ' – RAPPORT DU JOUR' : ' – RAPPORT DE LA PÉRIODE')), 196, 16, { align:'right' });
-  doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(90); const sous = R.date.replace(/^du /, ''); doc.text([sous.charAt(0).toUpperCase() + sous.slice(1)].concat(b.adresse ? ['Siège social : ' + b.adresse] : [], ['WhatsApp : ' + (b.whatsapp || b.tel || NUM_GERANT) + '  ·  Gérant : ' + NOM_GERANT]).map(txtPdf), 196, 22, { align:'right' });
+  doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(90); const sous = R.date.replace(/^du /, ''); doc.text([sous.charAt(0).toUpperCase() + sous.slice(1)].concat(b.adresse ? ['Siège social : ' + b.adresse] : [], ['WhatsApp : ' + (b.whatsapp || b.tel || NUM_GERANT) + '  ·  Gérant : ' + nomGerant()]).map(txtPdf), 196, 22, { align:'right' });
   const base = { theme:'grid', styles:{ font:'helvetica', fontSize:8.5, cellPadding:1.5, textColor:20, lineColor:[170,170,170], lineWidth:.15 }, headStyles:{ fillColor:BLEU, textColor:255, fontStyle:'bold' }, margin:{ left:14, right:14, bottom:16 } };
   let y = 36;
   const titre = (t, besoin = 0) => { y = y + 8; if(y > 265 || y + besoin > 278){ doc.addPage(); y = 18; }
@@ -3743,7 +3801,7 @@ function htmlRapport(R){
   const vide = t => `<p class="rp-vide">${t}</p>`, CJ = R.unJour ? 'ce jour' : 'sur cette période', D = (x,d) => fmtDev(x,d);
   const sousTitre = R.date.replace(/^du /,''), nbEnv = R.transferts.filter(t=>t.sens==='Envoyé à').length, nbRec = R.transferts.length - nbEnv;
   const tel = db.boutique.whatsapp || db.boutique.tel || NUM_GERANT;
-  return `<div class="fa rp"><div class="rp-tete"><img src="logo.png" alt="" class="fa-logo"><div class="rp-contact">${db.boutique.adresse ? `<b>Siège social :</b> ${esc(db.boutique.adresse)}<br>` : ''}<b>WhatsApp :</b> ${esc(tel)}<br><b>Gérant :</b> ${esc(NOM_GERANT)}</div></div>
+  return `<div class="fa rp"><div class="rp-tete"><img src="${logoSrc()}" alt="" class="fa-logo"><div class="rp-contact">${db.boutique.adresse ? `<b>Siège social :</b> ${esc(db.boutique.adresse)}<br>` : ''}<b>WhatsApp :</b> ${esc(tel)}<br><b>Gérant :</b> ${esc(nomGerant())}</div></div>
     <div class="fa-total" style="margin-bottom:12px"><span>${R.unJour ? 'RAPPORT DU JOUR' : 'RAPPORT DE LA PÉRIODE'} – ${esc(sousTitre.charAt(0).toUpperCase() + sousTitre.slice(1))}</span></div>
     <div class="rp-partie">PARTIE 1 – SYNTHÈSE</div>
     ${T('Articles vendus et transférés', ['Article','Mouvement','Qté','Prix sans remise','Remise','Après remise'],
@@ -4280,7 +4338,7 @@ function rendreEnFond(){
 }
 function rafraichir(){ majDevisesForm(); Object.keys(VUES_RENDU).forEach(v => Rendu.attente.add(v)); rendreVue(vueActive()); rendreEnFond();
   if(!$('c-devise').dataset.init){ $('c-devise').value = db.devise; $('c-devise').dataset.init = 1; } remplirProduits(); afficherPanier(); $('g-devise').value = db.devise; $('g-theme').value = db.theme || 'ios'; { const r = remises(); $('g-rem-def').value = r.defaut; $('g-rem-mousse').value = r.mousse; $('g-rem-elengi').value = r.elengi; $('g-rem-ortho').value = r.ortho; } $('g-anim').value = modeFond(); $('g-taux').value = db.taux || '';
-  const b = db.boutique; $('g-nom').value=b.nom; $('g-adresse').value=b.adresse; CHAMPS_B.forEach(([k,id]) => $(id).value = b[k]||''); $('g-tel').value=b.tel; $('g-message').value=b.message; $('g-format').value=b.format; }
+  appliquerIdentite(); const b = db.boutique; $('g-nom').value=b.nom; $('g-adresse').value=b.adresse; CHAMPS_B.forEach(([k,id]) => $(id).value = b[k]||''); $('g-gerant').value = b.gerant || NOM_GERANT; $('g-tel').value=b.tel; $('g-message').value=b.message; $('g-format').value=b.format; }
 
 charger();
 $('g-version').textContent = VERSION; document.querySelectorAll('.v-version').forEach(e => e.textContent = VERSION);

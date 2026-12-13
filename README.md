@@ -2,6 +2,7 @@
 
 Application séparée, dans le dossier `cn-genius/` : **https://kevconcept.github.io/Kevmag/cn-genius/** (l’ancienne adresse `/dodo/` renvoie vers la nouvelle) (installable sur l'écran d'accueil comme Kevmag, fonctionne sans internet, données gardées sur l'appareil).
 
+- **Identité du magasin** (Réglages, en haut) : changer le logo, la photo du gérant, le nom du magasin et le nom du gérant ; repris dans l'en-tête, les reçus et les rapports PDF, et synchronisés entre appareils. « Logo / Photo d'origine » remet les images de départ.
 - **Accueil** : bénéfice net du jour et du mois, ventes de la pharmacie et du bar, gain du bureau de change, soldes des caisses FC / $ / €, alertes.
 - **💊 Pharmacie** : stock par **lots avec date d'expiration** (forme, dosage, catégorie, unité de vente, prix d'achat et de vente en FC ou $, seuil d'alerte) ; vente avec recherche instantanée, patient et prescripteur, paiement en FC ou en $ (monnaie à rendre) ; sortie automatique du lot qui expire en premier, **les lots périmés ne sont jamais vendus** ; alertes stock bas / périmés / expirent bientôt, retrait des lots (pertes), liste de commande sur WhatsApp ; reçu imprimable et WhatsApp ; annulation qui remet le stock dans les bons lots.
 - **🍺 Bar** : commandes par **table** (ou client, serveur), boutons rapides par catégorie, addition imprimable, encaissement en FC ou $ ; stock en **casiers + unités**, entrées d'achat au prix du casier, **inventaire** (manquants comptés en pertes) ; ventes et marge du jour.
