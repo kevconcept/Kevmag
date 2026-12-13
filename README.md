@@ -3,6 +3,7 @@
 Application de gestion pour le magasin de meubles Complast (Bibwa, N'sele, Kinshasa).
 
 ## Fonctions
+- **Rapide et fluide** : seule la rubrique affichée est dessinée tout de suite (les autres pendant les temps morts), longue liste du stock affichée par morceaux, moins de flou recalculé sur ordinateur ; animations douces (entrée des rubriques et des cartes, boutons, fenêtres, chiffre d'affaires qui défile), désactivées si « réduire les animations » est choisi sur l'appareil.
 - **Recherche instantanée à la caisse** : dès les premières lettres tapées (ex. « bonh », « metal », « d20 190x90 »), tous les articles correspondants s’affichent (nom, mesures en cm ou mm, catégorie, gamme), avec prix en $ et FC et stock ; toucher un article (ou Entrée) le choisit.
 - **Accueil – chiffre d’affaires** : Aujourd’hui, Cette semaine, Ce mois, Cette année, **📅 Une date** (◀ ▶), **🗓️ Mois passés** (◀ ▶ et liste de tous les mois avec leur total) et **∑ Toutes les ventes** (total depuis la première vente, par année et par mois) ; nombre de ventes, d’articles et montants encaissés en $ / FC ; **évolution** : badge vert ▲ / rouge ▼ (% par rapport à la période précédente, et pour « Toutes les ventes » ce mois vs le mois dernier), ▲ / ▼ et petite barre pour chaque mois et chaque année.
 - **Caisse** : panier, client, mode de paiement (espèces, mobile money, banque, crédit). Chaque vente diminue le stock et reçoit un numéro de reçu.
