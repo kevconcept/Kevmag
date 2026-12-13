@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CN Genius a déménagé</title>
+<meta http-equiv="refresh" content="0; url=../cn-genius/">
+<link rel="canonical" href="../cn-genius/">
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:20px}a{color:#93c5fd}</style>
+</head>
+<body>
+<div>
+  <p>CN Genius a une nouvelle adresse :</p>
+  <p><a href="../cn-genius/"><b>kevconcept.github.io/Kevmag/cn-genius/</b></a></p>
+  <p style="opacity:.7;font-size:14px">Vos données sont conservées. Si vous aviez installé l'application, ajoutez de nouveau l'icône depuis la nouvelle adresse.</p>
+</div>
+<script>
+// Ancienne adresse : on retire l'ancien service worker puis on va à la nouvelle adresse
+(async () => {
+  try {
+    if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) if (new URL(r.scope).pathname.endsWith('/dodo/')) await r.unregister();
+  } catch (e) {}
+  location.replace('../cn-genius/');
+})();
+</script>
+</body>
+</html>
