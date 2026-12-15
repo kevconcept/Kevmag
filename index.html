@@ -338,6 +338,28 @@
   .marque .logo{background:none;padding:0;box-shadow:none;border-radius:0}
   .gerant{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px}
   .gerant img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #3a4fa0;display:block}
+  #verrou, #installation{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#0f2147,#1c3d7a 55%,#3b2a7a);overflow:auto}
+  #verrou.hide, #installation.hide{display:none}
+  .vr-carte{width:100%;max-width:380px;background:rgba(255,255,255,.97);color:#1c1c1e;border-radius:24px;padding:26px 22px;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center;animation:pop-in .35s cubic-bezier(.2,.9,.25,1.05)}
+  .vr-carte h2{margin:10px 0 4px;font-size:21px;color:#1c1c1e}
+  .vr-carte .muted{color:#5a5a66}
+  .vr-carte input{width:100%;margin:12px 0 10px;text-align:center;font-size:18px;background:#f2f2f7;color:#1c1c1e;border:1px solid #d1d1d6}
+  .vr-logo{height:56px;max-width:80%;object-fit:contain}
+  .vr-msg{min-height:20px;margin-top:8px;color:#c62828;font-weight:600;font-size:14px}
+  .vr-carte .lien{background:none;border:0;color:#0a66d8;font-weight:600;margin-top:10px;cursor:pointer;font-size:14px}
+  .vr-carte.secoue{animation:secoue .4s}
+  @keyframes secoue{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  body.gate-proprio nav.bas, body.gate-proprio aside.side, body.gate-proprio header.top .rond, body.gate-proprio #menu-btn{display:none!important}
+  body.gate-proprio #v-reglages > .card:not(#carte-sync):not(#carte-sauvegarde){display:none}
+  .pt-code{font:800 26px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-align:center;padding:12px;border-radius:14px;background:rgba(0,122,255,.1);margin:12px 0 8px}
+  .pt-ligne{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .pt-ligne b{font-family:ui-monospace,Menlo,monospace}
+  .id-grille{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .id-bloc{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+  .id-apercu{height:110px;border-radius:14px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:10px}
+  .id-apercu img{max-width:100%;max-height:100%;object-fit:contain}
+  .id-ap-photo img{width:88px;height:88px;border-radius:50%;object-fit:cover;border:3px solid #3a4fa0}
+  @media (max-width:420px){ .id-grille{grid-template-columns:1fr} }
   .gerant figcaption{font-size:10px;line-height:1.15;font-weight:700;color:#24357a;text-align:center;white-space:nowrap}
   @media (max-width:899px){
     .marque{gap:6px;padding:4px 7px;border-radius:13px}
@@ -448,6 +470,51 @@
   @keyframes kenburns{from{transform:scale(1) translate(0,0)}to{transform:scale(1.14) translate(-2%,-1%)}}
   @keyframes kenburns2{from{transform:scale(1.14) translate(2%,1%)}to{transform:scale(1) translate(0,0)}}
   .af-voile{position:absolute;inset:0;background:var(--voile)}
+  /* ===== Ordinateur : rendu fluide (moins de flou recalculé à chaque image) ===== */
+  @media (min-width:900px){
+    html.ios .card, html.ios .kpi, html.ios .tuile, html.ios .resultats, html.ios .rond, html.ios .toast, html.ios .cherche input, html.ios .chip, html.ios .btn.alt, html.ios .pill,
+    html.anim.ios .card, html.anim.ios .kpi, html.anim.ios .tuile, html.anim.ios .cherche input, html.anim:not(.ios) .card, html.anim:not(.ios) .kpi, html.anim:not(.ios) .tuile{-webkit-backdrop-filter:none;backdrop-filter:none}
+    :root.ios{--verre:rgba(255,255,255,.88);--verre2:rgba(255,255,255,.74)}
+    :root.anim.ios{--verre:rgba(255,255,255,.84);--verre2:rgba(255,255,255,.70);--barre:rgba(255,255,255,.80)}
+    html.ios header.top, html.ios .side, html.ios nav.bas, html.anim.ios header.top, html.anim.ios nav.bas{-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
+    html.anim:not(.ios) .card, html.anim:not(.ios) .kpi, html.anim:not(.ios) .tuile{background:linear-gradient(180deg,rgba(22,48,90,.86),rgba(17,36,66,.9))}
+    .af.on{animation-duration:16s}
+    .card, .kpi, .tuile{transition:transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease}
+    .kpi:hover, .tuile:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(15,30,60,.16)}
+    tbody tr{transition:background-color .15s ease}
+    tbody tr:hover{background-color:rgba(0,122,255,.06)}
+    .side [data-v]{transition:background-color .18s ease, transform .18s ease, color .18s ease}
+    .side [data-v]:hover{transform:translateX(3px)}
+  }
+  @media (min-width:900px) and (prefers-color-scheme:dark){
+    :root.ios{--verre:rgba(30,30,38,.90);--verre2:rgba(46,46,56,.80)}
+    :root.anim.ios{--verre:rgba(26,26,34,.86);--verre2:rgba(44,44,54,.76);--barre:rgba(22,22,28,.82)}
+  }
+  /* ===== Animations ===== */
+  @keyframes vue-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  @keyframes carte-in{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+  @keyframes pop-in{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+  @keyframes brille{0%{background-position:-160% 0}100%{background-position:260% 0}}
+  main>section.entre{animation:vue-in .34s cubic-bezier(.2,.8,.2,1)}
+  main>section.entre > .card, main>section.entre > .hero, main>section.entre .kpi, main>section.entre .tuile{animation:carte-in .46s cubic-bezier(.2,.8,.2,1) backwards}
+  main>section.entre > :nth-child(2){animation-delay:.04s} main>section.entre > :nth-child(3){animation-delay:.08s}
+  main>section.entre > :nth-child(4){animation-delay:.12s} main>section.entre > :nth-child(5){animation-delay:.16s}
+  main>section.entre > :nth-child(n+6){animation-delay:.2s}
+  main>section.entre .kpi:nth-child(2), main>section.entre .tuile:nth-child(2){animation-delay:.06s}
+  main>section.entre .kpi:nth-child(3), main>section.entre .tuile:nth-child(3){animation-delay:.12s}
+  main>section.entre .kpi:nth-child(n+4), main>section.entre .tuile:nth-child(n+4){animation-delay:.18s}
+  .btn, .pill, .chip, .rond, nav.bas button{transition:transform .14s ease, filter .18s ease, background-color .18s ease, box-shadow .18s ease}
+  .btn:active, .pill:active, .chip:active, .rond:active, nav.bas button:active{transform:scale(.96)}
+  @media (hover:hover){ .btn:hover{filter:brightness(1.06)} .pill:hover, .chip:hover{filter:brightness(1.08)} }
+  .hero .ca{background:linear-gradient(100deg,#fff 40%,rgba(255,255,255,.65) 50%,#fff 60%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:brille 5s ease-in-out infinite;font-variant-numeric:tabular-nums}
+  #modif-carte, #modif2-carte, #histo-carte, #blv-carte, #cs-carte, #on-carte, #apercu > div{animation:pop-in .3s cubic-bezier(.2,.9,.25,1.05)}
+  .toast{transition:opacity .25s ease, transform .35s cubic-bezier(.2,.9,.25,1.2)}
+  .toast:not(.show){transform:translateX(-50%) translateY(14px)}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  @media (prefers-reduced-motion: reduce){
+    main>section.entre, main>section.entre *, .hero .ca, #modif-carte, #modif2-carte, #histo-carte, #blv-carte, #cs-carte, #on-carte, #apercu > div{animation:none!important}
+    .btn, .pill, .chip, .rond, .card, .kpi, .tuile{transition:none!important}
+  }
   html.ios #anim-fond{--voile:rgba(238,241,248,.18)}
   @media (prefers-color-scheme:dark){ html.ios #anim-fond{--voile:rgba(10,10,16,.28)} }
   html.anim #ciel{display:none}
@@ -691,8 +758,8 @@
       <h1 id="titre">Accueil</h1>
       <button id="sync-pastille" class="hide" onclick="syncMaintenant();toast('🔄 Synchronisation…')" title="Synchroniser maintenant"></button>
       <div class="marque" onclick="aller('accueil')">
-        <img class="logo" src="logo.png" alt="Complast – Leader des matelas">
-        <figure class="gerant"><img src="gerant.jpg" alt="Kevine Ilunga, gérant"><figcaption><span>Gérant :</span> <span>Kevine Ilunga</span></figcaption></figure>
+        <img class="logo" id="id-logo" src="logo.png" alt="Complast – Leader des matelas">
+        <figure class="gerant" id="id-gerant-fig"><img id="id-photo" src="gerant.jpg" alt="Kevine Ilunga, gérant"><figcaption><span>Gérant :</span> <span id="id-gerant">Kevine Ilunga</span></figcaption></figure>
       </div>
       <button class="rond loupe" title="Rechercher" onclick="ouvrirRecherche()">🔎</button>
       <button class="rond plus" title="Réglages" onclick="aller('reglages')">⋯</button>
@@ -1117,6 +1184,22 @@
   <!-- REGLAGES -->
   <section id="v-reglages" class="hide">
     <div class="card">
+      <h2>🏪 Identité du magasin</h2>
+      <p class="muted" style="margin-top:0">Logo, photo et noms affichés en haut de l'application, sur les reçus et sur les rapports (PDF).</p>
+      <div class="id-grille">
+        <div class="id-bloc"><div class="id-apercu id-ap-logo"><img id="g-logo-ap" src="logo.png" alt="Logo"></div>
+          <button class="btn small" onclick="$('g-logo-fic').click()">🖼️ Changer le logo</button>
+          <button class="btn small alt" id="g-logo-reset" onclick="effacerImage('logo')">↩️ Logo d'origine</button>
+          <input type="file" id="g-logo-fic" accept="image/*" class="hide" onchange="changerImage('logo', this)"></div>
+        <div class="id-bloc"><div class="id-apercu id-ap-photo"><img id="g-photo-ap" src="gerant.jpg" alt="Photo du gérant"></div>
+          <button class="btn small" onclick="$('g-photo-fic').click()">📷 Changer la photo</button>
+          <button class="btn small alt" id="g-photo-reset" onclick="effacerImage('photo')">↩️ Photo d'origine</button>
+          <input type="file" id="g-photo-fic" accept="image/*" class="hide" onchange="changerImage('photo', this)"></div>
+      </div>
+      <label>Nom du magasin</label><input id="g-nom" onchange="majBoutique()">
+      <label>Nom du gérant</label><input id="g-gerant" placeholder="Ex : Kevine Ilunga" onchange="majBoutique()">
+    </div>
+    <div class="card">
       <h2>🎨 Apparence</h2>
       <label style="margin-top:0">Thème</label>
       <select id="g-theme" onchange="changerTheme(this.value)"><option value="ios">iOS 26 · Liquid Glass (clair / sombre selon l'iPhone)</option><option value="nuit">Nuit étoilée</option></select>
@@ -1145,8 +1228,7 @@
     </div>
     <div class="card">
       <h2>🧾 Reçus</h2>
-      <label style="margin-top:0">Nom du magasin</label><input id="g-nom" onchange="majBoutique()">
-      <label>Slogan (sous le nom)</label><input id="g-slogan" placeholder="Ex : Leader des matelas" onchange="majBoutique()">
+      <label style="margin-top:0">Slogan (sous le nom)</label><input id="g-slogan" placeholder="Ex : Leader des matelas" onchange="majBoutique()">
       <label>Adresse (siège)</label><input id="g-adresse" onchange="majBoutique()">
       <div class="row"><div><label>Ville (lieu du reçu)</label><input id="g-lieu" placeholder="Kinshasa" onchange="majBoutique()"></div>
         <div><label>E-mail</label><input id="g-email" type="email" onchange="majBoutique()"></div></div>
@@ -1158,6 +1240,36 @@
       <label>Message en bas du reçu</label><textarea id="g-message" rows="2" onchange="majBoutique()"></textarea>
       <label>Format d'impression</label>
       <select id="g-format" onchange="majBoutique()"><option value="ticket">Ticket de caisse (imprimante 58/80 mm)</option><option value="a4">Facture A4 (imprimante normale, PDF, WhatsApp)</option></select>
+    </div>
+    <div class="card" id="carte-mdp">
+      <h2>🔒 Mot de passe d'ouverture</h2>
+      <div class="sync-etat" id="mdp-etat">Aucun mot de passe : Kevmag s'ouvre sans rien demander.</div>
+      <p class="muted" style="margin:8px 0 0">Demandé à chaque ouverture de Kevmag, et après un moment passé hors de l'application. Le même mot de passe vaut pour tous les appareils synchronisés.</p>
+      <div id="mdp-ancien-bloc" class="hide"><label>Mot de passe actuel</label><input id="mdp-ancien" type="password" autocomplete="current-password"></div>
+      <div class="row"><div><label id="mdp-lib-nouveau">Nouveau mot de passe (4 caractères ou plus)</label><input id="mdp-nouveau" type="password" autocomplete="new-password"></div>
+        <div><label>Confirmer le mot de passe</label><input id="mdp-confirme" type="password" autocomplete="new-password"></div></div>
+      <label>Verrouiller aussi quand on quitte Kevmag pendant</label>
+      <select id="mdp-delai" onchange="changerDelaiVerrou()"><option value="1">1 minute</option><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="60">1 heure</option><option value="0">Seulement à l'ouverture</option></select>
+      <div class="actions-ligne" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn" onclick="enregistrerMdp()">💾 Enregistrer le mot de passe</button>
+        <button class="btn alt hide" id="mdp-lock-btn" onclick="verrouiller()">🔒 Verrouiller maintenant</button>
+        <button class="btn alt hide" id="mdp-retirer-btn" onclick="retirerMdp()">Retirer le mot de passe</button>
+      </div>
+    </div>
+    <div class="card" id="carte-partage">
+      <h2>🔗 Partager Kevmag (codes d'installation)</h2>
+      <p class="muted" style="margin-top:0">Créez un <b>code à usage unique</b> pour chaque personne. Avec le lien et le code, elle installe Kevmag avec <b>votre liste d'articles et vos prix, stock à zéro</b>, sans vos ventes ni vos clients. Sans code valable, Kevmag ne s'installe pas.</p>
+      <div id="pt-off" class="sync-etat">Activez d'abord la synchronisation (ci-dessous) : les codes sont gardés sur votre compte Firebase.</div>
+      <div id="pt-on" class="hide">
+        <details class="pt-regles"><summary>⚠️ Une seule fois : mettre à jour les règles Firebase</summary>
+          <p class="muted">Dans Firebase → Firestore → <b>Règles</b>, remplacez tout le texte par celui-ci, puis <b>Publier</b>. Sans cela, les codes ne pourront pas être vérifiés.</p>
+          <button class="btn small alt" onclick="copierTexte($('sync-regles').value,'Règles copiées')">📋 Copier les règles</button></details>
+        <label>Pour qui ? (facultatif)</label><input id="pt-pour" placeholder="Ex : Magasin de Limete, Papa Jean…">
+        <button class="btn full" style="margin-top:10px" onclick="creerCodeInstallation()">➕ Créer un code d'installation</button>
+        <div id="pt-nouveau" class="hide"></div>
+        <h3 style="margin:16px 0 6px;font-size:15px">Codes créés</h3>
+        <div id="pt-liste" class="muted">…</div>
+      </div>
     </div>
     <div class="card" id="carte-sync">
       <h2>☁️ Synchronisation entre appareils</h2>
@@ -1190,7 +1302,7 @@
         <button class="btn alt full" onclick="desactiverSync()">Déconnecter cet appareil</button>
       </div>
     </div>
-    <div class="card">
+    <div class="card" id="carte-sauvegarde">
       <h2>💾 Sauvegarde</h2>
       <p class="muted">Les données sont gardées <b>sur cet appareil seulement</b> (iPhone et ordinateur ont chacun les leurs). Faites une sauvegarde régulièrement pour ne rien perdre.</p>
       <div class="transfert">
@@ -1225,6 +1337,33 @@
   <button data-v="rapport"><b>📊</b><svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Rapport</span></button>
   <button data-v="reglages"><b>⚙️</b><svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></button>
 </nav>
+<div id="verrou" class="hide" role="dialog" aria-modal="true" aria-labelledby="vr-titre">
+  <div class="vr-carte">
+    <img id="vr-logo" src="logo.png" alt="" class="vr-logo">
+    <h2 id="vr-titre">🔒 Kevmag est verrouillé</h2>
+    <p class="muted" id="vr-sous">Entrez le mot de passe pour ouvrir l'application.</p>
+    <input id="vr-mdp" type="password" autocomplete="current-password" placeholder="Mot de passe" onkeydown="if(event.key==='Enter')deverrouiller()">
+    <button class="btn full" id="vr-ok" onclick="deverrouiller()">Ouvrir</button>
+    <div class="vr-msg" id="vr-msg"></div>
+    <button class="lien" onclick="mdpOublie()">Mot de passe oublié ?</button>
+    <div id="vr-oubli" class="hide">
+      <p class="muted">Entrez le <b>mot de passe du compte du magasin</b> (celui de la synchronisation Firebase). S'il est juste, le verrou est retiré et vous pourrez en choisir un nouveau.</p>
+      <input id="vr-compte" type="password" placeholder="Mot de passe du compte du magasin" onkeydown="if(event.key==='Enter')reinitialiserVerrou()">
+      <button class="btn full alt" onclick="reinitialiserVerrou()">Retirer le verrou</button>
+    </div>
+  </div>
+</div>
+<div id="installation" class="hide" role="dialog" aria-modal="true" aria-labelledby="in-titre">
+  <div class="vr-carte">
+    <img src="logo.png" alt="" class="vr-logo">
+    <h2 id="in-titre">Bienvenue sur Kevmag</h2>
+    <p class="muted">Pour installer Kevmag, entrez le <b>code d'installation</b> reçu avec le lien.</p>
+    <input id="in-code" placeholder="Ex : K7PX-92QD" autocapitalize="characters" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')installerAvecCode()">
+    <button class="btn full" id="in-ok" onclick="installerAvecCode()">Installer</button>
+    <div class="vr-msg" id="in-msg"></div>
+    <button class="lien" onclick="modeProprietaire()">Je suis le propriétaire : connecter mon compte ou restaurer une sauvegarde</button>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 <div id="bandeau-maj" class="hide" style="position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:25;display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#34d27b,#1fa463);color:#fff;padding:12px 14px;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.4);font-weight:700">
   <span style="flex:1">✨ Nouvelle version de Kevmag disponible</span>
@@ -1338,7 +1477,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-09 · import PDF et photo';
+const VERSION = '2026-12-15 · import PDF et photo';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -1388,16 +1527,183 @@ const argent2 = n => db.taux ? argent(n) + ' · ' + autreMontant(n) : argent(n);
 const argent2h = n => db.taux ? `${argent(n)}<br><span class="muted" style="font-size:12px">${autreMontant(n)}</span>` : argent(n);
 const jour = d => { const x = new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
 const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Montant qui défile jusqu'à sa valeur (chiffre d'affaires de l'accueil) */
+function compterVers(el, val){
+  const fin = argent(val), calme = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dep = Number(el.dataset.val || 0); el.dataset.val = val;
+  if(calme || Math.abs(val - dep) < 0.01 || el.offsetParent === null){ el.textContent = fin; return; }
+  cancelAnimationFrame(el._raf); const t0 = performance.now(), d = 650;
+  const pas = t => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = k < 1 ? argent(Math.round((dep + (val - dep) * e) * 100) / 100) : fin; if(k < 1) el._raf = requestAnimationFrame(pas); };
+  el._raf = requestAnimationFrame(pas);
+}
+/* Longues listes : les premières lignes tout de suite, la suite à l'image suivante (pas de gel de l'écran) */
+function remplirProgressif(el, html){
+  cancelAnimationFrame(el._prog);
+  const morceaux = html.split(/(?=<tr[\s>])/);
+  if(morceaux.length <= 90){ el.innerHTML = html; return; }
+  el.innerHTML = morceaux.slice(0, 70).join(''); let k = 70;
+  const suite = () => { if(!el.isConnected) return; el.insertAdjacentHTML('beforeend', morceaux.slice(k, k + 120).join('')); k += 120; if(k < morceaux.length) el._prog = requestAnimationFrame(suite); };
+  el._prog = requestAnimationFrame(suite);
+}
+/* ===== Mot de passe d'ouverture ===== */
+const Verrou = { essais:0, bloqueJusqua:0, cache:0 };
+function hex(buf){ return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2,'0')).join(''); }
+async function hacherMdp(mdp, sel, iter){
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(mdp), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name:'PBKDF2', salt:new TextEncoder().encode(sel), iterations:iter, hash:'SHA-256' }, k, 256));
+}
+function aVerrou(){ return !!(db.securite && db.securite.hash); }
+function verrouiller(){
+  if(!aVerrou()) return;
+  $('vr-logo').src = typeof logoSrc==='function' ? logoSrc() : 'logo.png';
+  $('vr-mdp').value = ''; $('vr-msg').textContent = ''; $('vr-oubli').classList.add('hide');
+  $('verrou').classList.remove('hide'); document.body.classList.add('verrouille');
+  setTimeout(() => { try{ $('vr-mdp').focus(); }catch(e){} }, 120);
+}
+async function deverrouiller(){
+  const now = Date.now();
+  if(now < Verrou.bloqueJusqua){ $('vr-msg').textContent = `Trop d'essais : réessayez dans ${Math.ceil((Verrou.bloqueJusqua-now)/1000)} s`; return; }
+  const m = $('vr-mdp').value; if(!m) return;
+  const S0 = db.securite, h = await hacherMdp(m, S0.sel, S0.iter||150000);
+  if(h === S0.hash){ Verrou.essais = 0; $('verrou').classList.add('hide'); document.body.classList.remove('verrouille'); $('vr-mdp').value=''; return; }
+  Verrou.essais++; $('vr-mdp').value = '';
+  const c = document.querySelector('#verrou .vr-carte'); c.classList.remove('secoue'); void c.offsetWidth; c.classList.add('secoue');
+  if(Verrou.essais >= 5){ Verrou.bloqueJusqua = Date.now() + 30000 * Math.pow(2, Verrou.essais-5); $('vr-msg').textContent = 'Trop d’essais : patientez 30 secondes.'; }
+  else $('vr-msg').textContent = `Mot de passe incorrect (${5-Verrou.essais} essai${5-Verrou.essais>1?'s':''} avant une pause)`;
+}
+function mdpOublie(){
+  if(!syncParams()){ $('vr-msg').textContent = 'Sans synchronisation, le mot de passe ne peut pas être retiré. Seul l’effacement des données du site le permet (toutes les données de cet appareil seraient perdues).'; return; }
+  $('vr-oubli').classList.toggle('hide'); $('vr-compte').focus();
+}
+async function reinitialiserVerrou(){
+  const p = syncParams(), m = $('vr-compte').value; if(!p || !m) return;
+  if(!navigator.onLine){ $('vr-msg').textContent = 'Il faut internet pour vérifier le mot de passe du compte.'; return; }
+  $('vr-msg').textContent = 'Vérification…';
+  try{ await chargerFirebase(); if(!firebase.apps.length) firebase.initializeApp(p.config);
+    await firebase.auth().signInWithEmailAndPassword(p.email, m);
+  }catch(e){ $('vr-msg').textContent = 'Mot de passe du compte incorrect.'; $('vr-compte').value=''; return; }
+  db.securite = null; sauver(); $('vr-compte').value = ''; $('verrou').classList.add('hide'); document.body.classList.remove('verrouille');
+  afficherSecurite(); aller('reglages'); toast('🔓 Verrou retiré : choisissez un nouveau mot de passe');
+}
+async function enregistrerMdp(){
+  const n = $('mdp-nouveau').value, c = $('mdp-confirme').value;
+  if(aVerrou()){ const a = $('mdp-ancien').value; if(!a) return toast('Entrez le mot de passe actuel');
+    if(await hacherMdp(a, db.securite.sel, db.securite.iter||150000) !== db.securite.hash) return toast('⚠️ Mot de passe actuel incorrect'); }
+  if(n.length < 4) return toast('Le mot de passe doit avoir au moins 4 caractères');
+  if(n !== c) return toast('Les deux mots de passe ne sont pas identiques');
+  const sel = hex(crypto.getRandomValues(new Uint8Array(16))), iter = 150000;
+  db.securite = { sel, iter, hash: await hacherMdp(n, sel, iter), delai: +$('mdp-delai').value, maj: new Date().toISOString() };
+  sauver(); ['mdp-ancien','mdp-nouveau','mdp-confirme'].forEach(i => $(i).value = ''); afficherSecurite();
+  toast('🔒 Mot de passe enregistré');
+}
+async function retirerMdp(){
+  const a = $('mdp-ancien').value; if(!a) return toast('Entrez le mot de passe actuel pour le retirer');
+  if(await hacherMdp(a, db.securite.sel, db.securite.iter||150000) !== db.securite.hash) return toast('⚠️ Mot de passe actuel incorrect');
+  if(!await demanderOuiNon('Retirer le mot de passe ?', 'Kevmag s’ouvrira sans rien demander, sur tous les appareils synchronisés.')) return;
+  db.securite = null; sauver(); $('mdp-ancien').value = ''; afficherSecurite(); toast('Mot de passe retiré');
+}
+function changerDelaiVerrou(){ if(aVerrou()){ db.securite = Object.assign({}, db.securite, { delai: +$('mdp-delai').value }); sauver(); toast('Réglage du verrou enregistré'); } }
+function afficherSecurite(){
+  const on = aVerrou();
+  $('mdp-etat').textContent = on ? '🔒 Mot de passe actif : demandé à chaque ouverture de Kevmag.' : 'Aucun mot de passe : Kevmag s’ouvre sans rien demander.';
+  $('mdp-etat').className = 'sync-etat' + (on ? ' ok' : '');
+  $('mdp-ancien-bloc').classList.toggle('hide', !on); $('mdp-lock-btn').classList.toggle('hide', !on); $('mdp-retirer-btn').classList.toggle('hide', !on);
+  $('mdp-lib-nouveau').textContent = on ? 'Nouveau mot de passe (pour le changer)' : 'Nouveau mot de passe (4 caractères ou plus)';
+  $('mdp-delai').value = String(on && db.securite.delai != null ? db.securite.delai : 5);
+  let pt = false; try{ pt = !!Sync.actif; }catch(e){} $('pt-on').classList.toggle('hide', !pt); $('pt-off').classList.toggle('hide', pt);
+  if(pt && !afficherSecurite.liste && vueActive()==='reglages'){ afficherSecurite.liste = 1; listerCodes(); }
+}
+document.addEventListener('visibilitychange', () => {
+  if(!aVerrou()) return;
+  if(document.visibilityState === 'hidden'){ Verrou.cache = Date.now(); return; }
+  const d = db.securite.delai; if(Verrou.cache && d > 0 && Date.now() - Verrou.cache > d * 60000) verrouiller();
+});
+
+/* ===== Installation avec un code (une seule fois par code) ===== */
+const CLE_INSTALLE = 'kevmag-installe';
+function marquerInstalle(){ try{ localStorage.setItem(CLE_INSTALLE, '1'); }catch(e){} document.body.classList.remove('gate-proprio'); $('installation').classList.add('hide'); }
+function initSecurite(){
+  let installe = false; try{ installe = !!localStorage.getItem(CLE_INSTALLE); }catch(e){}
+  const q = new URLSearchParams(location.search);
+  if(!installe && (db.produits.length || db.ventes.length || syncParams())){ marquerInstalle(); installe = true; }
+  if(!installe){ $('installation').classList.remove('hide'); if(q.get('installer')) $('in-code').value = q.get('installer'); }
+  else if(q.get('installer')) history.replaceState(null, '', location.pathname);
+  if(aVerrou()) verrouiller();
+}
+function modeProprietaire(){
+  $('installation').classList.add('hide'); document.body.classList.add('gate-proprio'); aller('reglages');
+  toast('Connectez votre compte (synchronisation) ou restaurez une sauvegarde');
+}
+function codeAleatoire(){ const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(8)); let c = ''; r.forEach((x,i) => { c += A[x % A.length]; if(i===3) c += '-'; }); return c; }
+async function installerAvecCode(){
+  const code = $('in-code').value.trim().toUpperCase().replace(/\s+/g,''), q = new URLSearchParams(location.search), msg = $('in-msg');
+  if(!/^[A-Z0-9]{4}-?[A-Z0-9]{4}$/.test(code)) return msg.textContent = 'Le code a 8 caractères, par exemple K7PX-92QD.';
+  const p = q.get('p'), k = q.get('k');
+  if(!p || !k) return msg.textContent = 'Ouvrez Kevmag avec le lien complet reçu (par WhatsApp), puis entrez le code.';
+  if(!navigator.onLine) return msg.textContent = 'Il faut internet pour l’installation.';
+  const c = code.length === 8 ? code.slice(0,4) + '-' + code.slice(4) : code;
+  msg.style.color = '#5a5a66'; msg.textContent = 'Vérification du code…'; $('in-ok').disabled = true;
+  let app;
+  try{
+    await chargerFirebase();
+    app = firebase.initializeApp({ apiKey:k, projectId:p, authDomain:p + '.firebaseapp.com' }, 'invitation-' + Date.now());
+    const ref = app.firestore().collection('invitations').doc(c), d = await ref.get();
+    if(!d.exists) throw { lib:'Code inconnu. Vérifiez-le ou demandez un nouveau code.' };
+    const inv = d.data(); if(inv.utilise) throw { lib:'Ce code a déjà été utilisé. Demandez un nouveau code.' };
+    await ref.update({ utilise:true, utiliseLe: firebase.firestore.FieldValue.serverTimestamp(), appareil: (navigator.userAgent || '').slice(0, 90) })
+      .catch(() => { throw { lib:'Ce code a déjà été utilisé. Demandez un nouveau code.' }; });
+    // Base de départ : articles et prix du magasin, stock à zéro, sans ventes ni clients
+    const r = inv.reglages || {};
+    db.produits = (inv.catalogue || []).map(x => Object.assign({}, x, { stock:0 }));
+    ['ventes','acomptes','echanges','entrees','transferts','depenses'].forEach(x => db[x] = []);
+    ['devise','taux','remises','grilleMousse','tarifDev'].forEach(x => { if(r[x] !== undefined) db[x] = r[x]; });
+    db.numRecu = 0; db.numAcompte = 0; db.numEchange = 0; db.numTransfert = 0; db.numReception = 0; db.securite = null;
+    sauver(); marquerInstalle(); history.replaceState(null, '', location.pathname); rafraichir();
+    aller('reglages'); toast('✅ Kevmag installé : ' + db.produits.length + ' articles (stock à zéro)');
+    setTimeout(() => { $('carte-mdp').scrollIntoView({ behavior:'smooth', block:'start' }); }, 400);
+  }catch(e){ msg.style.color = ''; msg.textContent = e && e.lib ? e.lib : 'Vérification impossible. Réessayez avec internet.'; }
+  finally{ $('in-ok').disabled = false; if(app) app.delete().catch(() => {}); }
+}
+async function creerCodeInstallation(){
+  if(!Sync.actif || !Sync.fs) return toast('Activez d’abord la synchronisation');
+  const code = codeAleatoire(), pour = $('pt-pour').value.trim(), p = syncParams();
+  const catalogue = db.produits.map(x => { const o = Object.assign({}, x, { stock:0 }); delete o.maj; delete o.supprime; return o; });
+  const reglages = {}; ['devise','taux','remises','grilleMousse','tarifDev'].forEach(x => { if(db[x] !== undefined) reglages[x] = db[x]; });
+  try{
+    await Sync.fs.collection('invitations').doc(code).set({ pour, utilise:false, cree: firebase.firestore.FieldValue.serverTimestamp(), creeLe: new Date().toISOString(), catalogue, reglages });
+  }catch(e){ return toast('⚠️ Code non créé : vérifiez internet'); }
+  const lien = location.origin + location.pathname + '?installer=' + code + '&p=' + encodeURIComponent(p.config.projectId) + '&k=' + encodeURIComponent(p.config.apiKey);
+  const texte = `Installation de Kevmag${pour ? ' (' + pour + ')' : ''} :\n1. Ouvrez ce lien : ${lien}\n2. Code d'installation : ${code}\n(Le code ne marche qu'une seule fois.)`;
+  $('pt-nouveau').innerHTML = `<div class="pt-code">${code}</div><p class="muted" style="margin:0 0 8px">Code à usage unique${pour ? ' pour <b>' + esc(pour) + '</b>' : ''}. Envoyez le lien et le code à la personne.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" onclick="ouvrirWA('', ${esc(JSON.stringify(texte))})">📲 Envoyer par WhatsApp</button><button class="btn small alt" onclick="copierTexte(${esc(JSON.stringify(texte))},'Lien et code copiés')">📋 Copier le lien et le code</button></div>`;
+  $('pt-nouveau').classList.remove('hide'); $('pt-pour').value = ''; toast('✅ Code créé : ' + code); listerCodes();
+}
+async function listerCodes(){
+  if(!Sync.actif || !Sync.fs || !Sync.fs.collection('invitations').get) return;
+  try{ const snap = await Sync.fs.collection('invitations').get(); const l = [];
+    snap.forEach(d => l.push(Object.assign({ id:d.id }, d.data()))); l.sort((a,b) => (b.creeLe||'').localeCompare(a.creeLe||''));
+    $('pt-liste').innerHTML = l.length ? l.map(x => `<div class="pt-ligne"><div><b>${esc(x.id)}</b>${x.pour ? ' · ' + esc(x.pour) : ''}<br><small class="muted">Créé le ${x.creeLe ? new Date(x.creeLe).toLocaleDateString('fr-FR') : '?'} · ${x.utilise ? '✅ utilisé' + (x.utiliseLe && x.utiliseLe.toDate ? ' le ' + x.utiliseLe.toDate().toLocaleDateString('fr-FR') : '') : '⏳ pas encore utilisé'}</small></div>${x.utilise ? '' : `<button class="btn small alt" onclick="supprimerCode('${esc(x.id)}')">Annuler</button>`}</div>`).join('') : 'Aucun code pour l’instant.';
+  }catch(e){ $('pt-liste').textContent = 'Liste indisponible (internet ?)'; }
+}
+async function supprimerCode(id){
+  if(!await demanderOuiNon('Annuler ce code ?', 'Le code ' + id + ' ne pourra plus servir à installer Kevmag.')) return;
+  try{ await Sync.fs.collection('invitations').doc(id).delete(); toast('Code annulé'); listerCodes(); }catch(e){ toast('⚠️ Annulation impossible'); }
+}
+function copierTexte(t, ok){ (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(ok || 'Copié')).catch(() => { prompt('Copiez ce texte :', t); }); }
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2000); }
 
 /* Navigation */
 const TITRES = { accueil:'Accueil', caisse:'Caisse', stock:'Stock', acomptes:'Acomptes', echanges:'Échanges', transferts:'Transferts', entrees:'Entrées', tarifs:'Tarifs', rapport:'Rapport', reglages:'Réglages' };
 function aller(v){
   document.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x.dataset.v===v));
-  document.querySelectorAll('main>section').forEach(s => s.classList.toggle('hide', s.id !== 'v-'+v));
+  let cible = null;
+  document.querySelectorAll('main>section').forEach(s => { const on = s.id === 'v-'+v; s.classList.toggle('hide', !on); s.classList.remove('entre'); if(on) cible = s; });
   $('titre').textContent = TITRES[v] || '';
   $('q-res').classList.add('hide');
-  window.scrollTo(0,0); rafraichir();
+  window.scrollTo(0,0); if(Rendu.attente.has(v)) rendreVue(v); else rafraichir();
+  if(cible) requestAnimationFrame(() => cible.classList.add('entre'));
+  if(v==='accueil' && typeof dessinerCA==='function') dessinerCA();
   if(v==='rapport') prechargerExports();
 }
 document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { fermerMenu(); aller(b.dataset.v); });
@@ -1950,8 +2256,8 @@ function afficherStock(){
   const lignesCat = (c,l) => c==='Mousse' ? lignesMousse(l) : c!=='Matelas' ? l.map(ligneStock).join('')
     : [...GAMMES, ''].map(g => [g, l.filter(p => (p.gamme||'')===g).sort(parTaille)]).filter(x => x[1].length)
         .map(([g,ll]) => `<tr class="sous"><td colspan="4">${g || 'Autres matelas'}<span>${ll.length}</span></td></tr>` + ll.map(ligneStock).join('')).join('');
-  $('s-liste').innerHTML = liste.length ? groupes.map(([c,l]) => `<tr class="groupe"><td colspan="4">${ICONES[c]} ${c}<span>${l.length} produit${l.length>1?'s':''}</span></td></tr>` + lignesCat(c,l)).join('')
-    : `<tr><td colspan="4" class="muted">${db.produits.length ? 'Aucun produit trouvé.' : 'Aucun produit <b>sur cet appareil</b>. Ajoutez-en un ci-dessus ou importez une liste.<br>Vos produits sont sur un autre téléphone ou ordinateur ? <button class="lien" style="padding:0" onclick="aller(\'reglages\')">Transférez-les avec la sauvegarde ›</button>'}</td></tr>`;
+  remplirProgressif($('s-liste'), liste.length ? groupes.map(([c,l]) => `<tr class="groupe"><td colspan="4">${ICONES[c]} ${c}<span>${l.length} produit${l.length>1?'s':''}</span></td></tr>` + lignesCat(c,l)).join('')
+    : `<tr><td colspan="4" class="muted">${db.produits.length ? 'Aucun produit trouvé.' : 'Aucun produit <b>sur cet appareil</b>. Ajoutez-en un ci-dessus ou importez une liste.<br>Vos produits sont sur un autre téléphone ou ordinateur ? <button class="lien" style="padding:0" onclick="aller(\'reglages\')">Transférez-les avec la sauvegarde ›</button>'}</td></tr>`);
 }
 
 /* Import d'une liste de produits (Excel / CSV) */
@@ -2799,7 +3105,7 @@ function enteteFa(){
   const legal = [['RCCM',b.rccm],['Id. Nat.',b.idnat],['N° Impôt',b.impot]].filter(x=>x[1]);
   const contact = [['Siège social',b.adresse],['E-mail',b.email],['Téléphone',b.tel],['WhatsApp',b.whatsapp]].filter(x=>x[1]);
   return `<div class="fa-tete">
-      <img src="logo.png" alt="" class="fa-logo">
+      <img src="${logoSrc()}" alt="" class="fa-logo">
       <div class="fa-nom"><h1>${esc(b.nom).toUpperCase()}</h1>${b.slogan?`<div>${esc(b.slogan).toUpperCase()}</div>`:''}</div>
     </div>
     <div class="fa-infos">
@@ -2942,11 +3248,45 @@ function rapportWhatsApp(){
   if(!n) toast('Astuce : ajoutez votre numéro WhatsApp dans Réglages → Reçus');
   ouvrirWA(n, t);
 }
-const CHAMPS_B = [['slogan','g-slogan'],['adresse','g-adresse'],['lieu','g-lieu'],['email','g-email'],['rccm','g-rccm'],['idnat','g-idnat'],['impot','g-impot'],['tel','g-tel'],['whatsapp','g-wa'],['message','g-message']];
+const CHAMPS_B = [['slogan','g-slogan'],['adresse','g-adresse'],['lieu','g-lieu'],['email','g-email'],['rccm','g-rccm'],['idnat','g-idnat'],['impot','g-impot'],['tel','g-tel'],['whatsapp','g-wa'],['message','g-message'],['gerant','g-gerant']];
 function majBoutique(){
-  db.boutique = { nom:$('g-nom').value.trim()||'Complast', format:$('g-format').value };
+  db.boutique = Object.assign({}, db.boutique, { nom:$('g-nom').value.trim()||'Complast', format:$('g-format').value });
   CHAMPS_B.forEach(([k,id]) => db.boutique[k] = $(id).value.trim());
-  sauver(); toast('Réglages des reçus enregistrés');
+  sauver(); appliquerIdentite(); toast('Réglages enregistrés');
+}
+/* Identité du magasin : logo, photo et nom du gérant modifiables (gardés avec les données, synchronisés) */
+function logoSrc(){ return (db.boutique && db.boutique.logo) || 'logo.png'; }
+function photoSrc(){ return (db.boutique && db.boutique.photo) || 'gerant.jpg'; }
+function nomGerant(){ return (db.boutique && db.boutique.gerant) || NOM_GERANT; }
+function appliquerIdentite(){
+  const b = db.boutique || {}, g = nomGerant();
+  const L = $('id-logo'); if(L.getAttribute('src') !== logoSrc()) L.src = logoSrc(); L.alt = (b.nom || 'Logo') + (b.slogan ? ' – ' + b.slogan : '');
+  const P = $('id-photo'); if(P.getAttribute('src') !== photoSrc()) P.src = photoSrc(); P.alt = g + ', gérant';
+  $('id-gerant').textContent = g; $('id-gerant-fig').classList.toggle('hide', !g);
+  $('g-logo-ap').src = logoSrc(); $('g-photo-ap').src = photoSrc();
+  $('g-logo-reset').classList.toggle('hide', !b.logo); $('g-photo-reset').classList.toggle('hide', !b.photo);
+}
+function reduireImage(fichier, max, rond){
+  return new Promise((ok, ko) => { const r = new FileReader(); r.onerror = ko; r.onload = () => { const img = new Image(); img.onerror = () => ko(new Error('image')); img.onload = () => {
+    let w = img.naturalWidth, h = img.naturalHeight;
+    if(rond){ const c = Math.min(w, h), t = Math.min(max, c), cv = document.createElement('canvas'); cv.width = cv.height = t;
+      cv.getContext('2d').drawImage(img, (w-c)/2, (h-c)/2, c, c, 0, 0, t, t); return ok({ url: cv.toDataURL('image/jpeg', .86), ratio: 1 }); }
+    const k = Math.min(1, max / Math.max(w, h)); w = Math.round(w*k); h = Math.round(h*k);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h);
+    ok({ url: cv.toDataURL('image/png'), ratio: w / h }); }; img.src = r.result; }; r.readAsDataURL(fichier); });
+}
+async function changerImage(type, input){
+  const f = input.files && input.files[0]; input.value = ''; if(!f) return;
+  try{ const r = await reduireImage(f, type==='logo' ? 420 : 220, type==='photo');
+    db.boutique = Object.assign({}, db.boutique, type==='logo' ? { logo:r.url, logoRatio:r.ratio } : { photo:r.url });
+    if(type==='logo') logoDataURL = null;
+    sauver(); appliquerIdentite(); toast(type==='logo' ? '✅ Nouveau logo enregistré' : '✅ Nouvelle photo enregistrée');
+  }catch(e){ toast('⚠️ Image illisible, essayez une autre photo'); }
+}
+async function effacerImage(type){
+  if(!await demanderOuiNon(type==='logo' ? 'Remettre le logo d\'origine ?' : 'Remettre la photo d\'origine ?', 'L\'image choisie sera remplacée par celle d\'origine.')) return;
+  const b = Object.assign({}, db.boutique); if(type==='logo'){ delete b.logo; delete b.logoRatio; logoDataURL = null; } else delete b.photo;
+  db.boutique = b; sauver(); appliquerIdentite(); toast('↩️ Image d\'origine remise');
 }
 
 /* Acomptes (réservations payées en plusieurs fois) */
@@ -3495,15 +3835,18 @@ function chargerPDF(){
     .then(() => sc('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'));
 }
 let logoDataURL = null;
+function logoPDF(doc){ if(!logoDataURL) return; const r = (db.boutique && db.boutique.logo && db.boutique.logoRatio) || 42/16;
+  let w = 42, h = w / r; if(h > 16){ h = 16; w = h * r; } try{ doc.addImage(logoDataURL, 'PNG', 14, 10 + (16 - h)/2, w, h); }catch(_){} }
 function chargerLogo(){
   if(logoDataURL) return Promise.resolve(logoDataURL);
+  if(db.boutique && db.boutique.logo) return Promise.resolve(logoDataURL = db.boutique.logo);
   return fetch('logo.png').then(r => r.blob()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(logoDataURL = f.result); f.readAsDataURL(b); })).catch(() => null);
 }
 // PDF de l'état du stock (même classement que l'écran, colonne Inventaire vide)
 function blobPDF(){
   const { jsPDF } = window.jspdf, doc = new jsPDF({ unit:'mm', format:'a4' }), b = db.boutique;
   const e = etatStock(), tot = e.reduce((s,c) => s+c.total, 0), BLEU = [34,48,122];
-  if(logoDataURL) try{ doc.addImage(logoDataURL, 'PNG', 14, 10, 42, 16); }catch(_){}
+  logoPDF(doc);
   doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.setTextColor(...BLEU); doc.text((b.nom||'').toUpperCase() + ' – ÉTAT DU STOCK', 196, 17, { align:'right' });
   doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(90);
   doc.text([(b.adresse||''), 'Stock du ' + dateEtat()], 196, 23, { align:'right' });
@@ -3592,9 +3935,9 @@ const nbDev = (x, dev) => txtPdf(fmtDev(x, dev));
 function blobRapportPDF(R){
   const CJ = R.unJour ? 'ce jour' : 'sur cette période';
   const { jsPDF } = window.jspdf, doc = new jsPDF({ unit:'mm', format:'a4' }), b = db.boutique, BLEU = [34,48,122];
-  if(logoDataURL) try{ doc.addImage(logoDataURL, 'PNG', 14, 10, 42, 16); }catch(_){}
+  logoPDF(doc);
   doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(...BLEU); doc.text(txtPdf((b.nom||'').toUpperCase() + (R.unJour ? ' – RAPPORT DU JOUR' : ' – RAPPORT DE LA PÉRIODE')), 196, 16, { align:'right' });
-  doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(90); const sous = R.date.replace(/^du /, ''); doc.text([sous.charAt(0).toUpperCase() + sous.slice(1)].concat(b.adresse ? ['Siège social : ' + b.adresse] : [], ['WhatsApp : ' + (b.whatsapp || b.tel || NUM_GERANT) + '  ·  Gérant : ' + NOM_GERANT]).map(txtPdf), 196, 22, { align:'right' });
+  doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(90); const sous = R.date.replace(/^du /, ''); doc.text([sous.charAt(0).toUpperCase() + sous.slice(1)].concat(b.adresse ? ['Siège social : ' + b.adresse] : [], ['WhatsApp : ' + (b.whatsapp || b.tel || NUM_GERANT) + '  ·  Gérant : ' + nomGerant()]).map(txtPdf), 196, 22, { align:'right' });
   const base = { theme:'grid', styles:{ font:'helvetica', fontSize:8.5, cellPadding:1.5, textColor:20, lineColor:[170,170,170], lineWidth:.15 }, headStyles:{ fillColor:BLEU, textColor:255, fontStyle:'bold' }, margin:{ left:14, right:14, bottom:16 } };
   let y = 36;
   const titre = (t, besoin = 0) => { y = y + 8; if(y > 265 || y + besoin > 278){ doc.addPage(); y = 18; }
@@ -3751,7 +4094,7 @@ function htmlRapport(R){
   const vide = t => `<p class="rp-vide">${t}</p>`, CJ = R.unJour ? 'ce jour' : 'sur cette période', D = (x,d) => fmtDev(x,d);
   const sousTitre = R.date.replace(/^du /,''), nbEnv = R.transferts.filter(t=>t.sens==='Envoyé à').length, nbRec = R.transferts.length - nbEnv;
   const tel = db.boutique.whatsapp || db.boutique.tel || NUM_GERANT;
-  return `<div class="fa rp"><div class="rp-tete"><img src="logo.png" alt="" class="fa-logo"><div class="rp-contact">${db.boutique.adresse ? `<b>Siège social :</b> ${esc(db.boutique.adresse)}<br>` : ''}<b>WhatsApp :</b> ${esc(tel)}<br><b>Gérant :</b> ${esc(NOM_GERANT)}</div></div>
+  return `<div class="fa rp"><div class="rp-tete"><img src="${logoSrc()}" alt="" class="fa-logo"><div class="rp-contact">${db.boutique.adresse ? `<b>Siège social :</b> ${esc(db.boutique.adresse)}<br>` : ''}<b>WhatsApp :</b> ${esc(tel)}<br><b>Gérant :</b> ${esc(nomGerant())}</div></div>
     <div class="fa-total" style="margin-bottom:12px"><span>${R.unJour ? 'RAPPORT DU JOUR' : 'RAPPORT DE LA PÉRIODE'} – ${esc(sousTitre.charAt(0).toUpperCase() + sousTitre.slice(1))}</span></div>
     <div class="rp-partie">PARTIE 1 – SYNTHÈSE</div>
     ${T('Articles vendus et transférés', ['Article','Mouvement','Qté','Prix sans remise','Remise','Après remise'],
@@ -4015,7 +4358,7 @@ function afficherAccueil(){
   const [a,b] = bornes(periode), [pa,pb] = bornes(periode,-1), L = libPeriode(periode), lv = ventesEntre(a,b);
   const ca = somme(lv), avant = periode==='tout' ? 0 : somme(ventesEntre(pa,pb));
   $('h-lib').textContent = L[0];
-  $('h-ca').textContent = argent(ca);
+  compterVers($('h-ca'), ca);
   const t = $('h-tend');
   if(periode==='tout'){
     const [ma,mb] = bornes('mois'), [pa2,pb2] = bornes('mois',-1), cm = somme(ventesEntre(ma,mb)), pm = somme(ventesEntre(pa2,pb2));
@@ -4256,7 +4599,7 @@ function importer(input){
   r.onload = () => { try{ const d = JSON.parse(r.result); if(!Array.isArray(d.produits)||!Array.isArray(d.ventes)) throw 0;
     if(!confirm('Remplacer les données actuelles par cette sauvegarde ?')) return;
     db = Object.assign({devise:'$', numRecu:0, acomptes:[], echanges:[], entrees:[], transferts:[], depenses:[]}, d); db.boutique = Object.assign({...BOUTIQUE}, d.boutique); sauver(); rafraichir(); demarrerFond();
-    toast('Sauvegarde restaurée : ' + db.produits.length + ' produits, ' + db.ventes.length + ' ventes'); }catch(e){ toast('Fichier invalide'); } };
+    toast('Sauvegarde restaurée : ' + db.produits.length + ' produits, ' + db.ventes.length + ' ventes'); marquerInstalle(); }catch(e){ toast('Fichier invalide'); } };
   r.readAsText(f); input.value='';
 }
 // Question avec deux boutons « Oui » / « Non » (renvoie true si Oui)
@@ -4272,8 +4615,23 @@ async function toutEffacer(){
   db = { produits:[], ventes:[], acomptes:[], echanges:[], entrees:[], transferts:[], depenses:[], devise:db.devise, numRecu:0, boutique:db.boutique }; panier=[]; derniereVente=null; $('c-derniere').classList.add('hide'); sauver(); rafraichir();
 }
 
-function rafraichir(){ majDevisesForm(); afficherAcomptes(); afficherEchanges(); afficherTransferts(); afficherEntrees(); if(!$('c-devise').dataset.init){ $('c-devise').value = db.devise; $('c-devise').dataset.init = 1; } remplirProduits(); afficherPanier(); afficherStock(); afficherRapport(); afficherAccueil(); $('g-devise').value = db.devise; $('g-theme').value = db.theme || 'ios'; if(!document.activeElement || !document.activeElement.closest('#v-tarifs')) afficherTarifs(); { const r = remises(); $('g-rem-def').value = r.defaut; $('g-rem-mousse').value = r.mousse; $('g-rem-elengi').value = r.elengi; $('g-rem-ortho').value = r.ortho; } $('g-anim').value = modeFond(); $('g-taux').value = db.taux || '';
-  const b = db.boutique; $('g-nom').value=b.nom; $('g-adresse').value=b.adresse; CHAMPS_B.forEach(([k,id]) => $(id).value = b[k]||''); $('g-tel').value=b.tel; $('g-message').value=b.message; $('g-format').value=b.format; }
+/* Affichage rapide : la rubrique visible est dessinée tout de suite, les autres pendant les temps morts */
+const VUES_RENDU = { acomptes:[() => afficherAcomptes()], echanges:[() => afficherEchanges()], transferts:[() => afficherTransferts()], entrees:[() => afficherEntrees()],
+  stock:[() => afficherStock()], rapport:[() => afficherRapport()], accueil:[() => afficherAccueil()],
+  tarifs:[() => { if(!document.activeElement || !document.activeElement.closest('#v-tarifs')) afficherTarifs(); }] };
+const Rendu = { attente:new Set(), id:0 };
+function vueActive(){ const s = document.querySelector('main>section:not(.hide)'); return s ? s.id.slice(2) : 'accueil'; }
+function rendreVue(v){ if(!Rendu.attente.has(v)) return; Rendu.attente.delete(v); (VUES_RENDU[v]||[]).forEach(f => { try{ f(); }catch(e){ console.error(e); } }); }
+function rendreEnFond(){
+  const tache = dl => { Rendu.id = 0; let n = 0;
+    for(const v of [...Rendu.attente]){ rendreVue(v); n++; if(dl && dl.timeRemaining && dl.timeRemaining() < 4) break; if(!dl && n>=1) break; }
+    if(Rendu.attente.size) rendreEnFond(); };
+  if(Rendu.id) return;
+  Rendu.id = window.requestIdleCallback ? requestIdleCallback(tache, { timeout:900 }) : setTimeout(() => tache(null), 60);
+}
+function rafraichir(){ majDevisesForm(); Object.keys(VUES_RENDU).forEach(v => Rendu.attente.add(v)); rendreVue(vueActive()); rendreEnFond();
+  if(!$('c-devise').dataset.init){ $('c-devise').value = db.devise; $('c-devise').dataset.init = 1; } remplirProduits(); afficherPanier(); $('g-devise').value = db.devise; $('g-theme').value = db.theme || 'ios'; { const r = remises(); $('g-rem-def').value = r.defaut; $('g-rem-mousse').value = r.mousse; $('g-rem-elengi').value = r.elengi; $('g-rem-ortho').value = r.ortho; } $('g-anim').value = modeFond(); $('g-taux').value = db.taux || '';
+  appliquerIdentite(); afficherSecurite(); const b = db.boutique; $('g-nom').value=b.nom; $('g-adresse').value=b.adresse; CHAMPS_B.forEach(([k,id]) => $(id).value = b[k]||''); $('g-gerant').value = b.gerant || NOM_GERANT; $('g-tel').value=b.tel; $('g-message').value=b.message; $('g-format').value=b.format; }
 
 charger();
 $('g-version').textContent = VERSION; document.querySelectorAll('.v-version').forEach(e => e.textContent = VERSION);
@@ -4288,7 +4646,7 @@ rafraichir();
    quand plusieurs appareils vendent en même temps. Les autres appareils reçoivent les changements en direct. */
 const SYNC_CLE = 'kevmag-sync', SYNC_BASE = 'kevmag-sync-base';
 const SYNC_COLL = ['produits','ventes','acomptes','echanges','entrees','transferts','depenses'];
-const SYNC_CONFIG_CHAMPS = ['boutique','devise','taux','numRecu','numAcompte','numEchange','numTransfert','numReception','magasins','remises','grilleMousse','tarifDev'];
+const SYNC_CONFIG_CHAMPS = ['securite','boutique','devise','taux','numRecu','numAcompte','numEchange','numTransfert','numReception','magasins','remises','grilleMousse','tarifDev'];
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const Sync = { actif:false, fs:null, timer:null, ecoutes:[], base:null, envoiEnCours:false, aRefaire:false, enLigne:false, derniere:null, erreur:'' };
 function syncParams(){ try{ return JSON.parse(localStorage.getItem(SYNC_CLE)) || null; }catch(e){ return null; } }
@@ -4304,7 +4662,22 @@ function chargerScript(src){ return new Promise((ok, ko) => { if([...document.sc
 async function chargerFirebase(){ for(const f of ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js']) await chargerScript(FB + f); }
 function majRegles(){
   const e = ($('sync-email').value || 'VOTRE-EMAIL').trim();
-  $('sync-regles').value = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /{document=**} {\n      allow read, write: if request.auth != null\n        && request.auth.token.email == "${e}";\n    }\n  }\n}`;
+  $('sync-regles').value = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email == "${e}";
+    }
+    // Codes d'installation : lisibles seulement par celui qui connaît le code, utilisables une seule fois
+    match /invitations/{code} {
+      allow get: if true;
+      allow update: if resource.data.utilise == false
+        && request.resource.data.utilise == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['utilise','utiliseLe','appareil']);
+    }
+  }
+}`;
 }
 function etatSync(t, cls){
   const e = $('sync-etat'); if(e){ e.textContent = t; e.className = 'sync-etat' + (cls ? ' '+cls : ''); }
@@ -4349,7 +4722,7 @@ async function demarrerSync(envoyerTout){
     if(!auth.currentUser) await new Promise(ok => { const fin = auth.onAuthStateChanged(u => { fin(); ok(u); }); });
     if(!auth.currentUser){ etatSync('Reconnectez cet appareil (mot de passe)', 'err'); Sync.actif = false; afficherSync(); $('sync-form').classList.remove('hide'); return; }
     if(!Sync.fs){ Sync.fs = firebase.firestore(); try{ await Sync.fs.enablePersistence({ synchronizeTabs:true }); }catch(e){} }  // envois gardés même si l'appli se ferme hors ligne
-    Sync.actif = true; afficherSync();
+    Sync.actif = true; afficherSync(); afficherSecurite();
     etatSync('Synchronisation…', 'att');
     ecouterSync();
     if(envoyerTout) await pousserSync(); else syncPlanifier();
@@ -4456,6 +4829,7 @@ window.addEventListener('focus', () => { if(Sync.actif && Date.now() - (Sync.der
 // Filet de sécurité : toutes les 60 s, on renvoie ce qui reste et on relance l'écoute (rattrape ce qui aurait été manqué)
 setInterval(() => { if(Sync.actif && navigator.onLine && document.visibilityState==='visible'){ ecouterSync(); pousserSync(); } }, 60000);
 window.addEventListener('offline', () => { if(Sync.actif) etatSync('Hors ligne – en attente', 'att'); });
+initSecurite();
 if(syncParams()) demarrerSync(false); else afficherSync();
 
 /* Application installable + fonctionnement sans internet */
