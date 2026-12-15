@@ -332,6 +332,22 @@
   .marque .logo{background:none;padding:0;box-shadow:none;border-radius:0}
   .gerant{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px}
   .gerant img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #3a4fa0;display:block}
+  #verrou, #installation{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#0f2147,#1c3d7a 55%,#3b2a7a);overflow:auto}
+  #verrou.hide, #installation.hide{display:none}
+  .vr-carte{width:100%;max-width:380px;background:rgba(255,255,255,.97);color:#1c1c1e;border-radius:24px;padding:26px 22px;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center;animation:pop-in .35s cubic-bezier(.2,.9,.25,1.05)}
+  .vr-carte h2{margin:10px 0 4px;font-size:21px;color:#1c1c1e}
+  .vr-carte .muted{color:#5a5a66}
+  .vr-carte input{width:100%;margin:12px 0 10px;text-align:center;font-size:18px;background:#f2f2f7;color:#1c1c1e;border:1px solid #d1d1d6}
+  .vr-logo{height:56px;max-width:80%;object-fit:contain}
+  .vr-msg{min-height:20px;margin-top:8px;color:#c62828;font-weight:600;font-size:14px}
+  .vr-carte .lien{background:none;border:0;color:#0a66d8;font-weight:600;margin-top:10px;cursor:pointer;font-size:14px}
+  .vr-carte.secoue{animation:secoue .4s}
+  @keyframes secoue{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  body.gate-proprio nav.bas, body.gate-proprio aside.side, body.gate-proprio header.top .rond, body.gate-proprio #menu-btn{display:none!important}
+  body.gate-proprio #v-reglages > .card:not(#carte-sync):not(#carte-sauvegarde){display:none}
+  .pt-code{font:800 26px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-align:center;padding:12px;border-radius:14px;background:rgba(0,122,255,.1);margin:12px 0 8px}
+  .pt-ligne{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .pt-ligne b{font-family:ui-monospace,Menlo,monospace}
   .id-grille{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .id-bloc{display:flex;flex-direction:column;gap:8px;align-items:stretch}
   .id-apercu{height:110px;border-radius:14px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:10px}
@@ -1216,6 +1232,36 @@
       <label>Format d'impression</label>
       <select id="g-format" onchange="majBoutique()"><option value="ticket">Ticket de caisse (imprimante 58/80 mm)</option><option value="a4">Facture A4 (imprimante normale, PDF, WhatsApp)</option></select>
     </div>
+    <div class="card" id="carte-mdp">
+      <h2>🔒 Mot de passe d'ouverture</h2>
+      <div class="sync-etat" id="mdp-etat">Aucun mot de passe : Kevmag s'ouvre sans rien demander.</div>
+      <p class="muted" style="margin:8px 0 0">Demandé à chaque ouverture de Kevmag, et après un moment passé hors de l'application. Le même mot de passe vaut pour tous les appareils synchronisés.</p>
+      <div id="mdp-ancien-bloc" class="hide"><label>Mot de passe actuel</label><input id="mdp-ancien" type="password" autocomplete="current-password"></div>
+      <div class="row"><div><label id="mdp-lib-nouveau">Nouveau mot de passe (4 caractères ou plus)</label><input id="mdp-nouveau" type="password" autocomplete="new-password"></div>
+        <div><label>Confirmer le mot de passe</label><input id="mdp-confirme" type="password" autocomplete="new-password"></div></div>
+      <label>Verrouiller aussi quand on quitte Kevmag pendant</label>
+      <select id="mdp-delai" onchange="changerDelaiVerrou()"><option value="1">1 minute</option><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="60">1 heure</option><option value="0">Seulement à l'ouverture</option></select>
+      <div class="actions-ligne" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn" onclick="enregistrerMdp()">💾 Enregistrer le mot de passe</button>
+        <button class="btn alt hide" id="mdp-lock-btn" onclick="verrouiller()">🔒 Verrouiller maintenant</button>
+        <button class="btn alt hide" id="mdp-retirer-btn" onclick="retirerMdp()">Retirer le mot de passe</button>
+      </div>
+    </div>
+    <div class="card" id="carte-partage">
+      <h2>🔗 Partager Kevmag (codes d'installation)</h2>
+      <p class="muted" style="margin-top:0">Créez un <b>code à usage unique</b> pour chaque personne. Avec le lien et le code, elle installe Kevmag avec <b>votre liste d'articles et vos prix, stock à zéro</b>, sans vos ventes ni vos clients. Sans code valable, Kevmag ne s'installe pas.</p>
+      <div id="pt-off" class="sync-etat">Activez d'abord la synchronisation (ci-dessous) : les codes sont gardés sur votre compte Firebase.</div>
+      <div id="pt-on" class="hide">
+        <details class="pt-regles"><summary>⚠️ Une seule fois : mettre à jour les règles Firebase</summary>
+          <p class="muted">Dans Firebase → Firestore → <b>Règles</b>, remplacez tout le texte par celui-ci, puis <b>Publier</b>. Sans cela, les codes ne pourront pas être vérifiés.</p>
+          <button class="btn small alt" onclick="copierTexte($('sync-regles').value,'Règles copiées')">📋 Copier les règles</button></details>
+        <label>Pour qui ? (facultatif)</label><input id="pt-pour" placeholder="Ex : Magasin de Limete, Papa Jean…">
+        <button class="btn full" style="margin-top:10px" onclick="creerCodeInstallation()">➕ Créer un code d'installation</button>
+        <div id="pt-nouveau" class="hide"></div>
+        <h3 style="margin:16px 0 6px;font-size:15px">Codes créés</h3>
+        <div id="pt-liste" class="muted">…</div>
+      </div>
+    </div>
     <div class="card" id="carte-sync">
       <h2>☁️ Synchronisation entre appareils</h2>
       <div class="sync-etat" id="sync-etat">Désactivée</div>
@@ -1247,7 +1293,7 @@
         <button class="btn alt full" onclick="desactiverSync()">Déconnecter cet appareil</button>
       </div>
     </div>
-    <div class="card">
+    <div class="card" id="carte-sauvegarde">
       <h2>💾 Sauvegarde</h2>
       <p class="muted">Les données sont gardées <b>sur cet appareil seulement</b> (iPhone et ordinateur ont chacun les leurs). Faites une sauvegarde régulièrement pour ne rien perdre.</p>
       <div class="transfert">
@@ -1282,6 +1328,33 @@
   <button data-v="rapport"><b>📊</b><svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Rapport</span></button>
   <button data-v="reglages"><b>⚙️</b><svg class="sf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></button>
 </nav>
+<div id="verrou" class="hide" role="dialog" aria-modal="true" aria-labelledby="vr-titre">
+  <div class="vr-carte">
+    <img id="vr-logo" src="logo.png" alt="" class="vr-logo">
+    <h2 id="vr-titre">🔒 Kevmag est verrouillé</h2>
+    <p class="muted" id="vr-sous">Entrez le mot de passe pour ouvrir l'application.</p>
+    <input id="vr-mdp" type="password" autocomplete="current-password" placeholder="Mot de passe" onkeydown="if(event.key==='Enter')deverrouiller()">
+    <button class="btn full" id="vr-ok" onclick="deverrouiller()">Ouvrir</button>
+    <div class="vr-msg" id="vr-msg"></div>
+    <button class="lien" onclick="mdpOublie()">Mot de passe oublié ?</button>
+    <div id="vr-oubli" class="hide">
+      <p class="muted">Entrez le <b>mot de passe du compte du magasin</b> (celui de la synchronisation Firebase). S'il est juste, le verrou est retiré et vous pourrez en choisir un nouveau.</p>
+      <input id="vr-compte" type="password" placeholder="Mot de passe du compte du magasin" onkeydown="if(event.key==='Enter')reinitialiserVerrou()">
+      <button class="btn full alt" onclick="reinitialiserVerrou()">Retirer le verrou</button>
+    </div>
+  </div>
+</div>
+<div id="installation" class="hide" role="dialog" aria-modal="true" aria-labelledby="in-titre">
+  <div class="vr-carte">
+    <img src="logo.png" alt="" class="vr-logo">
+    <h2 id="in-titre">Bienvenue sur Kevmag</h2>
+    <p class="muted">Pour installer Kevmag, entrez le <b>code d'installation</b> reçu avec le lien.</p>
+    <input id="in-code" placeholder="Ex : K7PX-92QD" autocapitalize="characters" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')installerAvecCode()">
+    <button class="btn full" id="in-ok" onclick="installerAvecCode()">Installer</button>
+    <div class="vr-msg" id="in-msg"></div>
+    <button class="lien" onclick="modeProprietaire()">Je suis le propriétaire : connecter mon compte ou restaurer une sauvegarde</button>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 <div id="bandeau-maj" class="hide" style="position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:25;display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#34d27b,#1fa463);color:#fff;padding:12px 14px;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.4);font-weight:700">
   <span style="flex:1">✨ Nouvelle version de Kevmag disponible</span>
@@ -1395,7 +1468,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-13 · identité modifiable';
+const VERSION = '2026-12-15 · mot de passe et codes d’installation';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -1464,6 +1537,151 @@ function remplirProgressif(el, html){
   const suite = () => { if(!el.isConnected) return; el.insertAdjacentHTML('beforeend', morceaux.slice(k, k + 120).join('')); k += 120; if(k < morceaux.length) el._prog = requestAnimationFrame(suite); };
   el._prog = requestAnimationFrame(suite);
 }
+/* ===== Mot de passe d'ouverture ===== */
+const Verrou = { essais:0, bloqueJusqua:0, cache:0 };
+function hex(buf){ return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2,'0')).join(''); }
+async function hacherMdp(mdp, sel, iter){
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(mdp), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name:'PBKDF2', salt:new TextEncoder().encode(sel), iterations:iter, hash:'SHA-256' }, k, 256));
+}
+function aVerrou(){ return !!(db.securite && db.securite.hash); }
+function verrouiller(){
+  if(!aVerrou()) return;
+  $('vr-logo').src = typeof logoSrc==='function' ? logoSrc() : 'logo.png';
+  $('vr-mdp').value = ''; $('vr-msg').textContent = ''; $('vr-oubli').classList.add('hide');
+  $('verrou').classList.remove('hide'); document.body.classList.add('verrouille');
+  setTimeout(() => { try{ $('vr-mdp').focus(); }catch(e){} }, 120);
+}
+async function deverrouiller(){
+  const now = Date.now();
+  if(now < Verrou.bloqueJusqua){ $('vr-msg').textContent = `Trop d'essais : réessayez dans ${Math.ceil((Verrou.bloqueJusqua-now)/1000)} s`; return; }
+  const m = $('vr-mdp').value; if(!m) return;
+  const S0 = db.securite, h = await hacherMdp(m, S0.sel, S0.iter||150000);
+  if(h === S0.hash){ Verrou.essais = 0; $('verrou').classList.add('hide'); document.body.classList.remove('verrouille'); $('vr-mdp').value=''; return; }
+  Verrou.essais++; $('vr-mdp').value = '';
+  const c = document.querySelector('#verrou .vr-carte'); c.classList.remove('secoue'); void c.offsetWidth; c.classList.add('secoue');
+  if(Verrou.essais >= 5){ Verrou.bloqueJusqua = Date.now() + 30000 * Math.pow(2, Verrou.essais-5); $('vr-msg').textContent = 'Trop d’essais : patientez 30 secondes.'; }
+  else $('vr-msg').textContent = `Mot de passe incorrect (${5-Verrou.essais} essai${5-Verrou.essais>1?'s':''} avant une pause)`;
+}
+function mdpOublie(){
+  if(!syncParams()){ $('vr-msg').textContent = 'Sans synchronisation, le mot de passe ne peut pas être retiré. Seul l’effacement des données du site le permet (toutes les données de cet appareil seraient perdues).'; return; }
+  $('vr-oubli').classList.toggle('hide'); $('vr-compte').focus();
+}
+async function reinitialiserVerrou(){
+  const p = syncParams(), m = $('vr-compte').value; if(!p || !m) return;
+  if(!navigator.onLine){ $('vr-msg').textContent = 'Il faut internet pour vérifier le mot de passe du compte.'; return; }
+  $('vr-msg').textContent = 'Vérification…';
+  try{ await chargerFirebase(); if(!firebase.apps.length) firebase.initializeApp(p.config);
+    await firebase.auth().signInWithEmailAndPassword(p.email, m);
+  }catch(e){ $('vr-msg').textContent = 'Mot de passe du compte incorrect.'; $('vr-compte').value=''; return; }
+  db.securite = null; sauver(); $('vr-compte').value = ''; $('verrou').classList.add('hide'); document.body.classList.remove('verrouille');
+  afficherSecurite(); aller('reglages'); toast('🔓 Verrou retiré : choisissez un nouveau mot de passe');
+}
+async function enregistrerMdp(){
+  const n = $('mdp-nouveau').value, c = $('mdp-confirme').value;
+  if(aVerrou()){ const a = $('mdp-ancien').value; if(!a) return toast('Entrez le mot de passe actuel');
+    if(await hacherMdp(a, db.securite.sel, db.securite.iter||150000) !== db.securite.hash) return toast('⚠️ Mot de passe actuel incorrect'); }
+  if(n.length < 4) return toast('Le mot de passe doit avoir au moins 4 caractères');
+  if(n !== c) return toast('Les deux mots de passe ne sont pas identiques');
+  const sel = hex(crypto.getRandomValues(new Uint8Array(16))), iter = 150000;
+  db.securite = { sel, iter, hash: await hacherMdp(n, sel, iter), delai: +$('mdp-delai').value, maj: new Date().toISOString() };
+  sauver(); ['mdp-ancien','mdp-nouveau','mdp-confirme'].forEach(i => $(i).value = ''); afficherSecurite();
+  toast('🔒 Mot de passe enregistré');
+}
+async function retirerMdp(){
+  const a = $('mdp-ancien').value; if(!a) return toast('Entrez le mot de passe actuel pour le retirer');
+  if(await hacherMdp(a, db.securite.sel, db.securite.iter||150000) !== db.securite.hash) return toast('⚠️ Mot de passe actuel incorrect');
+  if(!await demanderOuiNon('Retirer le mot de passe ?', 'Kevmag s’ouvrira sans rien demander, sur tous les appareils synchronisés.')) return;
+  db.securite = null; sauver(); $('mdp-ancien').value = ''; afficherSecurite(); toast('Mot de passe retiré');
+}
+function changerDelaiVerrou(){ if(aVerrou()){ db.securite = Object.assign({}, db.securite, { delai: +$('mdp-delai').value }); sauver(); toast('Réglage du verrou enregistré'); } }
+function afficherSecurite(){
+  const on = aVerrou();
+  $('mdp-etat').textContent = on ? '🔒 Mot de passe actif : demandé à chaque ouverture de Kevmag.' : 'Aucun mot de passe : Kevmag s’ouvre sans rien demander.';
+  $('mdp-etat').className = 'sync-etat' + (on ? ' ok' : '');
+  $('mdp-ancien-bloc').classList.toggle('hide', !on); $('mdp-lock-btn').classList.toggle('hide', !on); $('mdp-retirer-btn').classList.toggle('hide', !on);
+  $('mdp-lib-nouveau').textContent = on ? 'Nouveau mot de passe (pour le changer)' : 'Nouveau mot de passe (4 caractères ou plus)';
+  $('mdp-delai').value = String(on && db.securite.delai != null ? db.securite.delai : 5);
+  let pt = false; try{ pt = !!Sync.actif; }catch(e){} $('pt-on').classList.toggle('hide', !pt); $('pt-off').classList.toggle('hide', pt);
+  if(pt && !afficherSecurite.liste && vueActive()==='reglages'){ afficherSecurite.liste = 1; listerCodes(); }
+}
+document.addEventListener('visibilitychange', () => {
+  if(!aVerrou()) return;
+  if(document.visibilityState === 'hidden'){ Verrou.cache = Date.now(); return; }
+  const d = db.securite.delai; if(Verrou.cache && d > 0 && Date.now() - Verrou.cache > d * 60000) verrouiller();
+});
+
+/* ===== Installation avec un code (une seule fois par code) ===== */
+const CLE_INSTALLE = 'kevmag-installe';
+function marquerInstalle(){ try{ localStorage.setItem(CLE_INSTALLE, '1'); }catch(e){} document.body.classList.remove('gate-proprio'); $('installation').classList.add('hide'); }
+function initSecurite(){
+  let installe = false; try{ installe = !!localStorage.getItem(CLE_INSTALLE); }catch(e){}
+  const q = new URLSearchParams(location.search);
+  if(!installe && (db.produits.length || db.ventes.length || syncParams())){ marquerInstalle(); installe = true; }
+  if(!installe){ $('installation').classList.remove('hide'); if(q.get('installer')) $('in-code').value = q.get('installer'); }
+  else if(q.get('installer')) history.replaceState(null, '', location.pathname);
+  if(aVerrou()) verrouiller();
+}
+function modeProprietaire(){
+  $('installation').classList.add('hide'); document.body.classList.add('gate-proprio'); aller('reglages');
+  toast('Connectez votre compte (synchronisation) ou restaurez une sauvegarde');
+}
+function codeAleatoire(){ const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(8)); let c = ''; r.forEach((x,i) => { c += A[x % A.length]; if(i===3) c += '-'; }); return c; }
+async function installerAvecCode(){
+  const code = $('in-code').value.trim().toUpperCase().replace(/\s+/g,''), q = new URLSearchParams(location.search), msg = $('in-msg');
+  if(!/^[A-Z0-9]{4}-?[A-Z0-9]{4}$/.test(code)) return msg.textContent = 'Le code a 8 caractères, par exemple K7PX-92QD.';
+  const p = q.get('p'), k = q.get('k');
+  if(!p || !k) return msg.textContent = 'Ouvrez Kevmag avec le lien complet reçu (par WhatsApp), puis entrez le code.';
+  if(!navigator.onLine) return msg.textContent = 'Il faut internet pour l’installation.';
+  const c = code.length === 8 ? code.slice(0,4) + '-' + code.slice(4) : code;
+  msg.style.color = '#5a5a66'; msg.textContent = 'Vérification du code…'; $('in-ok').disabled = true;
+  let app;
+  try{
+    await chargerFirebase();
+    app = firebase.initializeApp({ apiKey:k, projectId:p, authDomain:p + '.firebaseapp.com' }, 'invitation-' + Date.now());
+    const ref = app.firestore().collection('invitations').doc(c), d = await ref.get();
+    if(!d.exists) throw { lib:'Code inconnu. Vérifiez-le ou demandez un nouveau code.' };
+    const inv = d.data(); if(inv.utilise) throw { lib:'Ce code a déjà été utilisé. Demandez un nouveau code.' };
+    await ref.update({ utilise:true, utiliseLe: firebase.firestore.FieldValue.serverTimestamp(), appareil: (navigator.userAgent || '').slice(0, 90) })
+      .catch(() => { throw { lib:'Ce code a déjà été utilisé. Demandez un nouveau code.' }; });
+    // Base de départ : articles et prix du magasin, stock à zéro, sans ventes ni clients
+    const r = inv.reglages || {};
+    db.produits = (inv.catalogue || []).map(x => Object.assign({}, x, { stock:0 }));
+    ['ventes','acomptes','echanges','entrees','transferts','depenses'].forEach(x => db[x] = []);
+    ['devise','taux','remises','grilleMousse','tarifDev'].forEach(x => { if(r[x] !== undefined) db[x] = r[x]; });
+    db.numRecu = 0; db.numAcompte = 0; db.numEchange = 0; db.numTransfert = 0; db.numReception = 0; db.securite = null;
+    sauver(); marquerInstalle(); history.replaceState(null, '', location.pathname); rafraichir();
+    aller('reglages'); toast('✅ Kevmag installé : ' + db.produits.length + ' articles (stock à zéro)');
+    setTimeout(() => { $('carte-mdp').scrollIntoView({ behavior:'smooth', block:'start' }); }, 400);
+  }catch(e){ msg.style.color = ''; msg.textContent = e && e.lib ? e.lib : 'Vérification impossible. Réessayez avec internet.'; }
+  finally{ $('in-ok').disabled = false; if(app) app.delete().catch(() => {}); }
+}
+async function creerCodeInstallation(){
+  if(!Sync.actif || !Sync.fs) return toast('Activez d’abord la synchronisation');
+  const code = codeAleatoire(), pour = $('pt-pour').value.trim(), p = syncParams();
+  const catalogue = db.produits.map(x => { const o = Object.assign({}, x, { stock:0 }); delete o.maj; delete o.supprime; return o; });
+  const reglages = {}; ['devise','taux','remises','grilleMousse','tarifDev'].forEach(x => { if(db[x] !== undefined) reglages[x] = db[x]; });
+  try{
+    await Sync.fs.collection('invitations').doc(code).set({ pour, utilise:false, cree: firebase.firestore.FieldValue.serverTimestamp(), creeLe: new Date().toISOString(), catalogue, reglages });
+  }catch(e){ return toast('⚠️ Code non créé : vérifiez internet'); }
+  const lien = location.origin + location.pathname + '?installer=' + code + '&p=' + encodeURIComponent(p.config.projectId) + '&k=' + encodeURIComponent(p.config.apiKey);
+  const texte = `Installation de Kevmag${pour ? ' (' + pour + ')' : ''} :\n1. Ouvrez ce lien : ${lien}\n2. Code d'installation : ${code}\n(Le code ne marche qu'une seule fois.)`;
+  $('pt-nouveau').innerHTML = `<div class="pt-code">${code}</div><p class="muted" style="margin:0 0 8px">Code à usage unique${pour ? ' pour <b>' + esc(pour) + '</b>' : ''}. Envoyez le lien et le code à la personne.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" onclick="ouvrirWA('', ${esc(JSON.stringify(texte))})">📲 Envoyer par WhatsApp</button><button class="btn small alt" onclick="copierTexte(${esc(JSON.stringify(texte))},'Lien et code copiés')">📋 Copier le lien et le code</button></div>`;
+  $('pt-nouveau').classList.remove('hide'); $('pt-pour').value = ''; toast('✅ Code créé : ' + code); listerCodes();
+}
+async function listerCodes(){
+  if(!Sync.actif || !Sync.fs || !Sync.fs.collection('invitations').get) return;
+  try{ const snap = await Sync.fs.collection('invitations').get(); const l = [];
+    snap.forEach(d => l.push(Object.assign({ id:d.id }, d.data()))); l.sort((a,b) => (b.creeLe||'').localeCompare(a.creeLe||''));
+    $('pt-liste').innerHTML = l.length ? l.map(x => `<div class="pt-ligne"><div><b>${esc(x.id)}</b>${x.pour ? ' · ' + esc(x.pour) : ''}<br><small class="muted">Créé le ${x.creeLe ? new Date(x.creeLe).toLocaleDateString('fr-FR') : '?'} · ${x.utilise ? '✅ utilisé' + (x.utiliseLe && x.utiliseLe.toDate ? ' le ' + x.utiliseLe.toDate().toLocaleDateString('fr-FR') : '') : '⏳ pas encore utilisé'}</small></div>${x.utilise ? '' : `<button class="btn small alt" onclick="supprimerCode('${esc(x.id)}')">Annuler</button>`}</div>`).join('') : 'Aucun code pour l’instant.';
+  }catch(e){ $('pt-liste').textContent = 'Liste indisponible (internet ?)'; }
+}
+async function supprimerCode(id){
+  if(!await demanderOuiNon('Annuler ce code ?', 'Le code ' + id + ' ne pourra plus servir à installer Kevmag.')) return;
+  try{ await Sync.fs.collection('invitations').doc(id).delete(); toast('Code annulé'); listerCodes(); }catch(e){ toast('⚠️ Annulation impossible'); }
+}
+function copierTexte(t, ok){ (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(ok || 'Copié')).catch(() => { prompt('Copiez ce texte :', t); }); }
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2000); }
 
 /* Navigation */
@@ -4306,7 +4524,7 @@ function importer(input){
   r.onload = () => { try{ const d = JSON.parse(r.result); if(!Array.isArray(d.produits)||!Array.isArray(d.ventes)) throw 0;
     if(!confirm('Remplacer les données actuelles par cette sauvegarde ?')) return;
     db = Object.assign({devise:'$', numRecu:0, acomptes:[], echanges:[], entrees:[], transferts:[], depenses:[]}, d); db.boutique = Object.assign({...BOUTIQUE}, d.boutique); sauver(); rafraichir(); demarrerFond();
-    toast('Sauvegarde restaurée : ' + db.produits.length + ' produits, ' + db.ventes.length + ' ventes'); }catch(e){ toast('Fichier invalide'); } };
+    toast('Sauvegarde restaurée : ' + db.produits.length + ' produits, ' + db.ventes.length + ' ventes'); marquerInstalle(); }catch(e){ toast('Fichier invalide'); } };
   r.readAsText(f); input.value='';
 }
 // Question avec deux boutons « Oui » / « Non » (renvoie true si Oui)
@@ -4338,7 +4556,7 @@ function rendreEnFond(){
 }
 function rafraichir(){ majDevisesForm(); Object.keys(VUES_RENDU).forEach(v => Rendu.attente.add(v)); rendreVue(vueActive()); rendreEnFond();
   if(!$('c-devise').dataset.init){ $('c-devise').value = db.devise; $('c-devise').dataset.init = 1; } remplirProduits(); afficherPanier(); $('g-devise').value = db.devise; $('g-theme').value = db.theme || 'ios'; { const r = remises(); $('g-rem-def').value = r.defaut; $('g-rem-mousse').value = r.mousse; $('g-rem-elengi').value = r.elengi; $('g-rem-ortho').value = r.ortho; } $('g-anim').value = modeFond(); $('g-taux').value = db.taux || '';
-  appliquerIdentite(); const b = db.boutique; $('g-nom').value=b.nom; $('g-adresse').value=b.adresse; CHAMPS_B.forEach(([k,id]) => $(id).value = b[k]||''); $('g-gerant').value = b.gerant || NOM_GERANT; $('g-tel').value=b.tel; $('g-message').value=b.message; $('g-format').value=b.format; }
+  appliquerIdentite(); afficherSecurite(); const b = db.boutique; $('g-nom').value=b.nom; $('g-adresse').value=b.adresse; CHAMPS_B.forEach(([k,id]) => $(id).value = b[k]||''); $('g-gerant').value = b.gerant || NOM_GERANT; $('g-tel').value=b.tel; $('g-message').value=b.message; $('g-format').value=b.format; }
 
 charger();
 $('g-version').textContent = VERSION; document.querySelectorAll('.v-version').forEach(e => e.textContent = VERSION);
@@ -4353,7 +4571,7 @@ rafraichir();
    quand plusieurs appareils vendent en même temps. Les autres appareils reçoivent les changements en direct. */
 const SYNC_CLE = 'kevmag-sync', SYNC_BASE = 'kevmag-sync-base';
 const SYNC_COLL = ['produits','ventes','acomptes','echanges','entrees','transferts','depenses'];
-const SYNC_CONFIG_CHAMPS = ['boutique','devise','taux','numRecu','numAcompte','numEchange','numTransfert','numReception','magasins','remises','grilleMousse','tarifDev'];
+const SYNC_CONFIG_CHAMPS = ['securite','boutique','devise','taux','numRecu','numAcompte','numEchange','numTransfert','numReception','magasins','remises','grilleMousse','tarifDev'];
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const Sync = { actif:false, fs:null, timer:null, ecoutes:[], base:null, envoiEnCours:false, aRefaire:false, enLigne:false, derniere:null, erreur:'' };
 function syncParams(){ try{ return JSON.parse(localStorage.getItem(SYNC_CLE)) || null; }catch(e){ return null; } }
@@ -4369,7 +4587,22 @@ function chargerScript(src){ return new Promise((ok, ko) => { if([...document.sc
 async function chargerFirebase(){ for(const f of ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js']) await chargerScript(FB + f); }
 function majRegles(){
   const e = ($('sync-email').value || 'VOTRE-EMAIL').trim();
-  $('sync-regles').value = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /{document=**} {\n      allow read, write: if request.auth != null\n        && request.auth.token.email == "${e}";\n    }\n  }\n}`;
+  $('sync-regles').value = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email == "${e}";
+    }
+    // Codes d'installation : lisibles seulement par celui qui connaît le code, utilisables une seule fois
+    match /invitations/{code} {
+      allow get: if true;
+      allow update: if resource.data.utilise == false
+        && request.resource.data.utilise == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['utilise','utiliseLe','appareil']);
+    }
+  }
+}`;
 }
 function etatSync(t, cls){
   const e = $('sync-etat'); if(e){ e.textContent = t; e.className = 'sync-etat' + (cls ? ' '+cls : ''); }
@@ -4414,7 +4647,7 @@ async function demarrerSync(envoyerTout){
     if(!auth.currentUser) await new Promise(ok => { const fin = auth.onAuthStateChanged(u => { fin(); ok(u); }); });
     if(!auth.currentUser){ etatSync('Reconnectez cet appareil (mot de passe)', 'err'); Sync.actif = false; afficherSync(); $('sync-form').classList.remove('hide'); return; }
     if(!Sync.fs){ Sync.fs = firebase.firestore(); try{ await Sync.fs.enablePersistence({ synchronizeTabs:true }); }catch(e){} }  // envois gardés même si l'appli se ferme hors ligne
-    Sync.actif = true; afficherSync();
+    Sync.actif = true; afficherSync(); afficherSecurite();
     etatSync('Synchronisation…', 'att');
     ecouterSync();
     if(envoyerTout) await pousserSync(); else syncPlanifier();
@@ -4521,6 +4754,7 @@ window.addEventListener('focus', () => { if(Sync.actif && Date.now() - (Sync.der
 // Filet de sécurité : toutes les 60 s, on renvoie ce qui reste et on relance l'écoute (rattrape ce qui aurait été manqué)
 setInterval(() => { if(Sync.actif && navigator.onLine && document.visibilityState==='visible'){ ecouterSync(); pousserSync(); } }, 60000);
 window.addEventListener('offline', () => { if(Sync.actif) etatSync('Hors ligne – en attente', 'att'); });
+initSecurite();
 if(syncParams()) demarrerSync(false); else afficherSync();
 
 /* Application installable + fonctionnement sans internet */
