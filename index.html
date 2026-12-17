@@ -346,6 +346,7 @@
   .vr-carte input{width:100%;margin:12px 0 10px;text-align:center;font-size:18px;background:#f2f2f7;color:#1c1c1e;border:1px solid #d1d1d6}
   .vr-logo{height:56px;max-width:80%;object-fit:contain}
   .vr-msg{min-height:20px;margin-top:8px;color:#c62828;font-weight:600;font-size:14px}
+  .in-oeil{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:20px;cursor:pointer;padding:6px}
   .vr-carte .lien{background:none;border:0;color:#0a66d8;font-weight:600;margin-top:10px;cursor:pointer;font-size:14px}
   .vr-carte.secoue{animation:secoue .4s}
   @keyframes secoue{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
@@ -1358,7 +1359,8 @@
     <img src="logo.png" alt="" class="vr-logo">
     <h2 id="in-titre">Bienvenue sur Kevmag</h2>
     <p class="muted">Pour installer Kevmag, entrez le <b>code d'installation</b> reçu avec le lien.</p>
-    <input id="in-code" placeholder="Ex : K7PX-92QD" autocapitalize="characters" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')installerAvecCode()">
+    <div style="position:relative"><input id="in-code" type="password" placeholder="Code d'installation" autocapitalize="characters" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')installerAvecCode()">
+      <button type="button" class="in-oeil" onclick="const i=$('in-code');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'👁':'🙈'" aria-label="Afficher le code">👁</button></div>
     <button class="btn full" id="in-ok" onclick="installerAvecCode()">Installer</button>
     <div class="vr-msg" id="in-msg"></div>
     <button class="lien" onclick="modeProprietaire()">Je suis le propriétaire : connecter mon compte ou restaurer une sauvegarde</button>
@@ -1477,7 +1479,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-15 · import PDF et photo';
+const VERSION = '2026-12-17 · code d’installation caché';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -1627,7 +1629,8 @@ function initSecurite(){
   let installe = false; try{ installe = !!localStorage.getItem(CLE_INSTALLE); }catch(e){}
   const q = new URLSearchParams(location.search);
   if(!installe && (db.produits.length || db.ventes.length || syncParams())){ marquerInstalle(); installe = true; }
-  if(!installe){ $('installation').classList.remove('hide'); if(q.get('installer')) $('in-code').value = q.get('installer'); }
+  if(q.get('installer')){ q.delete('installer'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); }  // le code n'apparaît jamais à l'écran
+  if(!installe) $('installation').classList.remove('hide');
   else if(q.get('installer')) history.replaceState(null, '', location.pathname);
   if(aVerrou()) verrouiller();
 }
@@ -1673,10 +1676,12 @@ async function creerCodeInstallation(){
   try{
     await Sync.fs.collection('invitations').doc(code).set({ pour, utilise:false, cree: firebase.firestore.FieldValue.serverTimestamp(), creeLe: new Date().toISOString(), catalogue, reglages });
   }catch(e){ return toast('⚠️ Code non créé : vérifiez internet'); }
-  const lien = location.origin + location.pathname + '?installer=' + code + '&p=' + encodeURIComponent(p.config.projectId) + '&k=' + encodeURIComponent(p.config.apiKey);
-  const texte = `Installation de Kevmag${pour ? ' (' + pour + ')' : ''} :\n1. Ouvrez ce lien : ${lien}\n2. Code d'installation : ${code}\n(Le code ne marche qu'une seule fois.)`;
-  $('pt-nouveau').innerHTML = `<div class="pt-code">${code}</div><p class="muted" style="margin:0 0 8px">Code à usage unique${pour ? ' pour <b>' + esc(pour) + '</b>' : ''}. Envoyez le lien et le code à la personne.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" onclick="ouvrirWA('', ${esc(JSON.stringify(texte))})">📲 Envoyer par WhatsApp</button><button class="btn small alt" onclick="copierTexte(${esc(JSON.stringify(texte))},'Lien et code copiés')">📋 Copier le lien et le code</button></div>`;
+  // Le lien ne contient PAS le code : le code est envoyé à part, par vous seul (par exemple après paiement)
+  const lien = location.origin + location.pathname + '?p=' + encodeURIComponent(p.config.projectId) + '&k=' + encodeURIComponent(p.config.apiKey);
+  const tLien = `Pour installer Kevmag, ouvrez ce lien : ${lien}\nVous recevrez votre code d'installation personnel séparément.`;
+  const tCode = `Votre code d'installation Kevmag : ${code}\n(Il ne fonctionne qu'une seule fois. Ne le partagez pas.)`;
+  $('pt-nouveau').innerHTML = `<div class="pt-code">${code}</div><p class="muted" style="margin:0 0 8px">Code à usage unique${pour ? ' pour <b>' + esc(pour) + '</b>' : ''}, visible seulement ici. <b>Le lien ne contient pas le code</b> : envoyez d'abord le lien, puis le code quand vous le décidez (par exemple après paiement).</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" onclick="ouvrirWA('', ${esc(JSON.stringify(tLien))})">📲 1. Envoyer le lien</button><button class="btn small" onclick="ouvrirWA('', ${esc(JSON.stringify(tCode))})">🔑 2. Envoyer le code</button><button class="btn small alt" onclick="copierTexte(${esc(JSON.stringify(lien))},'Lien copié')">📋 Copier le lien</button><button class="btn small alt" onclick="copierTexte('${code}','Code copié')">📋 Copier le code</button></div>`;
   $('pt-nouveau').classList.remove('hide'); $('pt-pour').value = ''; toast('✅ Code créé : ' + code); listerCodes();
 }
 async function listerCodes(){
