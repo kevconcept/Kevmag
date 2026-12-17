@@ -1267,6 +1267,7 @@
           <button class="btn small alt" onclick="copierTexte($('sync-regles').value,'Règles copiées')">📋 Copier les règles</button></details>
         <label>Pour qui ? (facultatif)</label><input id="pt-pour" placeholder="Ex : Magasin de Limete, Papa Jean…">
         <button class="btn full" style="margin-top:10px" onclick="creerCodeInstallation()">➕ Créer un code d'installation</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn small" onclick="envoyerLienInstall()">📲 Envoyer le lien d'installation</button><button class="btn small alt" onclick="copierTexte(lienInstall(),'Lien copié')">📋 Copier le lien</button></div>
         <div id="pt-nouveau" class="hide"></div>
         <h3 style="margin:16px 0 6px;font-size:15px">Codes créés</h3>
         <div id="pt-liste" class="muted">…</div>
@@ -1479,7 +1480,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-17 · code d’installation caché';
+const VERSION = '2026-12-17 · bouton envoyer le lien';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -1684,11 +1685,14 @@ async function creerCodeInstallation(){
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" onclick="ouvrirWA('', ${esc(JSON.stringify(tLien))})">📲 1. Envoyer le lien</button><button class="btn small" onclick="ouvrirWA('', ${esc(JSON.stringify(tCode))})">🔑 2. Envoyer le code</button><button class="btn small alt" onclick="copierTexte(${esc(JSON.stringify(lien))},'Lien copié')">📋 Copier le lien</button><button class="btn small alt" onclick="copierTexte('${code}','Code copié')">📋 Copier le code</button></div>`;
   $('pt-nouveau').classList.remove('hide'); $('pt-pour').value = ''; toast('✅ Code créé : ' + code); listerCodes();
 }
+function lienInstall(){ const p = syncParams(); return p ? location.origin + location.pathname + '?p=' + encodeURIComponent(p.config.projectId) + '&k=' + encodeURIComponent(p.config.apiKey) : ''; }
+function envoyerLienInstall(){ ouvrirWA('', `Pour installer Kevmag, ouvrez ce lien : ${lienInstall()}\nVous recevrez votre code d'installation personnel séparément.`); }
+function envoyerCodeInstall(c){ ouvrirWA('', `Votre code d'installation Kevmag : ${c}\n(Il ne fonctionne qu'une seule fois. Ne le partagez pas.)`); }
 async function listerCodes(){
   if(!Sync.actif || !Sync.fs || !Sync.fs.collection('invitations').get) return;
   try{ const snap = await Sync.fs.collection('invitations').get(); const l = [];
     snap.forEach(d => l.push(Object.assign({ id:d.id }, d.data()))); l.sort((a,b) => (b.creeLe||'').localeCompare(a.creeLe||''));
-    $('pt-liste').innerHTML = l.length ? l.map(x => `<div class="pt-ligne"><div><b>${esc(x.id)}</b>${x.pour ? ' · ' + esc(x.pour) : ''}<br><small class="muted">Créé le ${x.creeLe ? new Date(x.creeLe).toLocaleDateString('fr-FR') : '?'} · ${x.utilise ? '✅ utilisé' + (x.utiliseLe && x.utiliseLe.toDate ? ' le ' + x.utiliseLe.toDate().toLocaleDateString('fr-FR') : '') : '⏳ pas encore utilisé'}</small></div>${x.utilise ? '' : `<button class="btn small alt" onclick="supprimerCode('${esc(x.id)}')">Annuler</button>`}</div>`).join('') : 'Aucun code pour l’instant.';
+    $('pt-liste').innerHTML = l.length ? l.map(x => `<div class="pt-ligne"><div><b>${esc(x.id)}</b>${x.pour ? ' · ' + esc(x.pour) : ''}<br><small class="muted">Créé le ${x.creeLe ? new Date(x.creeLe).toLocaleDateString('fr-FR') : '?'} · ${x.utilise ? '✅ utilisé' + (x.utiliseLe && x.utiliseLe.toDate ? ' le ' + x.utiliseLe.toDate().toLocaleDateString('fr-FR') : '') : '⏳ pas encore utilisé'}</small></div>${x.utilise ? '' : `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small" onclick="envoyerCodeInstall('${esc(x.id)}')">🔑 Envoyer le code</button><button class="btn small alt" onclick="copierTexte('${esc(x.id)}','Code copié')">📋</button><button class="btn small alt" onclick="supprimerCode('${esc(x.id)}')">Annuler</button></div>`}</div>`).join('') : 'Aucun code pour l’instant.';
   }catch(e){ $('pt-liste').textContent = 'Liste indisponible (internet ?)'; }
 }
 async function supprimerCode(id){
