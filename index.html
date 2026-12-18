@@ -345,6 +345,7 @@
   .vr-carte .muted{color:#5a5a66}
   .vr-carte input{width:100%;margin:12px 0 10px;text-align:center;font-size:18px;background:#f2f2f7;color:#1c1c1e;border:1px solid #d1d1d6}
   .vr-logo{height:56px;max-width:80%;object-fit:contain}
+  .vr-logo.in-logo{height:110px;width:110px;border-radius:24px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
   .vr-msg{min-height:20px;margin-top:8px;color:#c62828;font-weight:600;font-size:14px}
   .in-oeil{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:20px;cursor:pointer;padding:6px}
   .vr-carte .lien{background:none;border:0;color:#0a66d8;font-weight:600;margin-top:10px;cursor:pointer;font-size:14px}
@@ -1372,7 +1373,7 @@
 </div>
 <div id="installation" class="hide" role="dialog" aria-modal="true" aria-labelledby="in-titre">
   <div class="vr-carte">
-    <img src="logo.png" alt="" class="vr-logo">
+    <img src="icon-512.png?v=2" alt="Kevmag" class="vr-logo in-logo">
     <h2 id="in-titre">Bienvenue sur Kevmag</h2>
     <p class="muted">Pour installer Kevmag, entrez le <b>code d'installation</b> reçu avec le lien.</p>
     <div style="position:relative"><input id="in-code" type="password" placeholder="Code d'installation" autocapitalize="characters" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')installerAvecCode()">
@@ -1495,7 +1496,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-18 · menus après reconnexion';
+const VERSION = '2026-12-18 · logo Kevmag écran d’installation';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
