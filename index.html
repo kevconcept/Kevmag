@@ -1184,6 +1184,20 @@
 
   <!-- REGLAGES -->
   <section id="v-reglages" class="hide">
+    <div class="card" id="carte-lien">
+      <h2>🔗 Lien de Kevmag</h2>
+      <button class="btn full" onclick="montrerLienApp()">🔍 Trouver le lien de Kevmag</button>
+      <div id="lien-app" class="hide" style="margin-top:10px">
+        <div class="pt-code" id="lien-app-txt" style="font-size:15px;word-break:break-all;user-select:all"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn small" onclick="copierTexte(lienApp(),'Lien copié')">📋 Copier</button>
+          <button class="btn small" onclick="ouvrirWA('', 'Kevmag : ' + lienApp())">📲 WhatsApp</button>
+          <button class="btn small alt" onclick="partagerLienApp()">↗️ Partager</button>
+          <button class="btn small alt" onclick="window.open(lienApp(),'_blank')">🌐 Ouvrir</button>
+        </div>
+        <p class="muted" style="margin:8px 0 0;font-size:13px">Ce lien ouvre Kevmag sur n'importe quel téléphone ou ordinateur. Pour installer Kevmag chez quelqu'un d'autre, utilisez plutôt « Partager Kevmag » plus bas (avec code d'installation).</p>
+      </div>
+    </div>
     <div class="card">
       <h2>🏪 Identité du magasin</h2>
       <p class="muted" style="margin-top:0">Logo, photo et noms affichés en haut de l'application, sur les reçus et sur les rapports (PDF).</p>
@@ -1481,7 +1495,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-18 · nouvelle icône Kevmag';
+const VERSION = '2026-12-18 · bouton lien de Kevmag';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -1725,6 +1739,9 @@ async function supprimerCode(id){
   if(!await demanderOuiNon('Annuler ce code ?', 'Le code ' + id + ' ne pourra plus servir à installer Kevmag.')) return;
   try{ await Sync.fs.collection('invitations').doc(id).delete(); toast('Code annulé'); listerCodes(); }catch(e){ toast('⚠️ Annulation impossible'); }
 }
+function lienApp(){ return location.origin + location.pathname.replace(/index\.html$/, ''); }
+function montrerLienApp(){ $('lien-app-txt').textContent = lienApp(); $('lien-app').classList.toggle('hide'); }
+function partagerLienApp(){ if(navigator.share) navigator.share({ title:'Kevmag', url:lienApp() }).catch(()=>{}); else copierTexte(lienApp(),'Lien copié'); }
 function copierTexte(t, ok){ (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(ok || 'Copié')).catch(() => { prompt('Copiez ce texte :', t); }); }
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2000); }
 
