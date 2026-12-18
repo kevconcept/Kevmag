@@ -1266,7 +1266,8 @@
           <p class="muted">Dans Firebase → Firestore → <b>Règles</b>, remplacez tout le texte par celui-ci, puis <b>Publier</b>. Sans cela, les codes ne pourront pas être vérifiés.</p>
           <button class="btn small alt" onclick="copierTexte($('sync-regles').value,'Règles copiées')">📋 Copier les règles</button></details>
         <label>Pour qui ? (facultatif)</label><input id="pt-pour" placeholder="Ex : Magasin de Limete, Papa Jean…">
-        <button class="btn full" style="margin-top:10px" onclick="creerCodeInstallation()">➕ Créer un code d'installation</button>
+        <button class="btn full" style="margin-top:10px" onclick="envoyerNouveauCode()">🔑 Envoyer un nouveau code d'installation</button>
+        <p class="muted" style="margin:6px 0 0;font-size:13px">Chaque envoi crée un <b>code neuf</b>, valable une seule fois.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn small" onclick="envoyerLienInstall()">📲 Envoyer le lien d'installation</button><button class="btn small alt" onclick="copierTexte(lienInstall(),'Lien copié')">📋 Copier le lien</button></div>
         <div id="pt-nouveau" class="hide"></div>
         <h3 style="margin:16px 0 6px;font-size:15px">Codes créés</h3>
@@ -1480,7 +1481,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-17 · bouton envoyer le lien';
+const VERSION = '2026-12-18 · nouveau code à chaque envoi';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -1669,6 +1670,31 @@ async function installerAvecCode(){
   }catch(e){ msg.style.color = ''; msg.textContent = e && e.lib ? e.lib : 'Vérification impossible. Réessayez avec internet.'; }
   finally{ $('in-ok').disabled = false; if(app) app.delete().catch(() => {}); }
 }
+// Crée un code neuf dans Firestore et le renvoie (lève une erreur en cas d'échec)
+async function fabriquerCode(pour){
+  const code = codeAleatoire();
+  const catalogue = db.produits.map(x => { const o = Object.assign({}, x, { stock:0 }); delete o.maj; delete o.supprime; return o; });
+  const reglages = {}; ['devise','taux','remises','grilleMousse','tarifDev'].forEach(x => { if(db[x] !== undefined) reglages[x] = db[x]; });
+  await Sync.fs.collection('invitations').doc(code).set({ pour, utilise:false, cree: firebase.firestore.FieldValue.serverTimestamp(), creeLe: new Date().toISOString(), catalogue, reglages });
+  return code;
+}
+// Chaque envoi = un code neuf. Si « ancien » est donné, l'ancien code non utilisé est annulé.
+async function envoyerNouveauCode(ancien, pourAncien){
+  if(!Sync.actif || !Sync.fs) return toast('Activez d’abord la synchronisation');
+  const pour = ancien ? (pourAncien || '') : $('pt-pour').value.trim();
+  const fen = window.open('', '_blank');   // ouverte tout de suite pour ne pas être bloquée
+  let code;
+  try{
+    code = await fabriquerCode(pour);
+    if(ancien){ try{ await Sync.fs.collection('invitations').doc(ancien).delete(); }catch(e){} }
+  }catch(e){ if(fen) fen.close(); return toast('⚠️ Code non créé : vérifiez internet'); }
+  const url = 'https://wa.me/?text=' + encodeURIComponent(`Votre code d'installation Kevmag : ${code}\n(Il ne fonctionne qu'une seule fois. Ne le partagez pas.)`);
+  $('pt-nouveau').innerHTML = `<div class="pt-code">${code}</div><p class="muted" style="margin:0 0 8px">Nouveau code à usage unique${pour ? ' pour <b>' + esc(pour) + '</b>' : ''}${ancien ? ' — l’ancien code <b>' + esc(ancien) + '</b> est annulé' : ''}.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small alt" onclick="copierTexte('${code}','Code copié')">📋 Copier ce code</button></div>`;
+  $('pt-nouveau').classList.remove('hide'); if(!ancien) $('pt-pour').value = '';
+  toast('✅ Nouveau code : ' + code); listerCodes();
+  if(fen) fen.location.href = url; else location.href = url;
+}
 async function creerCodeInstallation(){
   if(!Sync.actif || !Sync.fs) return toast('Activez d’abord la synchronisation');
   const code = codeAleatoire(), pour = $('pt-pour').value.trim(), p = syncParams();
@@ -1692,7 +1718,7 @@ async function listerCodes(){
   if(!Sync.actif || !Sync.fs || !Sync.fs.collection('invitations').get) return;
   try{ const snap = await Sync.fs.collection('invitations').get(); const l = [];
     snap.forEach(d => l.push(Object.assign({ id:d.id }, d.data()))); l.sort((a,b) => (b.creeLe||'').localeCompare(a.creeLe||''));
-    $('pt-liste').innerHTML = l.length ? l.map(x => `<div class="pt-ligne"><div><b>${esc(x.id)}</b>${x.pour ? ' · ' + esc(x.pour) : ''}<br><small class="muted">Créé le ${x.creeLe ? new Date(x.creeLe).toLocaleDateString('fr-FR') : '?'} · ${x.utilise ? '✅ utilisé' + (x.utiliseLe && x.utiliseLe.toDate ? ' le ' + x.utiliseLe.toDate().toLocaleDateString('fr-FR') : '') : '⏳ pas encore utilisé'}</small></div>${x.utilise ? '' : `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small" onclick="envoyerCodeInstall('${esc(x.id)}')">🔑 Envoyer le code</button><button class="btn small alt" onclick="copierTexte('${esc(x.id)}','Code copié')">📋</button><button class="btn small alt" onclick="supprimerCode('${esc(x.id)}')">Annuler</button></div>`}</div>`).join('') : 'Aucun code pour l’instant.';
+    $('pt-liste').innerHTML = l.length ? l.map(x => `<div class="pt-ligne"><div><b>${esc(x.id)}</b>${x.pour ? ' · ' + esc(x.pour) : ''}<br><small class="muted">Créé le ${x.creeLe ? new Date(x.creeLe).toLocaleDateString('fr-FR') : '?'} · ${x.utilise ? '✅ utilisé' + (x.utiliseLe && x.utiliseLe.toDate ? ' le ' + x.utiliseLe.toDate().toLocaleDateString('fr-FR') : '') : '⏳ pas encore utilisé'}</small></div>${x.utilise ? '' : `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small" onclick="envoyerNouveauCode('${esc(x.id)}', ${esc(JSON.stringify(x.pour||''))})">🔄 Renvoyer (nouveau code)</button><button class="btn small alt" onclick="supprimerCode('${esc(x.id)}')">Annuler</button></div>`}</div>`).join('') : 'Aucun code pour l’instant.';
   }catch(e){ $('pt-liste').textContent = 'Liste indisponible (internet ?)'; }
 }
 async function supprimerCode(id){
