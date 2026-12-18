@@ -487,6 +487,26 @@
     .side .lien-app img{width:20px;height:20px;flex-basis:20px}
     .side .bas-side{padding:10px 4px;font-size:11px}
   }
+  /* ===== Stock : recherche, catégories et articles bien séparés ===== */
+  #carte-stock .st-recherche{display:flex;align-items:center;gap:10px;margin:14px 0 0;padding:0 14px;border:2px solid rgba(0,122,255,.45);border-radius:14px;background:var(--champ);cursor:text}
+  #carte-stock .st-recherche span{font-size:18px}
+  #carte-stock .st-recherche input{flex:1;min-width:0;margin:0;border:0!important;background:transparent!important;box-shadow:none!important;outline:none;padding:13px 0;font-size:16px;color:var(--ink)}
+  #carte-stock .st-recherche:focus-within{border-color:var(--blue);box-shadow:0 0 0 4px rgba(0,122,255,.16)}
+  #carte-stock .st-titre{font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:16px 4px 6px}
+  #carte-stock .st-bloc{background:rgba(127,140,170,.10);border:1px solid rgba(127,140,170,.28);border-radius:16px;padding:10px 10px 2px}
+  #carte-stock .st-bloc .chips{margin:0;padding:0 0 8px}
+  @media (min-width:900px){ #carte-stock .st-bloc .chips{flex-wrap:wrap;overflow:visible} }
+  #carte-stock .st-bloc #s-gammes{border-top:1px dashed rgba(127,140,170,.4);padding-top:8px}
+  #carte-stock .chip{border:1.5px solid rgba(127,140,170,.45)}
+  #carte-stock .chip.on{border-color:var(--blue)}
+  #carte-stock .st-table{border:1px solid rgba(127,140,170,.28);border-radius:16px;overflow:hidden;border-collapse:separate;border-spacing:0}
+  #carte-stock .st-table thead th{background:rgba(127,140,170,.12);padding-top:10px;padding-bottom:10px}
+  #carte-stock .st-table tbody td{border-bottom:1px solid rgba(127,140,170,.22)}
+  #carte-stock .st-table tr.groupe td{background:rgba(0,122,255,.10);color:var(--blue);padding:11px 12px;border-bottom:1px solid rgba(0,122,255,.25)}
+  #carte-stock .st-table tbody tr:not(.groupe):not(.sous):hover td{background:rgba(0,122,255,.05)}
+  html.pc.ios .card{background:#fbfcfe}
+  @media (prefers-color-scheme:dark){ html.pc.ios .card{background:#1e1e25} }
+  html.pc:not(.ios) .card{background:#132a4d}
   /* ===== Mode rapide (ordinateur) : aucun flou, fond fixe, pas d'animation continue ===== */
   html.pc *, html.pc *::before, html.pc *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   html.pc .af{filter:none;will-change:opacity;transition:opacity .8s ease}
@@ -1117,11 +1137,16 @@
         </div>
       </div>
     </div>
-    <div class="card">
-      <div class="row" style="align-items:center"><h2 style="margin:0">📦 Stock</h2><input id="s-cherche" placeholder="Rechercher…" oninput="afficherStock()"></div>
-      <div class="chips" id="s-cats"></div>
-      <div class="chips hide" id="s-gammes" style="margin-top:0"></div>
-      <table><thead><tr><th>Produit</th><th class="num">Prix</th><th class="num">Stock</th><th></th></tr></thead>
+    <div class="card" id="carte-stock">
+      <h2 style="margin:0">📦 Stock</h2>
+      <label class="st-recherche"><span aria-hidden="true">🔎</span><input id="s-cherche" type="search" placeholder="Rechercher un article…" oninput="afficherStock()" autocomplete="off"></label>
+      <div class="st-titre">Catégories</div>
+      <div class="st-bloc">
+        <div class="chips" id="s-cats"></div>
+        <div class="chips hide" id="s-gammes"></div>
+      </div>
+      <div class="st-titre">Articles</div>
+      <table class="st-table"><thead><tr><th>Produit</th><th class="num">Prix</th><th class="num">Stock</th><th></th></tr></thead>
       <tbody id="s-liste"></tbody></table>
     </div>
   </section>
@@ -1525,7 +1550,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-18 · nom Kevmag partout';
+const VERSION = '2026-12-18 · stock bien défini';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Kevmag', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
