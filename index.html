@@ -472,6 +472,21 @@
   @keyframes kenburns{from{transform:scale(1) translate(0,0)}to{transform:scale(1.14) translate(-2%,-1%)}}
   @keyframes kenburns2{from{transform:scale(1.14) translate(2%,1%)}to{transform:scale(1) translate(0,0)}}
   .af-voile{position:absolute;inset:0;background:var(--voile)}
+  /* ===== Ordinateur : barre latérale plus étroite, boutons bien séparés ===== */
+  @media (min-width:900px){
+    .side{flex:0 0 212px;width:212px;padding:12px 10px;gap:5px}
+    .side .quick{padding:10px 12px;font-size:14.5px;margin-bottom:8px;border-radius:12px}
+    html.ios .side .quick{border-radius:999px}
+    .side .item, html.ios .side .item{font-size:14px;padding:8px 10px;gap:10px;border-radius:10px;border:1px solid rgba(127,140,170,.22);background:rgba(127,140,170,.07)}
+    .side .item .sf, html.ios .side .item .sf{width:18px;height:18px}
+    .side .item i{font-size:16px;width:20px}
+    .side .item:hover, html.ios .side .item:hover{background:rgba(0,122,255,.10);border-color:rgba(0,122,255,.35)}
+    .side .item.on, html.ios .side .item.on{border-color:rgba(0,122,255,.55);background:rgba(0,122,255,.16)}
+    .side .titre-sec{font-size:10.5px;margin:12px 4px 2px;padding-top:10px;border-top:1px solid rgba(127,140,170,.28)}
+    .side .lien-app small{padding-left:30px;font-size:11.5px}
+    .side .lien-app img{width:20px;height:20px;flex-basis:20px}
+    .side .bas-side{padding:10px 4px;font-size:11px}
+  }
   /* ===== Mode rapide (ordinateur) : aucun flou, fond fixe, pas d'animation continue ===== */
   html.pc *, html.pc *::before, html.pc *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   html.pc .af{filter:none;will-change:opacity;transition:opacity .8s ease}
@@ -1510,7 +1525,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-18 · sans bouton logo d’origine';
+const VERSION = '2026-12-18 · barre latérale compacte';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
