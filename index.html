@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" href="icon-192.png?v=2">
 <link rel="manifest" href="manifest.json">
-<title>Kevmag – Gestion Complast</title>
+<title>Kevmag – Gestion du magasin</title>
 <script>
   // Applique le thème avant l'affichage (évite un flash)
   (function(){ var t = 'ios'; try{ var d = JSON.parse(localStorage.getItem('kevmag-v1')||'{}'); if(d.theme) t = d.theme; }catch(e){}
@@ -789,7 +789,7 @@
       <h1 id="titre">Accueil</h1>
       <button id="sync-pastille" class="hide" onclick="syncMaintenant();toast('🔄 Synchronisation…')" title="Synchroniser maintenant"></button>
       <div class="marque" onclick="aller('accueil')">
-        <img class="logo" id="id-logo" src="logo.png" alt="Complast – Leader des matelas">
+        <img class="logo" id="id-logo" src="logo.png" alt="Logo du magasin">
         <figure class="gerant" id="id-gerant-fig"><img id="id-photo" src="gerant.jpg" alt="Kevine Ilunga, gérant"><figcaption><span>Gérant :</span> <span id="id-gerant">Kevine Ilunga</span></figcaption></figure>
       </div>
       <button class="rond loupe" title="Rechercher" onclick="ouvrirRecherche()">🔎</button>
@@ -1002,7 +1002,7 @@
         <button class="pill-sens on" data-src="usine" onclick="srcEn('usine')">🏭 De l'usine<small>livraison usine</small></button>
         <button class="pill-sens" data-src="magasin" onclick="srcEn('magasin')">🏬 D'un autre magasin<small>enregistré aussi en transfert</small></button>
       </div>
-      <div id="en-mag-ligne" class="hide"><label>Magasin d'origine</label><input id="en-mag" list="tr-mags" placeholder="Ex : Complast Limete" autocomplete="off"></div>
+      <div id="en-mag-ligne" class="hide"><label>Magasin d'origine</label><input id="en-mag" list="tr-mags" placeholder="Ex : Kevmag Limete" autocomplete="off"></div>
       <label>Bon de livraison de l’usine</label>
       <div class="row"><button class="btn" style="margin-top:0" onclick="$('bl-fichier').click()">📷 Scanner (photo)</button>
         <button class="btn alt" style="margin-top:0" onclick="$('bl-import').click()">📂 Importer un fichier</button></div>
@@ -1035,7 +1035,7 @@
         <button class="pill-sens" data-sens="reception" onclick="sensTr('reception')">📥 Réception d'un autre magasin<small>le stock augmente</small></button>
       </div>
       <label id="tr-lib-mag">Magasin de destination</label>
-      <input id="tr-mag" list="tr-mags" placeholder="Ex : Complast Limete, Complast Gombe…" autocomplete="off">
+      <input id="tr-mag" list="tr-mags" placeholder="Ex : Kevmag Limete, Kevmag Gombe…" autocomplete="off">
       <datalist id="tr-mags"></datalist>
       <label>Article</label>
       <input id="tr-cherche" placeholder="Rechercher : nom, taille, D16, Bonheur…" oninput="filtrerTr()" autocomplete="off">
@@ -1248,7 +1248,7 @@
       <label style="margin-top:0">Thème</label>
       <select id="g-theme" onchange="changerTheme(this.value)"><option value="ios">iOS 26 · Liquid Glass (clair / sombre selon l'iPhone)</option><option value="nuit">Nuit étoilée</option></select>
       <label>Arrière-plan</label>
-      <select id="g-anim" onchange="db.fond = this.value; db.fondAnim = this.value!=='aucun'; sauver(); demarrerFond()"><option value="produits">Produits Complast animés</option><option value="ciel">Ciel (selon l'heure : matin, jour, soir, nuit)</option><option value="aucun">Aucun</option></select>
+      <select id="g-anim" onchange="db.fond = this.value; db.fondAnim = this.value!=='aucun'; sauver(); demarrerFond()"><option value="produits">Produits animés</option><option value="ciel">Ciel (selon l'heure : matin, jour, soir, nuit)</option><option value="aucun">Aucun</option></select>
       <label class="ligne-check" style="display:flex;gap:10px;align-items:center;margin-top:14px;cursor:pointer"><input type="checkbox" id="g-rapide" style="width:22px;height:22px" onchange="changerRapide(this.checked)"> <span><b>⚡ Mode rapide</b> (conseillé sur ordinateur) : fond fixe, sans flou ni animation lourde</span></label>
     </div>
     <div class="card">
@@ -1525,10 +1525,10 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-18 · Bonsoir Kevmag';
+const VERSION = '2026-12-18 · nom Kevmag partout';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
-const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Complast', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
+const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Kevmag', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
 let db = { produits: [], ventes: [], acomptes: [], echanges: [], entrees: [], transferts: [], depenses: [], devise: '$', numRecu: 0, boutique: {...BOUTIQUE} };
 let panier = [];
 let derniereVente = null, recuOuvert = null;
@@ -1563,7 +1563,9 @@ function charger(){ try{ const d = JSON.parse(localStorage.getItem(CLE)); if(d) 
     db.catsV = Math.max(db.catsV||0, 8); sauver(); if(n){ rafraichir(); toast(n + ' TV stand rangé' + (n>1?'s':'') + ' dans leur rubrique'); } }, 100); }
   db.boutique = Object.assign({...BOUTIQUE}, db.boutique); db.numRecu = db.numRecu || 0;
   if(!db.gerantV){ if(!db.boutique.whatsapp) db.boutique.whatsapp = NUM_GERANT; db.gerantV = 1; setTimeout(sauver, 0); }
-  // Mentions légales de Complast (remplies une fois si vides)
+  // Le magasin s'appelle désormais Kevmag (une seule fois ; le nom reste modifiable dans Réglages)
+  if(!db.nomV){ if(!db.boutique.nom || /^complast$/i.test(db.boutique.nom.trim())) db.boutique.nom = 'Kevmag'; db.nomV = 1; setTimeout(sauver, 0); }
+  // Mentions légales (remplies une fois si vides)
   if(!db.legalV){ ['rccm','idnat','impot'].forEach(k => { if(!db.boutique[k]) db.boutique[k] = BOUTIQUE[k]; }); db.legalV = 1; setTimeout(sauver, 0); } }
 function sauver(){ try{ localStorage.setItem(CLE, JSON.stringify(db)); }catch(e){ toast('Erreur de sauvegarde'); } if(typeof syncPlanifier==='function') syncPlanifier(); }
 const $ = id => document.getElementById(id);
@@ -3338,7 +3340,7 @@ function rapportWhatsApp(){
 }
 const CHAMPS_B = [['slogan','g-slogan'],['adresse','g-adresse'],['lieu','g-lieu'],['email','g-email'],['rccm','g-rccm'],['idnat','g-idnat'],['impot','g-impot'],['tel','g-tel'],['whatsapp','g-wa'],['message','g-message'],['gerant','g-gerant']];
 function majBoutique(){
-  db.boutique = Object.assign({}, db.boutique, { nom:$('g-nom').value.trim()||'Complast', format:$('g-format').value });
+  db.boutique = Object.assign({}, db.boutique, { nom:$('g-nom').value.trim()||'Kevmag', format:$('g-format').value });
   CHAMPS_B.forEach(([k,id]) => db.boutique[k] = $(id).value.trim());
   sauver(); appliquerIdentite(); toast('Réglages enregistrés');
 }

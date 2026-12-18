@@ -1,7 +1,7 @@
 {
-  "name": "Kevmag · Complast",
+  "name": "Kevmag",
   "short_name": "Kevmag",
-  "description": "Caisse, stock et reçus du magasin Complast",
+  "description": "Caisse, stock et reçus du magasin",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
