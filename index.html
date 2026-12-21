@@ -1259,6 +1259,12 @@
     <div class="card" id="carte-lien">
       <h2>🔗 Lien de Kevmag</h2>
       <button class="btn full" onclick="montrerLienApp()">🔍 Trouver le lien de Kevmag</button>
+      <div id="lien-mdp" class="hide" style="margin-top:10px">
+        <label id="lien-mdp-lib">🔒 Mot de passe du compte</label>
+        <input id="lien-mdp-val" type="password" autocomplete="current-password" placeholder="Mot de passe" onkeydown="if(event.key==='Enter')verifierLienApp()">
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn small" onclick="verifierLienApp()">✅ Valider</button><button class="btn small alt" onclick="$('lien-mdp').classList.add('hide')">Annuler</button></div>
+        <div class="muted" id="lien-mdp-msg" style="margin-top:6px"></div>
+      </div>
       <div id="lien-app" class="hide" style="margin-top:10px">
         <div class="pt-code" id="lien-app-txt" style="font-size:15px;word-break:break-all;user-select:all"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1577,7 +1583,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-21 · historique dans le rapport PDF';
+const VERSION = '2026-12-21 · lien protégé par mot de passe';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Kevmag', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -1830,7 +1836,28 @@ async function supprimerCode(id){
   try{ await Sync.fs.collection('invitations').doc(id).delete(); toast('Code annulé'); listerCodes(); }catch(e){ toast('⚠️ Annulation impossible'); }
 }
 function lienApp(){ return location.origin + location.pathname.replace(/index\.html$/, ''); }
-function montrerLienApp(){ $('lien-app-txt').textContent = lienApp(); $('lien-app').classList.toggle('hide'); }
+// Le lien n'apparaît qu'après le mot de passe du compte du magasin (adresse Gmail de la synchronisation)
+function montrerLienApp(){
+  if(!$('lien-app').classList.contains('hide')){ $('lien-app').classList.add('hide'); return; }
+  const p = syncParams();
+  if(!p && !aVerrou()) return toast('Connectez d’abord le compte du magasin (Réglages → Synchronisation)');
+  $('lien-mdp-lib').textContent = p ? '🔒 Mot de passe du compte ' + p.email : '🔒 Mot de passe de Kevmag';
+  $('lien-mdp-val').value = ''; $('lien-mdp-msg').textContent = '';
+  $('lien-mdp').classList.remove('hide'); setTimeout(() => $('lien-mdp-val').focus(), 50);
+}
+async function verifierLienApp(){
+  const m = $('lien-mdp-val').value, p = syncParams(), msg = $('lien-mdp-msg');
+  if(!m) return msg.textContent = 'Entrez le mot de passe';
+  if(p){
+    if(!navigator.onLine) return msg.textContent = 'Il faut internet pour vérifier le mot de passe du compte.';
+    msg.textContent = 'Vérification…';
+    try{ await chargerFirebase(); if(!firebase.apps.length) firebase.initializeApp(p.config);
+      await firebase.auth().signInWithEmailAndPassword(p.email, m);
+    }catch(e){ $('lien-mdp-val').value = ''; return msg.textContent = '⚠️ Mot de passe incorrect'; }
+  } else if(await hacherMdp(m, db.securite.sel, db.securite.iter||150000) !== db.securite.hash){ $('lien-mdp-val').value = ''; return msg.textContent = '⚠️ Mot de passe incorrect'; }
+  $('lien-mdp-val').value = ''; $('lien-mdp').classList.add('hide');
+  $('lien-app-txt').textContent = lienApp(); $('lien-app').classList.remove('hide');
+}
 function partagerLienApp(){ if(navigator.share) navigator.share({ title:'Kevmag', url:lienApp() }).catch(()=>{}); else copierTexte(lienApp(),'Lien copié'); }
 function copierTexte(t, ok){ (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(ok || 'Copié')).catch(() => { prompt('Copiez ce texte :', t); }); }
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2000); }
