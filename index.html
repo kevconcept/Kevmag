@@ -734,6 +734,13 @@
   #histo.hide{display:none}
   #histo-carte{width:100%;max-width:620px;margin:0;background:var(--card)}
   html.ios #histo #histo-carte{background:var(--barre);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
+  .hs-cats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+  .hs-cat{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font:inherit;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer}
+  .hs-cat b{font-size:20px;line-height:1.1}.hs-cat span{font-size:13px;font-weight:700}.hs-cat small{font-size:11.5px;color:var(--muted)}
+  .hs-cat.on{border-color:#3b82f6;background:rgba(59,130,246,.14);box-shadow:0 0 0 2px rgba(59,130,246,.25)}
+  .hs-cat.plus b{color:var(--green)}.hs-cat.moins b{color:var(--red)}
+  .hs-filtre{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 6px;font-size:14px}.hs-filtre .btn{margin:0 0 0 auto}
+  .hs-nav{display:flex;gap:8px;align-items:center;margin:0 0 10px}.hs-nav select{flex:1;margin:0;font-weight:700}.hs-nav .btn{flex:0 0 auto;margin:0}
   .h-ev{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line)}
   .h-ev .q{font-weight:800;text-align:right;min-width:44px}.h-ev .q.plus{color:var(--green)}.h-ev .q.moins{color:var(--red)}
   .h-ev .sol{text-align:right;min-width:56px;font-variant-numeric:tabular-nums}
@@ -1520,8 +1527,10 @@
 <div id="histo" class="hide" onclick="if(event.target===this)fermerHisto()">
   <div class="card" id="histo-carte">
     <div class="entete"><h2 id="h-titre">📜 Historique</h2><button class="btn small alt" onclick="fermerHisto()">✕</button></div>
+    <div class="hs-nav"><button class="btn small alt" onclick="moisHisto(-1)" aria-label="Mois précédent">◀</button><select id="hs-mois" onchange="histoMois=this.value;voirHistorique(histoPid)"></select><button class="btn small alt" onclick="moisHisto(1)" aria-label="Mois suivant">▶</button></div>
     <div id="h-resume" class="muted" style="margin-bottom:8px"></div>
-    <div id="h-liste"></div>
+    <div id="hs-cats" class="hs-cats"></div>
+    <div id="hs-liste"></div>
   </div>
 </div>
 <div id="modif2" class="hide" onclick="if(event.target===this)fermerMvt()">
@@ -1568,7 +1577,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-21 · paiement mixte $ + FC';
+const VERSION = '2026-12-21 · historique article : 4 rubriques';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Kevmag', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -3979,24 +3988,63 @@ function mouvementsArticle(pid){
   ev.forEach(e => { if(Math.abs(e.qte) < 1e-3) e.qte = 0; });
   return ev.sort((a,b) => a.date.localeCompare(b.date));
 }
+let histoPid = null, histoMois = null, histoFiltre = null;
+// Les 4 rubriques de l'historique d'un article
+const HISTO_CATS = [
+  { k:'usine', lib:'🏭 Entrées de l’usine', types:['Entrée de l’usine'], sens:1 },
+  { k:'magasin', lib:'🏬 Entrées d’autres magasins', types:['Transfert reçu','Entrée d’un autre magasin'], sens:1 },
+  { k:'transfert', lib:'🚚 Transferts envoyés', types:['Transfert envoyé'], sens:-1 },
+  { k:'vente', lib:'🛒 Ventes', types:['Vente'], sens:-1 } ];
+function filtreHisto(k){ histoFiltre = histoFiltre === k ? null : k; voirHistorique(histoPid); }
+const cleMois = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0'); };
+const libMois = k => { const [a,m] = k.split('-'); const t = new Date(+a, +m-1, 1).toLocaleDateString('fr-FR',{ month:'long', year:'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); };
+function moisHisto(sens){
+  const o = [...$('hs-mois').options].map(x => x.value).filter(x => x !== 'tout'), i = o.indexOf(histoMois);
+  if(i < 0) return; const j = i - sens;   // la liste va du plus récent au plus ancien
+  if(j < 0 || j >= o.length) return toast(sens > 0 ? 'C’est déjà le mois en cours' : 'Pas de mois plus ancien');
+  histoMois = o[j]; voirHistorique(histoPid);
+}
 function voirHistorique(pid){
   const p = db.produits.find(x => x.id===pid); if(!p) return;
+  if(pid !== histoPid){ histoPid = pid; histoMois = cleMois(new Date()); histoFiltre = null; }   // à chaque ouverture : le mois en cours (renouvelé chaque mois)
   const ev = mouvementsArticle(pid), somme = ev.reduce((s,e) => s + e.qte, 0), initial = (p.stock||0) - somme;
   const cree = dateDeId(p.id) || (ev[0] && ev[0].date) || null;
   let sol = initial;
-  const lignes = ev.map(e => { sol += e.qte; return { ...e, sol }; });
+  const toutes = ev.map(e => { sol += e.qte; return { ...e, sol }; });
+  // Mois disponibles : de l'enregistrement jusqu'au mois en cours
+  const mois = [], fin = cleMois(new Date()); let d = new Date(cree || new Date()); d = new Date(d.getFullYear(), d.getMonth(), 1);
+  while(cleMois(d) <= fin && mois.length < 240){ mois.unshift(cleMois(d)); d = new Date(d.getFullYear(), d.getMonth()+1, 1); }
+  if(!mois.length) mois.push(fin);
+  if(histoMois !== 'tout' && !mois.includes(histoMois)) histoMois = mois[0];
+  $('hs-mois').innerHTML = mois.map(k => `<option value="${k}">${libMois(k)}</option>`).join('') + '<option value="tout">Tout depuis l’enregistrement</option>';
+  $('hs-mois').value = histoMois;
+  const tout = histoMois === 'tout', moisCree = cree && cleMois(cree) === histoMois;
+  const duMois = tout ? toutes : toutes.filter(e => cleMois(e.date) === histoMois);
+  const cat = HISTO_CATS.find(c => c.k === histoFiltre);
+  const lignes = cat ? duMois.filter(e => cat.types.includes(e.type)) : duMois;
+  $('hs-cats').innerHTML = HISTO_CATS.map(c => { const l = duMois.filter(e => c.types.includes(e.type)), q = Math.abs(l.reduce((s,e) => s + e.qte, 0));
+    return `<button class="hs-cat ${c.sens > 0 ? 'plus' : 'moins'} ${histoFiltre===c.k ? 'on' : ''}" onclick="filtreHisto('${c.k}')"><span>${c.lib}</span><b>${q ? (c.sens > 0 ? '+' : '−') + q : '0'}</b><small>${l.length} opération${l.length>1?'s':''} · ${histoFiltre===c.k ? 'toucher pour tout voir' : 'voir le détail'}</small></button>`; }).join('');
+  const avant = toutes.filter(e => !tout && cleMois(e.date) < histoMois);
+  const debut = avant.length ? avant[avant.length-1].sol : initial;
+  const finMois = lignes.length ? lignes[lignes.length-1].sol : debut;
   const fd = d => new Date(d).toLocaleString('fr-FR',{ day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
-  const entrees = ev.filter(e => e.qte > 0).reduce((s,e)=>s+e.qte,0), sorties = -ev.filter(e => e.qte < 0).reduce((s,e)=>s+e.qte,0);
+  const entrees = duMois.filter(e => e.qte > 0).reduce((s,e)=>s+e.qte,0), sorties = -duMois.filter(e => e.qte < 0).reduce((s,e)=>s+e.qte,0);
+  const enCours = histoMois === fin;
   $('h-titre').textContent = '📜 ' + p.nom;
-  $('h-resume').innerHTML = `${esc(p.cat)}${details(p) ? ' · ' + esc(details(p)) : ''}<br>Stock actuel : <b style="color:var(--ink)">${p.stock}</b> · Entrées : <b style="color:var(--green)">+${entrees}</b> · Sorties : <b style="color:var(--red)">−${sorties}</b>`;
-  $('h-liste').innerHTML = `<div class="h-tete"><span>Date · mouvement</span><span>Qté</span><span>Stock</span></div>`
-    + `<div class="h-ev"><b>📦 Enregistrement de l’article</b><span class="q">${initial ? (initial > 0 ? '+' : '') + initial : ''}</span><span class="sol">${initial}</span><div class="d">${cree ? fd(cree) : 'date inconnue'} · stock de départ${initial !== 0 ? ' (import, saisie ou correction manuelle)' : ''}</div></div>`
-    + (lignes.length ? lignes.map(e => `<div class="h-ev"><span>${e.qte > 0 ? '📥' : e.qte < 0 ? '📤' : '✅'} <b>${esc(e.type)}</b> <span class="muted">· ${esc(e.ref)}</span></span><span class="q ${e.qte > 0 ? 'plus' : e.qte < 0 ? 'moins' : ''}">${e.qte > 0 ? '+' + e.qte : e.qte < 0 ? '−' + (-e.qte) : '0'}</span><span class="sol">${e.sol}</span><div class="d">${fd(e.date)}${e.detail ? ' · ' + esc(e.detail) : ''}</div></div>`).join('')
-      : '<div class="muted" style="padding:10px 2px">Aucune entrée ni sortie depuis l’enregistrement.</div>')
-    + `<div class="h-ev" style="border-bottom:0"><b>🔎 Vérification (${fd(new Date())})</b><span class="q"></span><span class="sol"><b>${p.stock}</b></span></div>`;
+  $('h-resume').innerHTML = `${esc(p.cat)}${details(p) ? ' · ' + esc(details(p)) : ''}<br>${tout ? 'Depuis l’enregistrement' : libMois(histoMois)} : Entrées <b style="color:var(--green)">+${entrees}</b> · Sorties <b style="color:var(--red)">−${sorties}</b><br>Stock actuel : <b style="color:var(--ink)">${p.stock}</b>`;
+  const ligneDebut = (tout || moisCree)
+    ? `<div class="h-ev"><b>📦 Enregistrement de l’article</b><span class="q">${initial ? (initial > 0 ? '+' : '') + initial : ''}</span><span class="sol">${initial}</span><div class="d">${cree ? fd(cree) : 'date inconnue'} · stock de départ${initial !== 0 ? ' (import, saisie ou correction manuelle)' : ''}</div></div>`
+    : `<div class="h-ev"><b>🗓️ Stock au début du mois</b><span class="q"></span><span class="sol"><b>${debut}</b></span><div class="d">1er ${libMois(histoMois).toLowerCase()} · reporté du mois précédent</div></div>`;
+  const tetCat = cat ? `<div class="hs-filtre"><b>${cat.lib}</b> · ${tout ? 'depuis l’enregistrement' : libMois(histoMois)} <button class="btn small alt" onclick="filtreHisto(null)">Tout voir</button></div>` : '';
+  $('hs-liste').innerHTML = tetCat + `<div class="h-tete"><span>Date · mouvement</span><span>Qté</span><span>Stock</span></div>` + (cat ? '' : ligneDebut)
+    + (lignes.length ? lignes.map(e => `<div class="h-ev"><span>${e.qte > 0 ? '📥' : e.qte < 0 ? '📤' : '✅'} <b>${esc(e.type)}</b> <span class="muted">· ${esc(e.ref)}</span></span><span class="q ${e.qte > 0 ? 'plus' : e.qte < 0 ? 'moins' : ''}">${e.qte > 0 ? '+' + e.qte : e.qte < 0 ? '−' + (-e.qte) : ''}</span><span class="sol">${e.sol}</span><div class="d">${fd(e.date)}${e.detail ? ' · ' + esc(e.detail) : ''}</div></div>`).join('')
+      : `<div class="muted" style="padding:10px 2px">${cat ? 'Aucune opération de ce type' : 'Aucune entrée ni sortie'} ${tout ? 'depuis l’enregistrement' : 'pendant ce mois'}.</div>`)
+    + (cat ? `<div class="h-ev" style="border-bottom:0"><b>Total</b><span class="q ${cat.sens>0?'plus':'moins'}">${(() => { const q = Math.abs(lignes.reduce((s,e)=>s+e.qte,0)); return q ? (cat.sens>0?'+':'−') + q : '0'; })()}</span><span class="sol"></span></div>` : enCours || tout
+      ? `<div class="h-ev" style="border-bottom:0"><b>🔎 Vérification (${fd(new Date())})</b><span class="q"></span><span class="sol"><b>${p.stock}</b></span></div>`
+      : `<div class="h-ev" style="border-bottom:0"><b>🗓️ Stock à la fin du mois</b><span class="q"></span><span class="sol"><b>${finMois}</b></span></div>`);
   $('histo').classList.remove('hide'); $('histo').scrollTop = 0;
 }
-function fermerHisto(){ $('histo').classList.add('hide'); }
+function fermerHisto(){ $('histo').classList.add('hide'); histoPid = null; }
 function imprimerEtat(){
   const e = etatStock(), tot = e.reduce((s,c) => s+c.total, 0);
   $('recu').innerHTML = `<div class="etat-print"><h3>${esc(db.boutique.nom)} — État du stock</h3><div style="margin-bottom:8px">${esc(db.boutique.adresse||'')} · Stock du ${dateEtat()}</div>
