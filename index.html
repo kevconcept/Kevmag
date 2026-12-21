@@ -775,6 +775,8 @@
     #recu{display:block}
     #recu .ticket{width:72mm;margin:0 auto}
   }
+  .mix-bloc{border:1.5px dashed #3b82f6;border-radius:12px;padding:10px 12px;margin:8px 0 10px}
+  .mix-bloc .muted{margin-top:6px;font-size:13.5px;line-height:1.45}
 </style>
 <style id="page-print"></style>
 </head>
@@ -917,8 +919,15 @@
         <div><label>Paiement</label><select id="c-paie"><option>Espèces</option><option>Mobile money</option><option>Banque</option><option>Crédit</option></select></div>
       </div>
       <div class="row">
-        <div><label>Devise de la vente</label><select id="c-devise" onchange="changerDeviseVente()"><option value="$">Dollar ($)</option><option value="FC">Franc congolais (FC)</option></select></div>
+        <div><label>Devise de la vente</label><select id="c-devise" onchange="changerDeviseVente()"><option value="$">Dollar ($)</option><option value="FC">Franc congolais (FC)</option><option value="MIX">Mixte ($ + FC)</option></select></div>
         <div><label>Taux du jour (FC pour 1 $)</label><input id="c-taux" type="number" min="0" step="any" placeholder="Ex : 2800" onchange="$('g-taux').value=this.value;majTaux()"></div>
+      </div>
+      <div id="c-mix" class="mix-bloc hide">
+        <div class="row">
+          <div><label>💵 Reçu en dollars ($)</label><input id="c-mix-usd" type="number" min="0" step="any" placeholder="Ex : 50" oninput="mixAuto('c')"></div>
+          <div><label>💴 Reçu en francs (FC)</label><input id="c-mix-fc" type="number" min="0" step="any" placeholder="Ex : 30000" oninput="this.dataset.manuel=1;mixInfo('c')"></div>
+        </div>
+        <div class="muted" id="c-mix-info"></div>
       </div>
       <button class="btn full" onclick="validerVente()">Valider la vente</button>
       <button class="btn alt full" onclick="creerAcompte()">⏳ Enregistrer un acompte (réservation)</button>
@@ -1458,8 +1467,15 @@
       <div id="m-sugg"></div>
     </div>
     <div id="m-total" style="margin-top:12px;font-weight:800;font-size:17px"></div>
-    <div class="row"><div><label>Payé en</label><select id="m-dev" onchange="majPayeModif(true)"><option value="$">Dollars ($)</option><option value="FC">Francs (FC)</option></select></div><div><label>Taux (FC pour 1 $)</label><input id="m-taux" type="number" min="0" step="any" oninput="majPayeModif(true)"></div></div>
-    <label>Montant payé</label><input id="m-paye" type="number" min="0" step="any" oninput="this.dataset.manuel=1">
+    <div class="row"><div><label>Payé en</label><select id="m-dev" onchange="majPayeModif(true)"><option value="$">Dollars ($)</option><option value="FC">Francs (FC)</option><option value="MIX">Mixte ($ + FC)</option></select></div><div><label>Taux (FC pour 1 $)</label><input id="m-taux" type="number" min="0" step="any" oninput="majPayeModif(true)"></div></div>
+    <div id="m-paye-bloc"><label>Montant payé</label><input id="m-paye" type="number" min="0" step="any" oninput="this.dataset.manuel=1"></div>
+    <div id="m-mix" class="mix-bloc hide">
+      <div class="row">
+        <div><label>💵 Reçu en dollars ($)</label><input id="m-mix-usd" type="number" min="0" step="any" oninput="mixAuto('m')"></div>
+        <div><label>💴 Reçu en francs (FC)</label><input id="m-mix-fc" type="number" min="0" step="any" oninput="this.dataset.manuel=1;mixInfo('m')"></div>
+      </div>
+      <div class="muted" id="m-mix-info"></div>
+    </div>
     <div class="muted" id="m-stock" style="margin-top:8px"></div>
     <button class="btn full" id="m-ok" style="margin-top:12px" onclick="enregistrerModif()">💾 Enregistrer les modifications</button>
     <button class="btn full alt" id="m-annuler" style="margin-top:8px" onclick="const id=mv.id;fermerModif();annulerVente(id)">🗑️ Annuler toute la vente</button>
@@ -1552,7 +1568,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-21 · dépense oubliée';
+const VERSION = '2026-12-21 · paiement mixte $ + FC';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Kevmag', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -2814,15 +2830,51 @@ function fmtDev(x, dev){
 }
 const autreDev = d => d==='$' ? 'FC' : '$';
 // Devise payée et taux d'une vente (anciennes ventes : devise de base)
-function payeDe(v){ return v.paye || { dev: v.devise || db.devise, taux: db.taux || 0, montant: v.total }; }
+function payeDe(v){
+  const P = v.paye || { dev: v.devise || db.devise, taux: db.taux || 0, montant: v.total };
+  if(P.dev !== 'MIX') return P;
+  const base = v.devise || db.devise;   // paiement mixte : affiché dans la devise de la vente, parts gardées dans mix
+  return { dev: base, taux: P.taux, mix: P.mix, montant: Math.round((convertir(P.mix['$']||0, '$', base, P.taux) + convertir(P.mix.FC||0, 'FC', base, P.taux)) * 100) / 100 };
+}
+// Parts réellement reçues : [['$', 50], ['FC', 30000]] pour un paiement mixte, sinon une seule
+function partsPaye(P){ return P.mix ? [['$', P.mix['$']||0], ['FC', P.mix.FC||0]].filter(x => x[1]) : [[P.dev, P.montant]]; }
+function txtPaye(P){ const p = partsPaye(P); return p.length ? p.map(([d,m]) => fmtDev(m, d)).join(' + ') : fmtDev(0, P.dev); }
+// Paiement mixte (pre = 'c' caisse, 'm' modification) : total dû, reste ou monnaie
+function mixDu(pre){ return pre==='c' ? panier.reduce((s,l)=>s+l.qte*l.prix,0) : totalModif(); }
+function mixTaux(pre){ return pre==='c' ? (+db.taux||0) : (+$('m-taux').value || +db.taux || 0); }
+function mixBase(pre){ return pre==='c' ? db.devise : ((mv && mv.devise) || db.devise); }
+function mixAuto(pre){
+  const t = mixTaux(pre), fc = $(pre+'-mix-fc');
+  if(t && !fc.dataset.manuel){ const reste = convertir(mixDu(pre), mixBase(pre), '$', t) - nombre($(pre+'-mix-usd').value); fc.value = reste > 0 ? Math.round(reste * t) : 0; }
+  mixInfo(pre);
+}
+function mixInfo(pre){
+  const t = mixTaux(pre), base = mixBase(pre), du = mixDu(pre), info = $(pre+'-mix-info');
+  if(!t){ info.textContent = 'Indiquez le taux du jour'; return; }
+  const a = nombre($(pre+'-mix-usd').value), b = nombre($(pre+'-mix-fc').value);
+  const recu = convertir(a, '$', base, t) + convertir(b, 'FC', base, t), ecart = Math.round((recu - du) * 100) / 100;
+  info.innerHTML = 'À payer : <b>' + fmtDev(convertir(du, base, '$', t), '$') + '</b> = ' + fmtDev(Math.round(convertir(du, base, 'FC', t)), 'FC')
+    + '<br>Reçu : <b>' + fmtDev(a, '$') + ' + ' + fmtDev(Math.round(b), 'FC') + '</b> ≈ ' + fmtDev(convertir(recu, base, '$', t), '$')
+    + (Math.abs(ecart) < 0.01 ? ' · ✅ compte juste' : ecart < 0 ? ' · ⚠️ manque ' + fmtDev(convertir(-ecart, base, '$', t), '$') + ' (' + fmtDev(Math.round(convertir(-ecart, base, 'FC', t)), 'FC') + ')' : ' · monnaie à rendre ' + fmtDev(convertir(ecart, base, '$', t), '$'));
+}
+function lireMix(pre, t){
+  const a = Math.round(nombre($(pre+'-mix-usd').value)*100)/100, b = Math.round(nombre($(pre+'-mix-fc').value));
+  if(!t) return 'Indiquez le taux du jour';
+  if(!(a > 0) && !(b > 0)) return 'Indiquez les montants reçus en $ et en FC';
+  return { dev:'MIX', taux:t, mix:{ '$':a, FC:b } };
+}
 function changerDeviseVente(){
   if($('c-devise').value !== db.devise && !db.taux){ toast('Indiquez d’abord le taux du jour'); $('c-devise').value = db.devise; $('c-taux').focus(); }
+  const mix = $('c-devise').value === 'MIX';
+  $('c-mix').classList.toggle('hide', !mix);
+  if(mix){ $('c-mix-usd').value = ''; $('c-mix-fc').value = ''; delete $('c-mix-fc').dataset.manuel; setTimeout(() => $('c-mix-usd').focus(), 50); }
   afficherPanier();
 }
 function afficherPanier(){
   $('c-panier').innerHTML = panier.length ? panier.map((l,i)=>`<tr><td>${esc(l.nom)}${l.desc?'<br><span class="muted">'+esc(l.desc)+'</span>':''}<br><span class="muted">${aRemise(l) ? '<s>'+argent(l.prixBase)+'</s> <b style="color:var(--green)">−'+libRemise(l)+'</b> ' : ''}${argent2(l.prix)} / u</span></td><td class="num">${l.qte}</td><td class="num">${argent2h(l.qte*l.prix)}</td><td class="num">${remiseOptionPossible(db.produits.find(x => x.id===l.pid)) ? `<button class="btn small alt" style="margin-bottom:4px" onclick="remiseLigne(${i})">🏷️ ${+l.remiseMt ? 'Remise' : 'Remise'}</button><br>` : ''}<button class="btn small alt" onclick="retirerLigne(${i})">✕</button></td></tr>`).join('')
     : '<tr><td colspan="4" class="muted">Panier vide</td></tr>';
-  const tot = panier.reduce((s,l)=>s+l.qte*l.prix,0), dv = $('c-devise').value || db.devise;
+  const tot = panier.reduce((s,l)=>s+l.qte*l.prix,0), dv = ($('c-devise').value === 'MIX' ? '$' : $('c-devise').value) || db.devise;
+  if($('c-devise').value === 'MIX') setTimeout(() => mixAuto('c'), 0);
   const eco = Math.round(panier.reduce((s,l)=>s+l.qte*((l.prixBase||l.prix)-l.prix),0)*100)/100;
   $('c-total').textContent = 'Total : ' + fmtDev(convertir(tot, db.devise, dv, db.taux), dv);
   $('c-eco').textContent = eco>0 ? 'Remises : −' + fmtDev(convertir(eco, db.devise, dv, db.taux), dv) : '';
@@ -2834,14 +2886,15 @@ function validerVente(){
   const dv = $('c-devise').value || db.devise;
   if(dv !== db.devise && !db.taux) return toast('Indiquez le taux du jour');
   const v = { id:id(), date:new Date().toISOString(), lignes:panier, total:panier.reduce((s,l)=>s+l.qte*l.prix,0), client:$('c-client').value.trim(), paiement:$('c-paie').value, num: ++db.numRecu, devise: db.devise };
-  v.paye = { dev: dv, taux: db.taux || 0, montant: convertir(v.total, db.devise, dv, db.taux) };
-  if(dv==='FC') v.paye.montant = Math.round(v.paye.montant);
+  if(dv === 'MIX'){ const x = lireMix('c', +db.taux||0); if(typeof x === 'string'){ db.numRecu--; return toast(x); } v.paye = x; }
+  else { v.paye = { dev: dv, taux: db.taux || 0, montant: convertir(v.total, db.devise, dv, db.taux) };
+    if(dv==='FC') v.paye.montant = Math.round(v.paye.montant); }
   let attente = 0;
   v.lignes.forEach(l => { const p = db.produits.find(x=>x.id===l.pid); if(!p) return;
     const dispo = Math.max(0, p.stock); if(l.qte > dispo){ l.aLivrer = l.qte - dispo; attente += l.aLivrer; }   // vendu sans stock : à livrer à l'arrivage
     p.stock -= l.qte; });
-  db.ventes.push(v); panier=[]; $('c-client').value=''; sauver(); rafraichir(); toast('Vente enregistrée : '+fmtDev(v.paye.montant, dv) + (attente ? ' · ' + attente + ' pièce(s) à livrer à l’arrivage' : ''));
-  derniereVente = v.id; $('c-derniere-info').textContent = 'Reçu n° '+numero(v)+' · '+fmtDev(v.paye.montant, dv); $('c-derniere').classList.remove('hide');
+  db.ventes.push(v); panier=[]; $('c-client').value=''; sauver(); rafraichir(); toast('Vente enregistrée : '+txtPaye(payeDe(v)) + (attente ? ' · ' + attente + ' pièce(s) à livrer à l’arrivage' : ''));
+  derniereVente = v.id; $('c-derniere-info').textContent = 'Reçu n° '+numero(v)+' · '+txtPaye(payeDe(v)); if(dv==='MIX'){ $('c-mix-usd').value=''; $('c-mix-fc').value=''; delete $('c-mix-fc').dataset.manuel; } $('c-derniere').classList.remove('hide');
 }
 function annulerVente(vid){
   if(!confirm('Annuler cette vente ? Le stock sera remis.')) return;
@@ -2862,7 +2915,9 @@ function ouvrirModif(vid){
   $('modif-note').innerHTML = (mv.verrou ? '🔒 ' + (v.echange ? 'Différence d’un échange' : 'Acompte livré') + ' : seuls la date, le client et le paiement sont modifiables.<br>' : '')
     + (v.modifs && v.modifs.length ? 'Déjà modifiée ' + v.modifs.length + ' fois (dernière le ' + new Date(v.modifs[v.modifs.length-1].le).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}) + ')' : '');
   $('m-date').value = versLocal(v.date); $('m-client').value = v.client || ''; $('m-paie').value = v.paiement || 'Espèces';
-  $('m-dev').value = P.dev; $('m-taux').value = P.taux || db.taux || ''; $('m-paye').value = P.montant; delete $('m-paye').dataset.manuel;
+  $('m-dev').value = P.mix ? 'MIX' : P.dev; $('m-taux').value = P.taux || db.taux || ''; $('m-paye').value = P.montant; delete $('m-paye').dataset.manuel;
+  $('m-mix-usd').value = P.mix ? P.mix['$'] || '' : ''; $('m-mix-fc').value = P.mix ? P.mix.FC || '' : ''; if(P.mix) $('m-mix-fc').dataset.manuel = 1; else delete $('m-mix-fc').dataset.manuel;
+  majMixModif();
   $('m-bloc-lignes').classList.toggle('hide', mv.verrou); $('m-cherche').value = ''; $('m-sugg').innerHTML = '';
   $('m-annuler').classList.remove('hide'); $('m-ok').textContent = '💾 Enregistrer les modifications'; $('m-echange').classList.add('hide');
   afficherModif(false); $('modif').classList.remove('hide'); $('modif').scrollTop = 0;
@@ -2918,7 +2973,17 @@ function resumeModif(recalc){
   const v = db.ventes.find(x => x.id===mv.id), d = deltaStockModif(v);
   $('m-stock').innerHTML = Object.keys(d).length ? '📦 Stock : ' + Object.entries(d).map(([pid,x]) => { const p = db.produits.find(q => q.id===pid); return esc(p ? p.nom : '?') + ' ' + (x>0 ? '+' + x : x); }).join(' · ') : '';
 }
+function majMixModif(){
+  const mix = $('m-dev').value === 'MIX';
+  $('m-mix').classList.toggle('hide', !mix); $('m-paye-bloc').classList.toggle('hide', mix);
+  if(mix) mixInfo('m');
+}
 function majPayeModif(recalc){
+  if($('m-dev').value === 'MIX'){
+    if(recalc && $('m-mix-usd').value === '' && $('m-mix-fc').value === ''){ delete $('m-mix-fc').dataset.manuel; }
+    majMixModif(); if(recalc) mixAuto('m'); return;
+  }
+  majMixModif();
   if(!mv || (!recalc && $('m-paye').value !== '')) return;
   if($('m-paye').dataset.manuel && !recalc) return;
   const dv = $('m-dev').value, t = +$('m-taux').value || db.taux || 0;
@@ -2958,19 +3023,20 @@ function enregistrerModif(){
   if(d > new Date(Date.now() + 6e4)) return toast('La date ne peut pas être dans le futur');
   const dv = $('m-dev').value, t = +$('m-taux').value || 0, paye = nombre($('m-paye').value);
   if(dv !== (v.devise || db.devise) && !t) return toast('Indiquez le taux');
+  const pm = dv === 'MIX' ? lireMix('m', t) : null; if(typeof pm === 'string') return toast(pm);
   const avant = { date:v.date, client:v.client||'', paiement:v.paiement, total:v.total, paye:payeDe(v), lignes:v.lignes.map(l => l.qte + ' × ' + l.nom + ' à ' + l.prix).join(', ') };
   // Stock
   const delta = deltaStockModif(v);
   Object.entries(delta).forEach(([pid,x]) => { const p = db.produits.find(q => q.id===pid); if(p) p.stock += x; });
   v.date = d.toISOString(); v.client = $('m-client').value.trim(); v.paiement = $('m-paie').value;
   if(!mv.verrou){ v.lignes = mv.lignes; v.total = Math.round(totalModif()*100)/100; }
-  v.paye = { dev:dv, taux:t, montant: dv==='FC' ? Math.round(paye) : Math.round(paye*100)/100 };
+  v.paye = pm || { dev:dv, taux:t, montant: dv==='FC' ? Math.round(paye) : Math.round(paye*100)/100 };
   const ch = [];
   if(jour(avant.date) !== jour(v.date) || avant.date.slice(0,16) !== v.date.slice(0,16)) ch.push('date');
   if(avant.client !== v.client) ch.push('client');
   if(avant.paiement !== v.paiement) ch.push('paiement');
   if(!mv.verrou && avant.lignes !== v.lignes.map(l => l.qte + ' × ' + l.nom + ' à ' + l.prix).join(', ')) ch.push('articles');
-  if(avant.paye.dev !== v.paye.dev || avant.paye.montant !== v.paye.montant) ch.push('montant payé');
+  if(txtPaye(avant.paye) !== txtPaye(payeDe(v)) || avant.paye.dev !== payeDe(v).dev) ch.push('montant payé');
   if(!ch.length){ fermerModif(); return toast('Aucune modification'); }
   v.modifs = (v.modifs || []).concat([{ le:new Date().toISOString(), champs:ch, avant }]);
   sauver(); fermerModif();
@@ -2986,11 +3052,12 @@ function enregistrerVentePassee(){
   if(d > new Date(Date.now() + 6e4)) return toast('La date ne peut pas être dans le futur');
   const dv = $('m-dev').value, t = +$('m-taux').value || 0, paye = nombre($('m-paye').value);
   if(dv !== db.devise && !t) return toast('Indiquez le taux');
+  const pm = dv === 'MIX' ? lireMix('m', t) : null; if(typeof pm === 'string') return toast(pm);
   const delta = deltaStockModif(null);
   if(!confirm(`Ajouter cette vente du ${d.toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})} ?\nTotal : ${argent(totalModif())}`)) return;
   Object.entries(delta).forEach(([pid,x]) => { const p = db.produits.find(q => q.id===pid); if(p) p.stock += x; });
   const v = { id:id(), date:d.toISOString(), lignes:mv.lignes, total:Math.round(totalModif()*100)/100, client:$('m-client').value.trim(), paiement:$('m-paie').value, num: ++db.numRecu, devise:db.devise,
-    paye:{ dev:dv, taux:t, montant: dv==='FC' ? Math.round(paye) : Math.round(paye*100)/100 }, ajoutee:new Date().toISOString() };
+    paye: pm || { dev:dv, taux:t, montant: dv==='FC' ? Math.round(paye) : Math.round(paye*100)/100 }, ajoutee:new Date().toISOString() };
   db.ventes.push(v); sauver(); fermerModif();
   if(modeRap==='jour') $('r-date').value = jour(v.date);
   rafraichir(); toast('Vente N° ' + numero(v) + ' ajoutée au ' + d.toLocaleDateString('fr-FR') + ' · stock mis à jour');
@@ -3264,7 +3331,7 @@ function factureA4(v){
     ${taux}
     <div class="fa-note">
       <b>Arrêté${credit?'e la présente facture':' le présent reçu'} à la somme de : ${montantLettres(dev==='FC' ? Math.round(totPaye) : Math.round(totPaye*100)/100, dev)}.</b><br>
-      <b>Mode de règlement :</b> ${esc(v.paiement)}, en ${dev==='FC'?'francs congolais':'dollars'}.${credit?' <b>Montant restant dû par le client.</b>':''}
+      <b>Mode de règlement :</b> ${esc(v.paiement)}, ${P.mix ? 'paiement mixte : <b>' + txtPaye(P) + '</b>' : 'en ' + (dev==='FC'?'francs congolais':'dollars')}.${credit?' <b>Montant restant dû par le client.</b>':''}
       ${b.message?`<br><i>${esc(b.message).replace(/\n/g,' ')}</i>`:''}
     </div>
     <div class="fa-signes"><div>Signature du client<span></span></div><div>Cachet et signature<span class="cachet"></span></div></div>
@@ -3293,6 +3360,7 @@ function htmlRecu(v, format){
     <tr class="tot"><td>TOTAL</td><td class="num">${nb}</td><td class="num">${m(v.total)}</td></tr>
     </tbody></table>
     <div>Paiement : ${esc(v.paiement)}</div>
+    ${P.mix?`<div>Reçu : <b>${txtPaye(P)}</b> (taux 1 $ = ${(+P.taux).toLocaleString('fr-FR')} FC)</div>`:''}
     ${v.paiement==='Crédit'?`<div><b>Reste à payer : ${m(v.total)}</b></div>`:''}
     <hr>
     ${b.message?`<div class="c">${esc(b.message).replace(/\n/g,'<br>')}</div>`:''}
@@ -3343,7 +3411,7 @@ function texteRecu(v){
   return `*${b.nom}* – Reçu n° ${numero(v)}\n${d.toLocaleDateString('fr-FR')} ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`
     + (v.client ? `\nClient : ${v.client}` : '') + '\n\n'
     + v.lignes.map(l => `• ${l.qte} × ${l.nom}${l.desc?' ('+l.desc+')':''} : ${m(l.qte*l.prix)}${aRemise(l)?' (remise '+libRemise(l, m)+')':''}${l.aLivrer?' — ⚠️ '+l.aLivrer+' à livrer à l\'arrivage':''}`).join('\n')
-    + `\n\n*TOTAL : ${m(v.total)}*\nPaiement : ${v.paiement}` + (v.paiement==='Crédit' ? `\nReste à payer : ${m(v.total)}` : '')
+    + `\n\n*TOTAL : ${m(v.total)}*\nPaiement : ${v.paiement}` + (P.mix ? `\nReçu : ${txtPaye(P)} (taux 1 $ = ${(+P.taux).toLocaleString('fr-FR')} FC)` : '') + (v.paiement==='Crédit' ? `\nReste à payer : ${m(v.total)}` : '')
     + (b.adresse ? `\n\n${b.nom} – ${b.adresse}` : '') + (b.tel ? `\nTél : ${b.tel}` : '') + (b.message ? `\n${b.message}` : '');
 }
 function recuWhatsApp(){
@@ -3355,7 +3423,7 @@ function recuWhatsApp(){
   const v = db.ventes.find(x => x.id===recuOuvert); if(!v) return;
   ouvrirWA(numeroWA((String(v.client||'').match(/\+?\d[\d\s.-]{7,}\d/)||[''])[0]), texteRecu(v));
 }
-function encaisse(l){ const e = { '$':0, FC:0 }; l.filter(v => !v.acompte).forEach(v => { const P = payeDe(v); e[P.dev] = (e[P.dev]||0) + P.montant; }); return e; }
+function encaisse(l){ const e = { '$':0, FC:0 }; l.filter(v => !v.acompte).forEach(v => partsPaye(payeDe(v)).forEach(([d,m]) => { e[d] = (e[d]||0) + m; })); return e; }
 function rapportWhatsApp(){
   const P = periodeRapport(), j = P.d2;
   const duJour = db.ventes.filter(v => dansP(v.date, P)), duMois = db.ventes.filter(v => jour(v.date).slice(0,7)===j.slice(0,7));
@@ -4012,7 +4080,7 @@ function donneesRapport(P){
   const ventes = db.ventes.filter(v => dansP(v.date, P)).sort((a,b) => a.date < b.date ? -1 : 1);
   const recus = ventes.map(v => { const P = payeDe(v);
     return { num:numero(v), heure:heure(v.date), client:v.client||'', articles:v.lignes.map(l => l.qte + ' x ' + l.nom + (l.desc ? ' (' + l.desc + ')' : '')).join(', '),
-      paiement: v.acompte ? 'Acompte livré (déjà payé)' : (v.paiement||''), total:v.total, dev:P.dev, montant: v.acompte ? 0 : P.montant, remise: remiseVente(v) }; });
+      paiement: v.acompte ? 'Acompte livré (déjà payé)' : (v.paiement||''), total:v.total, dev:P.dev, montant: v.acompte ? 0 : P.montant, paye: v.acompte ? '' : txtPaye(P), remise: remiseVente(v) }; });
   const remises = []; ventes.forEach(v => v.lignes.forEach(l => { if(aRemise(l)) remises.push({ num:numero(v), nom:l.nom + (l.desc ? ' (' + l.desc + ')' : ''), qte:l.qte, taux:libRemise(l), base:l.prixBase, prix:l.prix, montant:Math.round((l.prixBase - l.prix) * l.qte * 100) / 100 }); }));
   const totRemise = Math.round(remises.reduce((s,r) => s + r.montant, 0) * 100) / 100;
   const art = {}; ventes.forEach(v => v.lignes.forEach(l => { const k = l.nom + (l.desc ? ' (' + l.desc + ')' : '');
@@ -4020,8 +4088,8 @@ function donneesRapport(P){
   const articles = Object.values(art).sort((a,b) => b.qte - a.qte || a.nom.localeCompare(b.nom));
   // Argent reçu : ventes (sauf acomptes livrés, déjà payés) + versements d'acomptes du jour, séparés en $ et en FC
   const argentV = { '$':0, FC:0 }, argentA = { '$':0, FC:0 }, modes = {};
-  ventes.filter(v => !v.acompte).forEach(v => { const P = payeDe(v), m = v.paiement || 'Espèces'; argentV[P.dev] = (argentV[P.dev]||0) + P.montant;
-    modes[m] = modes[m] || { '$':0, FC:0 }; modes[m][P.dev] += P.montant; });
+  ventes.filter(v => !v.acompte).forEach(v => { const m = v.paiement || 'Espèces'; modes[m] = modes[m] || { '$':0, FC:0 };
+    partsPaye(payeDe(v)).forEach(([d,x]) => { argentV[d] = (argentV[d]||0) + x; modes[m][d] = (modes[m][d]||0) + x; }); });
   const versements = [];
   (db.acomptes||[]).forEach(a => a.versements.forEach(x => { if(!dansP(x.date, P)) return; argentA[x.dev] = (argentA[x.dev]||0) + x.montant;
     const m = (x.mode || 'Espèces') + ' (acompte)'; modes[m] = modes[m] || { '$':0, FC:0 }; modes[m][x.dev] += x.montant;
@@ -4041,7 +4109,7 @@ function donneesRapport(P){
     acomptes.push({ num:numAcp(a), heure:heure(x.date), client:a.client, articles:(a.lignes||[]).map(l => l.nom + (l.desc ? ' (' + l.desc + ')' : '')).join(', ') || '–', qte:(a.lignes||[]).reduce((s,l)=>s+l.qte,0), montant:x.montant, dev:x.dev, reste:resteAcompte(a) }); }));
   // Partie 2 : toutes les factures
   const factures = ventes.map(v => { const Pp = payeDe(v); return { num:numero(v), quand:new Date(v.date).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}), client:v.client||'', paiement:v.acompte ? 'Acompte livré (déjà payé)' : (v.paiement||''),
-    paye: v.acompte ? '' : fmtDev(Pp.montant, Pp.dev), total:v.total, remise:remiseVente(v), echange:!!v.echange,
+    paye: v.acompte ? '' : txtPaye(Pp), total:v.total, remise:remiseVente(v), echange:!!v.echange,
     lignes:v.lignes.map(l => ({ nom:l.nom + (l.desc ? ' (' + l.desc + ')' : ''), qte:l.qte, base:l.prixBase ?? l.prix, taux:aRemise(l) ? libRemise(l) : '', prix:l.prix, montant:Math.round(l.qte*l.prix*100)/100 })) }; });
   const depL = depensesP(P), depenses = depL.map(d => ({ heure:heure(d.date), motif:d.motif, montant:+d.montant||0, dev:d.dev, taux:tauxDep(d), eq:eqTxt(d) })), dep = totDep(depenses);
   const depTot = { '$': Math.round(totDepEn(depL,'$')*100)/100, FC: Math.round(totDepEn(depL,'FC')) };
