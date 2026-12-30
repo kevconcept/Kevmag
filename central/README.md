@@ -2,9 +2,10 @@
 
 Serveur qui conserve les données de chaque Kevmag vendu à une entreprise, avec un tableau de bord pour le fournisseur.
 
-- **Une entreprise = un compte.** Articles, ventes, acomptes, échanges, entrées, transferts, dépenses et réglages sont cloisonnés par entreprise.
-- **Direct et hors ligne.** Les appareils d'une même entreprise se mettent à jour en direct ; sans internet, les envois restent sur l'appareil et partent au retour du réseau, sans être comptés deux fois.
-- **Tableau de bord** (`/admin/`) : créer une entreprise et lui envoyer ses accès, date de fin d'abonnement, suspension, nombre d'appareils, consultation et export des données, journal.
+- **Un magasin = un compte.** L'accueil montre les noms des magasins (BIBWA, PLAZA, CCT…). Chaque magasin s'ouvre sur son **stock réel**, ses **mouvements** (ventes, usine, transferts, échanges, acomptes) et ses **ventes**, par jour ou par période. Ses données sont séparées de celles des autres.
+- **Plusieurs magasins pour une entreprise** : créez un compte par magasin et mettez le même nom dans « Entreprise » ; ils sont regroupés à l'accueil.
+- **Direct et hors ligne.** Les appareils d'un même magasin se mettent à jour en direct ; sans internet, les envois restent sur l'appareil et partent au retour du réseau, sans être comptés deux fois.
+- **Tableau de bord** (`/admin/`) : créer un magasin et lui envoyer ses accès, date de fin d'abonnement, suspension, nombre d'appareils, consultation et export des données, journal.
 - **Rien ne se perd** : un élément supprimé dans Kevmag reste visible (barré) sur le serveur ; une sauvegarde complète par jour, les 30 dernières sont gardées.
 
 ## Essayer sur un ordinateur
@@ -39,7 +40,7 @@ Autre hébergeur : il doit offrir un **disque permanent** (sinon les données di
 | `TZ` | fuseau horaire des chiffres | `Africa/Kinshasa` |
 
 ## Vendre Kevmag à une entreprise
-1. **+ Nouvelle entreprise** → nom, e-mail, téléphone, fin d'abonnement.
+1. **+ Nouveau magasin** → nom, e-mail (un différent par magasin), téléphone, fin d'abonnement.
 2. **Envoyer sur WhatsApp** : le lien ouvre Kevmag avec l'adresse du serveur et l'e-mail déjà remplis.
 3. L'entreprise entre son mot de passe et touche « Activer et récupérer les données du compte ». Ses reçus portent son nom ; elle complète RCCM, Id. Nat., logo et photo dans Réglages.
 
@@ -56,7 +57,7 @@ docker compose stop central
 docker compose run --rm --no-deps -v "$PWD:/copie:ro" central sh -c "rm -f /donnees/central.db-wal /donnees/central.db-shm && cp /copie/SAUVEGARDE.db /donnees/central.db"
 docker compose start central
 ```
-Une seule entreprise : « Exporter ses données » donne un fichier que Kevmag sait restaurer (Réglages → Restaurer une sauvegarde).
+Un seul magasin : « Toutes les données » → « Exporter les données » donne un fichier que Kevmag sait restaurer (Réglages → Restaurer une sauvegarde).
 
 Mot de passe administrateur perdu : `docker compose exec central node serveur.js --nouveau-mot-de-passe`.
 

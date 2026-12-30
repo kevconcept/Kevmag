@@ -95,3 +95,18 @@ test('trop d’essais bloqués', async () => {
   let r; for(let i = 0; i < 9; i++) r = await j('/api/connexion', { m: 'POST', corps: { email: 'inconnu@test.cd', motDePasse: 'x', appareil: 'z' } });
   assert.equal(r.s, 429);
 });
+
+test('stock réel, mouvements et ventes d’un magasin', async () => {
+  const e = await creer('BIBWA', { groupe: 'Complast' }), t = (await connecter(e)).o.jeton, date = new Date().toISOString(), lignes = q => [{ pid: 'p', nom: 'Lit', qte: q, prix: 100 }];
+  const v = (x, plus) => adm(`entreprises/${e.id}/magasin/${x}` + (plus || ''));
+  await pousser(t, [{ c: 'produits', id: 'p', d: { nom: 'Lit', cat: 'Lit', stock: 14, seuil: 2, prix: 100 } }, { c: 'produits', id: 'z', d: { nom: 'Table', cat: 'Table', stock: 0 } },
+    { c: 'entrees', id: 'e', d: { date, pid: 'p', nom: 'Lit', qte: 20, num: 1 } }, { c: 'ventes', id: 'v', d: { date, num: 7, lignes: lignes(2), total: 200, devise: '$', paye: { dev: 'MIX', taux: 2000, mix: { '$': 100, FC: 200000 } } } },
+    { c: 'ventes', id: 'va', d: { date, num: 8, acompte: 'a', lignes: lignes(1), total: 100, devise: '$', paye: { dev: '$', montant: 100 } } }, { c: 'acomptes', id: 'a', d: { date, num: 1, statut: 'soldé', lignes: lignes(1) } },
+    { c: 'transferts', id: 't1', d: { date, num: 1, sens: 'envoi', magasin: 'PLAZA', statut: 'fait', lignes: lignes(3) } }, { c: 'transferts', id: 't2', d: { date, num: 2, sens: 'envoi', magasin: 'CCT', statut: 'annulé', dateAnnul: date, lignes: lignes(5) } }, { c: 'ventes', id: 'vieille', d: { date: '2020-01-01T10:00:00Z', lignes: [], total: 9 } }]);
+  assert.deepEqual((await v('stock')).o.produits.map(p => [p.nom, p.stock, p.etat]), [['Lit', 14, ''], ['Table', 0, 'épuisé']]);
+  const m = (await v('mouvements')).o; assert.equal(m.lignes.reduce((s, x) => s + x.qte, 0), 14);   // la somme des mouvements retombe sur le stock réel
+  assert.deepEqual((await v('mouvements', '?type=vente')).o.lignes.map(x => [x.qte, x.ref]), [[-2, 'Reçu 00007']]); assert.equal((await v('mouvements', '?q=plaza')).o.total, 1);
+  const d = new Date(), j0 = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const r = (await v('ventes', `?du=${j0}&au=${j0}`)).o; assert.equal(r.total, 2); assert.deepEqual(r.somme, { usd: 300, sansTaux: 0, recu: { $: 100, FC: 200000 }, pieces: 3 }); assert.equal((await v('ventes')).o.total, 3);
+  const l = (await adm('entreprises')).o.entreprises.find(x => x.id === e.id); assert.deepEqual([l.nom, l.groupe, l.stock], ['BIBWA', 'Complast', { pieces: 14, epuises: 1 }]);
+});

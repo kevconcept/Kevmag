@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
+const magasin = require('./magasin.js');
 const { ouvrir, hacher, verifier, empreinte, nouveauJeton, motDePasse, Refus } = require('./base.js');
 
 const TAILLE_MAX = 25 * 1024 * 1024;
@@ -170,22 +171,24 @@ async function creerServeur({ dossier, adminMdp, proxy = false, attente = 25000,
         .get(c.devise === 'FC' ? 'FC' : '$', Number(c.taux) || 0, ent.id, debut);
       return { usd: Math.round(r.usd * 100) / 100, n: r.n, sansTaux: r.sansTaux };
     };
-    return { nombres: n, dernier, octets, jour: somme(jour), mois: somme(mois) };
+    const st = q(`SELECT COALESCE(SUM(MAX(s,0)),0) AS pieces, COALESCE(SUM(s=0),0) AS epuises FROM (
+      SELECT CAST(COALESCE(json_extract(data,'$.stock'),0) AS REAL) AS s FROM documents WHERE entreprise=? AND coll='produits' AND supprime=0)`).get(ent.id);
+    return { nombres: n, dernier, octets, devise: c.devise === 'FC' ? 'FC' : '$', taux: Number(c.taux) || 0, stock: st, jour: somme(jour), mois: somme(mois) };
   }
   function vue(e){
     const { mdp, ...o } = e;
     return { ...o, licence: etatLicence(e), appareils: q('SELECT COUNT(*) AS n FROM appareils WHERE entreprise=?').get(e.id).n, ...chiffres(e) };
   }
-  const trouver = id => { const e = q('SELECT * FROM entreprises WHERE id=?').get(id); if(!e) throw new Refus(404, 'Entreprise inconnue'); return e; };
+  const trouver = id => { const e = q('SELECT * FROM entreprises WHERE id=?').get(id); if(!e) throw new Refus(404, 'Magasin inconnu'); return e; };
   function lireFiche(c){
-    const f = { nom: texte(c.nom, 120), email: texte(c.email).toLowerCase(), contact: texte(c.contact, 120), tel: texte(c.tel, 60), adresse: texte(c.adresse, 250),
+    const f = { nom: texte(c.nom, 120), groupe: texte(c.groupe, 120), email: texte(c.email).toLowerCase(), contact: texte(c.contact, 120), tel: texte(c.tel, 60), adresse: texte(c.adresse, 250),
       notes: texte(c.notes, 2000), expire: texte(c.expire, 10), max_appareils: Math.max(0, Math.min(10000, Math.floor(Number(c.max_appareils) || 0))) };
-    if(!f.nom) throw new Refus(400, 'Indiquez le nom de l’entreprise');
+    if(!f.nom) throw new Refus(400, 'Indiquez le nom du magasin');
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) throw new Refus(400, 'E-mail invalide');
     if(f.expire && !/^\d{4}-\d{2}-\d{2}$/.test(f.expire)) throw new Refus(400, 'Date de fin invalide');
     return f;
   }
-  const unique = f => { try{ return f(); }catch(e){ if(/UNIQUE/.test(e.message)) throw new Refus(409, 'Cet e-mail est déjà utilisé par une autre entreprise'); throw e; } };
+  const unique = f => { try{ return f(); }catch(e){ if(/UNIQUE/.test(e.message)) throw new Refus(409, 'Cet e-mail est déjà utilisé par un autre magasin'); throw e; } };
   const mdpChoisi = m => { m = m == null ? '' : String(m); if(m && m.length < 8) throw new Refus(400, 'Le mot de passe doit avoir au moins 8 caractères'); return m || motDePasse(); };
 
   // Fichier au format « sauvegarde Kevmag » : Réglages → Restaurer une sauvegarde
@@ -223,12 +226,12 @@ async function creerServeur({ dossier, adminMdp, proxy = false, attente = 25000,
     if(route === 'POST entreprises'){
       const f = lireFiche(corps), m = mdpChoisi(corps.motDePasse), id = 'ent-' + crypto.randomBytes(8).toString('hex'), h = await hacher(m);
       unique(() => base.transaction(() => {
-        q('INSERT INTO entreprises (id, nom, email, mdp, contact, tel, adresse, notes, expire, max_appareils, cree) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-          .run(id, f.nom, f.email, h, f.contact, f.tel, f.adresse, f.notes, f.expire, f.max_appareils, new Date().toISOString());
+        q('INSERT INTO entreprises (id, nom, groupe, email, mdp, contact, tel, adresse, notes, expire, max_appareils, cree) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+          .run(id, f.nom, f.groupe, f.email, h, f.contact, f.tel, f.adresse, f.notes, f.expire, f.max_appareils, new Date().toISOString());
         // Identité de départ : sinon les reçus du nouveau client porteraient les mentions légales du magasin d'origine
         base.ecrireDoc(id, 'config', 'magasin', { boutique: { nom: f.nom, gerant: f.contact || f.nom, tel: f.tel, whatsapp: f.tel, adresse: f.adresse, lieu: '', slogan: '', email: '', rccm: '', idnat: '', impot: '' } });
       }));
-      base.journal('Entreprise créée : ' + f.nom, id);
+      base.journal('Magasin créé : ' + f.nom, id);
       return { entreprise: vue(trouver(id)), motDePasse: m };
     }
     if(route === 'GET journal') return { journal: q('SELECT j.date, j.texte, e.nom FROM journal j LEFT JOIN entreprises e ON e.id=j.entreprise ORDER BY j.id DESC LIMIT 200').all() };
@@ -248,12 +251,12 @@ async function creerServeur({ dossier, adminMdp, proxy = false, attente = 25000,
       if(action === 'GET ') return { entreprise: vue(e), appareils: q('SELECT id, nom, cree, vu FROM appareils WHERE entreprise=? ORDER BY vu DESC').all(id) };
       if(action === 'PUT '){
         const f = lireFiche(corps);
-        unique(() => q('UPDATE entreprises SET nom=?, email=?, contact=?, tel=?, adresse=?, notes=?, expire=?, max_appareils=? WHERE id=?').run(f.nom, f.email, f.contact, f.tel, f.adresse, f.notes, f.expire, f.max_appareils, id));
+        unique(() => q('UPDATE entreprises SET nom=?, groupe=?, email=?, contact=?, tel=?, adresse=?, notes=?, expire=?, max_appareils=? WHERE id=?').run(f.nom, f.groupe, f.email, f.contact, f.tel, f.adresse, f.notes, f.expire, f.max_appareils, id));
         base.journal('Fiche modifiée', id); return { entreprise: vue(trouver(id)) };
       }
       if(action === 'POST etat'){
         q('UPDATE entreprises SET actif=? WHERE id=?').run(corps.actif ? 1 : 0, id); reveiller(id);
-        base.journal(corps.actif ? 'Entreprise réactivée' : 'Entreprise suspendue', id); return { entreprise: vue(trouver(id)) };
+        base.journal(corps.actif ? 'Magasin réactivé' : 'Magasin suspendu', id); return { entreprise: vue(trouver(id)) };
       }
       if(action === 'POST mot-de-passe'){
         const m = mdpChoisi(corps.motDePasse), h = await hacher(m);
@@ -261,6 +264,26 @@ async function creerServeur({ dossier, adminMdp, proxy = false, attente = 25000,
         reveiller(id); base.journal('Nouveau mot de passe, tous les appareils déconnectés', id); return { motDePasse: m };
       }
       if(action === 'DELETE appareils' && sous){ q('DELETE FROM appareils WHERE entreprise=? AND id=?').run(id, sous); reveiller(id); base.journal('Appareil déconnecté', id); return { ok: true }; }
+      if(action === 'GET magasin'){
+        const p = k => texte(url.searchParams.get(k)), lire = c => base.lire(id, c), mots = p('q').toLowerCase().split(/\s+/).filter(Boolean);
+        const contient = t => { const x = t.toLowerCase(); return mots.every(m => x.includes(m)); };
+        if(sous === 'stock') return { produits: magasin.stock(lire) };
+        const borne = (s, plus) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); return m ? new Date(+m[1], m[2] - 1, +m[3] + plus).toISOString() : ''; };
+        const du = borne(p('du'), 0), au = borne(p('au'), 1), dedans = x => (!du || x.date >= du) && (!au || x.date < au);
+        const debut = Math.max(0, Math.floor(Number(p('debut'))) || 0), page = l => ({ total: l.length, lignes: l.slice(debut, debut + 100) });
+        if(sous === 'mouvements'){
+          const l = magasin.mouvements(lire).filter(x => dedans(x) && (!p('pid') || x.pid === p('pid')) && contient([x.nom, x.ref, x.detail].join(' ')));
+          const types = {}; l.forEach(x => { const t = types[x.type] = types[x.type] || { entrees: 0, sorties: 0 }; if(x.qte > 0) t.entrees += x.qte; else t.sorties -= x.qte; });
+          return { types, ...page(p('type') ? l.filter(x => x.type === p('type')) : l) };
+        }
+        if(sous === 'ventes'){
+          const { devise, taux } = chiffres(e), l = magasin.ventes(lire, devise).filter(x => dedans(x) && contient([x.num, x.client, x.paiement, ...x.lignes.map(i => i.nom)].join(' ')));
+          const s = { usd: 0, sansTaux: 0, recu: { '$': 0, FC: 0 }, pieces: 0 };
+          l.forEach(v => { const t = v.taux || taux; if(v.devise !== 'FC') s.usd += v.total; else if(t > 0) s.usd += v.total / t; else s.sansTaux++;
+            s.recu.$ += v.paye.$; s.recu.FC += v.paye.FC; v.lignes.forEach(i => { if(i.pid) s.pieces += i.qte; }); });
+          return { somme: s, ...page(l) };
+        }
+      }
       if(action === 'GET donnees' && COLLECTIONS.includes(sous)){
         const l = base.lire(id, sous, true).sort((x, y) => String(y.date || '').localeCompare(String(x.date || '')) || String(x.nom || '').localeCompare(String(y.nom || ''), 'fr'));
         const mots = texte(url.searchParams.get('q')).toLowerCase(), f = mots ? l.filter(x => JSON.stringify(x).toLowerCase().includes(mots)) : l;
@@ -273,10 +296,10 @@ async function creerServeur({ dossier, adminMdp, proxy = false, attente = 25000,
         return exporter(e);
       }
       if(action === 'DELETE '){
-        if(corps.confirmer !== e.nom) throw new Refus(400, 'Tapez exactement le nom de l’entreprise pour confirmer');
+        if(corps.confirmer !== e.nom) throw new Refus(400, 'Tapez exactement le nom du magasin pour confirmer');
         sauvegarder();
         q('DELETE FROM entreprises WHERE id=?').run(id); reveiller(id);
-        base.journal('Entreprise supprimée : ' + e.nom); return { ok: true };
+        base.journal('Magasin supprimé : ' + e.nom); return { ok: true };
       }
     }
     throw new Refus(404, 'Adresse inconnue');

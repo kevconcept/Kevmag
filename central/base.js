@@ -31,6 +31,8 @@ function ouvrir(dossier){
     CREATE TABLE IF NOT EXISTS sessions (jeton TEXT PRIMARY KEY, expire INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS journal (id INTEGER PRIMARY KEY, date TEXT NOT NULL, entreprise TEXT NOT NULL DEFAULT '', texte TEXT NOT NULL);
   `);
+  // Colonne ajoutée après la première version
+  if(!db.prepare('PRAGMA table_info(entreprises)').all().some(c => c.name === 'groupe')) db.exec("ALTER TABLE entreprises ADD COLUMN groupe TEXT NOT NULL DEFAULT ''");
   const cache = new Map();
   const q = sql => { let s = cache.get(sql); if(!s) cache.set(sql, s = db.prepare(sql)); return s; };
   const transaction = f => { db.exec('BEGIN IMMEDIATE'); try{ const r = f(); db.exec('COMMIT'); return r; }catch(e){ db.exec('ROLLBACK'); throw e; } };

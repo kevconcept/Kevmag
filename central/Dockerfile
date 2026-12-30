@@ -1,7 +1,7 @@
 FROM node:22-alpine
 RUN apk add --no-cache tzdata
 WORKDIR /app
-COPY package.json serveur.js base.js admin.html admin.js ./
+COPY package.json serveur.js base.js magasin.js admin.html admin.js ./
 ENV DOSSIER=/donnees PORT=8080 TZ=Africa/Kinshasa
 RUN mkdir /donnees && chown node /donnees
 USER node
