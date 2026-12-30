@@ -22,13 +22,18 @@ echo "▶ 3/4 Kevmag Central"
 if [ -d "$DOSSIER/.git" ]; then git -C "$DOSSIER" fetch -q --depth 1 origin "$BRANCHE"; git -C "$DOSSIER" checkout -q -B "$BRANCHE" FETCH_HEAD
 else git clone -q --depth 1 -b "$BRANCHE" "$DEPOT" "$DOSSIER"; fi
 cd "$DOSSIER/central"; AUTRES="$(grep -v '^DOMAINE=' .env 2>/dev/null || true)"   # vos autres réglages sont gardés
-printf 'DOMAINE=%s\n%s' "$DOMAINE" "${AUTRES:+$AUTRES$'\n'}" > .env
+touch .env; chmod 600 .env; printf 'DOMAINE=%s\n%s' "$DOMAINE" "${AUTRES:+$AUTRES$'\n'}" > .env
 docker compose up -d --build
 
 echo "▶ 4/4 Vérification (jusqu’à 2 minutes)"
-for _ in $(seq 40); do curl -fsS --max-time 5 "https://$DOMAINE/api/etat" 2>/dev/null | grep -q kevmag-central && OK=1 && break; sleep 3; done
+for _ in $(seq 40); do curl -fsS --max-time 5 "https://$DOMAINE/api/etat" 2>/dev/null | grep kevmag-central >/dev/null && OK=1 && break; sleep 3; done
 MDP="$(docker compose logs --no-log-prefix central 2>/dev/null | sed -n 's/.*affiché une seule fois) : //p' | tail -1 || true)"
+# Affiché seulement s'il est encore valable (pas après que vous l'avez changé)
+[ -z "$MDP" ] || printf %s "$MDP" | docker compose exec -T central node -e '
+  const { DatabaseSync } = require("node:sqlite"), { verifier } = require("./base.js");
+  const r = new DatabaseSync("/donnees/central.db", { readOnly: true }).prepare("SELECT valeur FROM reglages WHERE cle=?").get("admin");
+  verifier(require("fs").readFileSync(0, "utf8"), r && r.valeur).then(ok => process.exit(ok ? 0 : 1));' 2>/dev/null || MDP=""
 echo
-[ -z "$MDP" ] || echo "Mot de passe administrateur du premier démarrage : $MDP   (changez-le dans « Sauvegardes et sécurité »)"
+[ -z "$MDP" ] || echo "Mot de passe administrateur : $MDP   (changez-le dans « Sauvegardes et sécurité »)"
 [ "${OK:-}" = 1 ] || stop "Le serveur est lancé mais https://$DOMAINE ne répond pas. Ouvrez les ports 80 et 443 chez votre hébergeur, puis relancez. Détails : cd $DOSSIER/central && docker compose logs caddy"
 echo "✅ Kevmag Central est en ligne : https://$DOMAINE/admin/"
