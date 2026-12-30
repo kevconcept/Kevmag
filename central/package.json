@@ -1,0 +1,13 @@
+{
+  "name": "kevmag-central",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Serveur central qui conserve les données de chaque Kevmag vendu aux entreprises",
+  "main": "serveur.js",
+  "scripts": {
+    "start": "node serveur.js",
+    "test": "node --test test/*.test.js",
+    "mot-de-passe": "node serveur.js --nouveau-mot-de-passe"
+  },
+  "engines": { "node": ">=22.13" }
+}

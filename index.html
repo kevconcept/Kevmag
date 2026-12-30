@@ -645,6 +645,14 @@
   .transfert{padding:12px 14px;border-radius:14px;background:rgba(79,140,255,.12);border:1px solid rgba(79,140,255,.3);font-size:14px;line-height:1.5;margin:8px 0 4px}
   .transfert ol{margin:6px 0 0;padding-left:20px}
 
+  /* Transferts à confirmer */
+  .arr-b{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:14px 16px;border:0;border-radius:18px;font:inherit;text-align:left;cursor:pointer;background:#a65300;color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+  .arr-b span{flex:1}.arr-b small{display:block;opacity:.92}
+  #arrivage{position:fixed;inset:0;z-index:22;background:rgba(3,10,22,.7);display:flex;align-items:flex-start;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(120px + env(safe-area-inset-bottom));overflow:auto}
+  #arrivage.hide{display:none}#arr-carte{width:100%;max-width:560px;margin:0;background:var(--card)}
+  html.ios #arr-carte{background:var(--barre);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
+  .arr-l{padding:12px 0;border-bottom:1px solid rgba(127,127,127,.25)}.arr-l .haut{display:flex;gap:10px;align-items:center}.arr-l .haut b{flex:1}.arr-l input{width:84px;text-align:center}.arr-l select{margin-top:8px}
+  .arr-al{margin:10px 0;padding:10px 12px;border-radius:12px;background:rgba(245,165,36,.18)}
   /* Synchronisation */
   .sync-etat{display:inline-block;padding:6px 12px;border-radius:99px;font-weight:700;font-size:14px;background:rgba(127,127,127,.15)}
   .sync-etat.ok{background:rgba(46,204,113,.18);color:var(--green)}
@@ -819,7 +827,7 @@
     <header class="top">
       <button id="menu-btn" title="Menu" aria-label="Menu" onclick="ouvrirMenu()">☰</button>
       <h1 id="titre">Accueil</h1>
-      <button id="sync-pastille" class="hide" onclick="syncMaintenant();toast('🔄 Synchronisation…')" title="Synchroniser maintenant"></button>
+      <button id="sync-pastille" class="hide" onclick="if(!Sync.actif)aller('reglages');syncMaintenant();toast('🔄 Synchronisation…')" title="Synchroniser maintenant"></button>
       <div class="marque" onclick="aller('accueil')">
         <img class="logo" id="id-logo" src="logo.png" alt="Logo du magasin">
         <figure class="gerant" id="id-gerant-fig"><img id="id-photo" src="gerant.jpg" alt="Kevine Ilunga, gérant"><figcaption><span>Gérant :</span> <span id="id-gerant">Kevine Ilunga</span></figcaption></figure>
@@ -831,6 +839,7 @@
 <main>
   <!-- ACCUEIL -->
   <section id="v-accueil">
+    <div class="arr-liste"></div>
     <div class="hero">
       <div class="constel" id="constel"></div>
       <div class="hero-in">
@@ -1067,6 +1076,7 @@
 
   <!-- TRANSFERTS -->
   <section id="v-transferts" class="hide">
+    <div class="arr-liste"></div>
     <div class="card">
       <h2>🚚 Nouveau transfert</h2>
       <div class="tr-sens">
@@ -1355,9 +1365,9 @@
     <div class="card" id="carte-partage">
       <h2>🔗 Partager Kevmag (codes d'installation)</h2>
       <p class="muted" style="margin-top:0">Créez un <b>code à usage unique</b> pour chaque personne. Avec le lien et le code, elle installe Kevmag avec <b>votre liste d'articles et vos prix, stock à zéro</b>, sans vos ventes ni vos clients. Sans code valable, Kevmag ne s'installe pas.</p>
-      <div id="pt-off" class="sync-etat">Activez d'abord la synchronisation (ci-dessous) : les codes sont gardés sur votre compte Firebase.</div>
+      <div id="pt-off" class="sync-etat">Activez d'abord la synchronisation (ci-dessous) : les codes sont gardés sur le compte du magasin.</div>
       <div id="pt-on" class="hide">
-        <details class="pt-regles"><summary>⚠️ Une seule fois : mettre à jour les règles Firebase</summary>
+        <details class="pt-regles" id="pt-regles"><summary>⚠️ Une seule fois : mettre à jour les règles Firebase</summary>
           <p class="muted">Dans Firebase → Firestore → <b>Règles</b>, remplacez tout le texte par celui-ci, puis <b>Publier</b>. Sans cela, les codes ne pourront pas être vérifiés.</p>
           <button class="btn small alt" onclick="copierTexte($('sync-regles').value,'Règles copiées')">📋 Copier les règles</button></details>
         <label>Pour qui ? (facultatif)</label><input id="pt-pour" placeholder="Ex : Magasin de Limete, Papa Jean…">
@@ -1374,6 +1384,10 @@
       <div class="sync-etat" id="sync-etat">Désactivée</div>
       <p class="muted" style="margin:8px 0 0">Tous les téléphones et ordinateurs connectés au même compte partagent automatiquement les produits, ventes, acomptes, échanges et réglages du magasin, en quelques secondes. Fonctionne aussi hors ligne : l'envoi se fait au retour d'internet.</p>
       <div id="sync-form">
+        <label>Où garder les données ?</label>
+        <select id="sync-type" onchange="afficherTypeSync()"><option value="central">Serveur Kevmag Central</option><option value="firebase">Mon propre projet Firebase</option></select>
+        <div id="sync-bloc-central"><label>Adresse du serveur</label><input id="sync-serveur" type="url" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://central.exemple.com"></div>
+        <div id="sync-bloc-firebase">
         <details class="sync-guide"><summary>📘 Première installation (une seule fois, ≈ 10 min)</summary>
           <ol>
             <li>Sur un ordinateur, allez sur <b>console.firebase.google.com</b> et connectez-vous avec un compte Google.</li>
@@ -1389,6 +1403,7 @@
         </details>
         <label>Configuration Firebase (bloc firebaseConfig)</label>
         <textarea id="sync-config" rows="4" placeholder="apiKey: &quot;…&quot;, authDomain: &quot;…&quot;, projectId: &quot;…&quot;, …" oninput="majRegles()"></textarea>
+        </div>
         <div class="row"><div><label>E-mail du magasin</label><input id="sync-email" type="email" autocomplete="username" oninput="majRegles()"></div>
           <div><label>Mot de passe</label><input id="sync-mdp" type="password" autocomplete="current-password"></div></div>
         <button class="btn full" onclick="activerSync('envoyer')">☁️ Activer – cet appareil a les bonnes données</button>
@@ -1445,7 +1460,7 @@
     <div class="vr-msg" id="vr-msg"></div>
     <button class="lien" onclick="mdpOublie()">Mot de passe oublié ?</button>
     <div id="vr-oubli" class="hide">
-      <p class="muted">Entrez le <b>mot de passe du compte du magasin</b> (celui de la synchronisation Firebase). S'il est juste, le verrou est retiré et vous pourrez en choisir un nouveau.</p>
+      <p class="muted">Entrez le <b>mot de passe du compte du magasin</b> (celui de la synchronisation). S'il est juste, le verrou est retiré et vous pourrez en choisir un nouveau.</p>
       <input id="vr-compte" type="password" placeholder="Mot de passe du compte du magasin" onkeydown="if(event.key==='Enter')reinitialiserVerrou()">
       <button class="btn full alt" onclick="reinitialiserVerrou()">Retirer le verrou</button>
     </div>
@@ -1495,6 +1510,14 @@
     <div class="muted" id="m-stock" style="margin-top:8px"></div>
     <button class="btn full" id="m-ok" style="margin-top:12px" onclick="enregistrerModif()">💾 Enregistrer les modifications</button>
     <button class="btn full alt" id="m-annuler" style="margin-top:8px" onclick="const id=mv.id;fermerModif();annulerVente(id)">🗑️ Annuler toute la vente</button>
+  </div>
+</div>
+<div id="arrivage" class="hide" onclick="if(event.target===this)fermerArrivage()">
+  <div class="card" id="arr-carte" role="dialog" aria-modal="true" aria-labelledby="arr-titre">
+    <div class="entete"><h2 id="arr-titre">📥 Transfert à confirmer</h2><button class="btn small alt" onclick="fermerArrivage()" aria-label="Fermer">✕</button></div>
+    <div id="arr-info" class="muted"></div><div id="arr-alerte"></div><div id="arr-lignes"></div>
+    <button class="btn full" id="arr-ok" onclick="confirmerArrivage(false)">✅ Confirmer la réception</button>
+    <button class="btn full alt" id="arr-deja" onclick="confirmerArrivage(true)">Déjà ajouté au stock à la main</button>
   </div>
 </div>
 <div id="ouinon" class="hide">
@@ -1584,9 +1607,10 @@
 </div>
 <div id="recu"></div>
 
+<script src="central.js"></script>
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-30 · rapport sans catégorie répétée';
+const VERSION = '2026-12-30 · déconnexion sans perte';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Kevmag', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -1740,11 +1764,18 @@ function appliquerRapide(){ const r = modeRapide(); document.documentElement.cla
 function changerRapide(on){ try{ localStorage.setItem(CLE_RAPIDE, on ? '1' : '0'); }catch(e){} appliquerRapide(); demarrerFond(); toast(on ? '⚡ Mode rapide activé' : 'Mode rapide désactivé'); }
 appliquerRapide();
 function marquerInstalle(){ try{ localStorage.setItem(CLE_INSTALLE, '1'); }catch(e){} document.body.classList.remove('gate-proprio'); $('installation').classList.add('hide'); }
+let serveurDuLien = '';   // adresse venue d'un lien : à faire vérifier avant d'y envoyer le mot de passe
 function initSecurite(){
   let installe = false; try{ installe = !!localStorage.getItem(CLE_INSTALLE); }catch(e){}
   const q = new URLSearchParams(location.search);
   if(!installe && (db.produits.length || db.ventes.length || syncParams())){ marquerInstalle(); installe = true; }
   if(q.get('installer')){ q.delete('installer'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); }  // le code n'apparaît jamais à l'écran
+  if(q.get('serveur')){   // lien d'activation d'un compte Kevmag Central : adresse et e-mail déjà remplis
+    const p = syncParams(); if(!p){ $('sync-type').value = 'central'; afficherSync.pret = true; $('sync-serveur').value = serveurDuLien = Central.normaliser(q.get('serveur')); $('sync-email').value = q.get('email') || ''; }
+    history.replaceState(null, '', location.pathname);
+    if(!installe){ modeProprietaire(); toast('Entrez le mot de passe reçu, puis activez'); if(aVerrou()) verrouiller(); return; }
+    if(!p) aller('reglages');
+  }
   if(!installe) $('installation').classList.remove('hide');
   else if(q.get('installer')) history.replaceState(null, '', location.pathname);
   if(aVerrou()) verrouiller();
@@ -1764,7 +1795,7 @@ async function installerAvecCode(){
   msg.style.color = '#5a5a66'; msg.textContent = 'Vérification du code…'; $('in-ok').disabled = true;
   let app;
   try{
-    await chargerFirebase();
+    await chargerFirebase(k);
     app = firebase.initializeApp({ apiKey:k, projectId:p, authDomain:p + '.firebaseapp.com' }, 'invitation-' + Date.now());
     const ref = app.firestore().collection('invitations').doc(c), d = await ref.get();
     if(!d.exists) throw { lib:'Code inconnu. Vérifiez-le ou demandez un nouveau code.' };
@@ -2165,6 +2196,7 @@ function validerEntree(){
   const note = $('en-note').value.trim(), n = enLignes.reduce((s,l)=>s+l.qte,0);
   if(enSrc==='magasin'){
     const mag = $('en-mag').value.trim(); if(!mag){ $('en-mag').focus(); return toast('Indiquez le magasin d’origine'); }
+    if(arrivageEnDouble(mag)) return;
     if(!confirm(`Entrer ${n} pièce(s) reçues de ${mag} ?`)) return;
     db.transferts = db.transferts || []; db.numTransfert = (db.numTransfert||0) + 1;
     const t = { id:id(), num:db.numTransfert, date:new Date().toISOString(), sens:'reception', magasin:mag, lignes:enLignes.map(l=>({...l})), note, statut:'fait', viaEntree:true };
@@ -3259,6 +3291,8 @@ function enregistrerMvt(){
   if(note !== mm.note) ch.push('note');
   if(sig(mm.lignes) !== sig(mm.avant)) ch.push('articles');
   if(!ch.length){ fermerMvt(); return toast('Aucune modification'); }
+  { const t = mm.sens==='envoi' && db.transferts.find(x => x.id===mm.cle), r = t && t.reception;
+    if(r && r.statut==='confirmée' && (ch.includes('articles') || ch.includes('magasin')) && !confirm(`⚠️ ${r.magasin} a déjà confirmé ce transfert : votre modification ne changera pas son stock. Continuer ?`)) return; }
   const delta = deltaMvt();
   Object.entries(delta).forEach(([pid,x]) => { const p = db.produits.find(q => q.id===pid); if(p) p.stock += x; });
   const trace = { le:new Date().toISOString(), champs:ch, avant:{ date:mm.date, magasin:mm.magasin, note:mm.note, lignes:mm.avant.map(l => l.qte + ' × ' + l.nom).join(', ') } };
@@ -3281,6 +3315,7 @@ function enregistrerMvt(){
   rafraichir(); toast(libelle + ' modifié (' + ch.join(', ') + ')' + (Object.keys(delta).length ? ' · stock corrigé' : ''));
 }
 function enregistrerMvtPasse(d, note, mag){
+  if(mm.sens==='reception' && arrivageEnDouble(mag)) return;
   const n = mm.lignes.reduce((s,l)=>s+l.qte,0), quand = d.toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'});
   const quoi = mm.type==='usine' ? `l’entrée de l’usine (${n} pièce(s))` : mm.sens==='envoi' ? `l’envoi de ${n} pièce(s) vers ${mag}` : `la réception de ${n} pièce(s) de ${mag}`;
   if(!confirm(`Ajouter ${quoi} au ${quand} ?`)) return;
@@ -3290,6 +3325,7 @@ function enregistrerMvtPasse(d, note, mag){
   if(mm.type==='transfert'){
     db.transferts = db.transferts || []; db.numTransfert = (db.numTransfert||0) + 1;
     const t = { id:id(), num:db.numTransfert, date:d.toISOString(), sens:mm.sens, magasin:mag, lignes:mm.lignes.map(l => ({...l})), note, statut:'fait', ajoute:new Date().toISOString() };
+    if(t.sens==='envoi' && envoiAConfirmer()) t.confirmer = true;
     db.transferts.push(t); db.magasins = [...new Set([mag, ...(db.magasins||[])])].slice(0,30); libelle = numTr(t);
   } else {
     db.entrees = db.entrees || []; db.numReception = (db.numReception||0) + 1;
@@ -3912,10 +3948,12 @@ function validerTransfert(){
   const mag = $('tr-mag').value.trim();
   if(!mag) { $('tr-mag').focus(); return toast(trSens==='envoi' ? 'Indiquez le magasin de destination' : 'Indiquez le magasin d’origine'); }
   if(!trLignes.length) return toast('Ajoutez au moins un article');
+  if(trSens==='reception' && arrivageEnDouble(mag)) return;
   const n = trLignes.reduce((s,l)=>s+l.qte,0);
   if(!confirm(`${trSens==='envoi' ? 'Envoyer' : 'Recevoir'} ${n} pièce(s) ${trSens==='envoi' ? 'vers' : 'de'} ${mag} ?`)) return;
   db.transferts = db.transferts || []; db.numTransfert = (db.numTransfert||0) + 1;
   const t = { id:id(), num:db.numTransfert, date:new Date().toISOString(), sens:trSens, magasin:mag, lignes:trLignes.map(l=>({...l})), note:$('tr-note').value.trim(), statut:'fait' };
+  if(t.sens==='envoi' && envoiAConfirmer()) t.confirmer = true;
   const sv = t.sens==='reception' ? servis(t.lignes) : 0;
   t.lignes.forEach(l => { const p = db.produits.find(x=>x.id===l.pid); if(p) p.stock += (t.sens==='envoi' ? -l.qte : l.qte); });
   db.magasins = [...new Set([mag, ...(db.magasins||[])])].slice(0,30);
@@ -3924,7 +3962,8 @@ function validerTransfert(){
 }
 function annulerTransfert(tid){
   const t = (db.transferts||[]).find(x => x.id===tid); if(!t || t.statut==='annulé') return;
-  if(!confirm(`Annuler le transfert ${numTr(t)} ? Le stock sera remis comme avant.`)) return;
+  const recu = t.sens==='envoi' && t.reception && t.reception.statut==='confirmée';
+  if(!confirm(recu ? `⚠️ ${t.reception.magasin} a déjà confirmé la réception de ce transfert : les pièces sont dans son stock.\n\nSi vous l’annulez ici, elles reviennent aussi dans le vôtre et seront comptées deux fois. ${t.reception.magasin} doit d’abord annuler sa réception.\n\nAnnuler quand même ?` : `Annuler le transfert ${numTr(t)} ? Le stock sera remis comme avant.`)) return;
   t.lignes.forEach(l => { const p = db.produits.find(x=>x.id===l.pid); if(p) p.stock += (t.sens==='envoi' ? l.qte : -l.qte); });
   t.statut = 'annulé'; t.dateAnnul = new Date().toISOString(); sauver(); rafraichir();
 }
@@ -3937,7 +3976,7 @@ function afficherTransferts(){
   $('tr-filtres').innerHTML = F.map(([k,t]) => `<button class="chip ${trFiltre===k?'on':''}" onclick="trFiltre='${k}';afficherTransferts()">${t}<small>${k==='tous'?L.length:L.filter(x=>k==='annulé'?x.statut==='annulé':x.sens===k&&x.statut!=='annulé').length}</small></button>`).join('');
   const liste = L.filter(t => trFiltre==='tous' || (trFiltre==='annulé' ? t.statut==='annulé' : t.sens===trFiltre && t.statut!=='annulé')).slice(-50).reverse();
   $('tr-hist').innerHTML = liste.length ? liste.map(t => `<div class="vente"><div class="av">${t.sens==='envoi'?'📤':'📥'}</div>
-    <div class="tx"><b>${numTr(t)} · ${t.sens==='envoi'?'vers':'de'} ${esc(t.magasin)}</b><span class="muted">${new Date(t.date).toLocaleDateString('fr-FR')} · ${t.lignes.map(l=>l.qte+' × '+esc(l.nom)).join(', ')}${t.note?' · '+esc(t.note):''}</span></div>
+    <div class="tx"><b>${numTr(t)} · ${t.sens==='envoi'?'vers':'de'} ${esc(t.magasin)}</b><span class="muted">${new Date(t.date).toLocaleDateString('fr-FR')} · ${t.lignes.map(l=>l.qte+' × '+esc(l.nom)).join(', ')}${t.note?' · '+esc(t.note):''}${t.reception && t.statut!=='annulé' ? '<br><b>' + (t.reception.statut==='confirmée' ? `✅ Reçu par ${esc(t.reception.magasin)} : ${t.reception.pieces} pièce(s)${t.reception.pieces!==t.reception.envoyees ? ' sur ' + t.reception.envoyees + ' ⚠️' : ''}` : `⏳ À confirmer par ${esc(t.reception.magasin)}`) + '</b>' : ''}</span></div>
     <div class="mt">${t.statut==='annulé' ? '<span class="tag ann">Annulé</span>' : `<span class="tag ${t.sens==='envoi'?'env':'rec'}">${t.sens==='envoi'?'−':'+'}${t.lignes.reduce((s,l)=>s+l.qte,0)}</span>`}</div>
     <button class="btn small alt" onclick="voirBonTransfert('${t.id}')">🖨️</button>${t.statut!=='annulé' ? `<button class="btn small alt" onclick="ouvrirMvt('transfert','${t.id}')" aria-label="Modifier">✏️</button><button class="btn small alt" onclick="annulerTransfert('${t.id}')">✕</button>` : ''}</div>`).join('')
     : '<p class="muted" style="margin:0">Aucun transfert.</p>';
@@ -5001,7 +5040,15 @@ function lireConfigFirebase(t){
   return c.apiKey && c.projectId ? c : null;
 }
 function chargerScript(src){ return new Promise((ok, ko) => { if([...document.scripts].some(x => x.src===src)) return ok(); const x = document.createElement('script'); x.src = src; x.onload = ok; x.onerror = ko; document.head.appendChild(x); }); }
-async function chargerFirebase(){ for(const f of ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js']) await chargerScript(FB + f); }
+// « cle » = apiKey du compte ; si elle désigne un serveur Kevmag Central, ses fonctions remplacent celles de Firebase
+let firebaseGoogle = null;
+async function chargerFirebase(cle){
+  if(cle === undefined) cle = ((syncParams()||{}).config||{}).apiKey;
+  if(window.firebase && !window.firebase.central) firebaseGoogle = window.firebase;
+  if(Central.estCle(cle)){ window.firebase = Central.firebase; return; }
+  if(firebaseGoogle){ window.firebase = firebaseGoogle; return; }
+  for(const f of ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js']) await chargerScript(FB + f);
+}
 function majRegles(){
   const e = ($('sync-email').value || 'VOTRE-EMAIL').trim();
   $('sync-regles').value = `rules_version = '2';
@@ -5024,32 +5071,49 @@ service cloud.firestore {
 function etatSync(t, cls){
   const e = $('sync-etat'); if(e){ e.textContent = t; e.className = 'sync-etat' + (cls ? ' '+cls : ''); }
   const m = $('sync-mini'); if(m) m.textContent = Sync.actif ? (cls==='ok' ? '☁️ synchronisé' : cls==='err' ? '⚠️ synchro en erreur' : '☁️ en attente…') : '';
-  const pa = $('sync-pastille'); if(pa){ pa.classList.toggle('hide', !Sync.actif); pa.className = (Sync.actif ? '' : 'hide ') + (cls==='ok' ? '' : cls||'att'); pa.textContent = cls==='ok' ? '☁️ ✓' : cls==='err' ? '☁️ ⚠️' : '☁️ …'; pa.title = t; }
+  const pa = $('sync-pastille'); if(pa){ const montrer = Sync.actif || (cls==='err' && syncParams()); pa.className = (montrer ? '' : 'hide ') + (cls==='ok' ? '' : cls||'att'); pa.textContent = cls==='ok' ? '☁️ ✓' : cls==='err' ? '☁️ ⚠️' : '☁️ …'; pa.title = t; }
 }
 function afficherSync(){
   const p = syncParams();
   $('sync-form').classList.toggle('hide', !!(p && Sync.actif));
   $('sync-actions').classList.toggle('hide', !(p && Sync.actif));
-  if(p && !$('sync-config').value) $('sync-config').value = Object.entries(p.config||{}).map(([k,v]) => `${k}: "${v}"`).join(',\n');
+  const central = !p || Central.estCle(p.config.apiKey);
+  if(!afficherSync.pret || (p && Sync.actif)){ afficherSync.pret = true; $('sync-type').value = central ? 'central' : 'firebase'; }
+  if(p && central && !$('sync-serveur').value) $('sync-serveur').value = Central.adresse(p.config);
+  $('pt-regles').classList.toggle('hide', central);
+  afficherTypeSync();
+  if(p && !central && !$('sync-config').value) $('sync-config').value = Object.entries(p.config||{}).map(([k,v]) => `${k}: "${v}"`).join(',\n');
   if(p && !$('sync-email').value) $('sync-email').value = p.email || '';
   majRegles();
   if(!p) etatSync('Désactivée');
 }
+function afficherTypeSync(){ const c = $('sync-type').value === 'central'; $('sync-bloc-central').classList.toggle('hide', !c); $('sync-bloc-firebase').classList.toggle('hide', c); }
 async function activerSync(mode){
-  const config = lireConfigFirebase($('sync-config').value), email = $('sync-email').value.trim(), mdp = $('sync-mdp').value;
+  const central = $('sync-type').value === 'central', serveur = central ? Central.normaliser($('sync-serveur').value) : '', avant = syncParams();
+  if(central && !serveur) return toast('Indiquez l’adresse du serveur Kevmag Central');
+  const config = central ? { apiKey:Central.cle(serveur), projectId:'' } : lireConfigFirebase($('sync-config').value), email = $('sync-email').value.trim(), mdp = $('sync-mdp').value;
   if(!config) return toast('Collez la configuration Firebase (apiKey, projectId…)');
   if(!email || !mdp) return toast('Indiquez l’e-mail et le mot de passe du magasin');
   if(!navigator.onLine) return toast('Il faut internet pour activer la synchronisation');
-  if(mode==='recevoir' && (db.produits.length || db.ventes.length) && !confirm('Les données de CET appareil seront remplacées par celles du compte. Continuer ?')) return;
-  if(mode==='envoyer' && !confirm('Les données de cet appareil seront envoyées sur le compte et partagées avec les autres appareils. Continuer ?')) return;
+  if(central && serveur === serveurDuLien && !confirm(`Votre mot de passe va être envoyé à :\n\n${new URL(serveur).host}\n\nEst-ce bien l’adresse donnée par votre fournisseur Kevmag ? En cas de doute, annulez et appelez-le.`)) return;
+  // Même compte Kevmag Central qu'avant (mot de passe changé, accès retiré puis rendu) : on reprend sans rien effacer
+  const reprise = central && avant && avant.config.apiKey === config.apiKey && (avant.email||'').toLowerCase() === email.toLowerCase() && !!localStorage.getItem(SYNC_BASE);
+  if(reprise) config.projectId = avant.config.projectId;
+  // Appareil encore vide : il n'a rien à envoyer, il prend l'identité et les données du compte
+  if(central && !db.produits.length && !db.ventes.length) mode = 'recevoir';
+  if(!reprise && mode==='recevoir' && (db.produits.length || db.ventes.length) && !confirm('Les données de CET appareil seront remplacées par celles du compte. Continuer ?')) return;
+  if(!reprise && mode==='envoyer' && !confirm('Les données de cet appareil seront envoyées sur le compte et partagées avec les autres appareils. Continuer ?')) return;
   etatSync('Connexion…', 'att');
   try{
-    await chargerFirebase();
-    if(!firebase.apps.length) firebase.initializeApp(config);
+    await chargerFirebase(config.apiKey);
+    if(central){ if(firebase.apps.length) firebase.apps[0].delete(); firebase.initializeApp(config); Sync.fs = null; }
+    else if(!firebase.apps.length) firebase.initializeApp(config);
     await firebase.auth().signInWithEmailAndPassword(email, mdp);
-  }catch(e){ etatSync('Erreur de connexion', 'err'); return toast(/password|credential|user/i.test(e && (e.code||e.message)) ? 'E-mail ou mot de passe incorrect' : 'Connexion impossible : vérifiez la configuration'); }
+  }catch(e){ etatSync('Erreur de connexion', 'err'); if(e && e.lib){ etatSync(e.lib, 'err'); return toast(e.lib); } return toast(/password|credential|user/i.test(e && (e.code||e.message)) ? 'E-mail ou mot de passe incorrect' : 'Connexion impossible : vérifiez la configuration'); }
   localStorage.setItem(SYNC_CLE, JSON.stringify({ config, email }));
+  if(reprise){ $('sync-mdp').value = ''; return demarrerSync(false); }
   Sync.base = { h:{}, stock:{}, depuis:{}, conf:null }; SYNC_COLL.forEach(c => Sync.base.h[c] = {});
+  if(central && mode==='recevoir') Sync.base.attendConf = true;   // ne pas remplacer les réglages du compte avant de les avoir reçus
   if(mode==='recevoir'){ SYNC_COLL.forEach(c => db[c] = []); try{ localStorage.setItem(CLE, JSON.stringify(db)); }catch(e){} }
   sauverBase(); $('sync-mdp').value = '';
   await demarrerSync(mode==='envoyer');
@@ -5063,11 +5127,12 @@ async function demarrerSync(envoyerTout){
     const auth = firebase.auth();
     if(!auth.currentUser) await new Promise(ok => { const fin = auth.onAuthStateChanged(u => { fin(); ok(u); }); });
     if(!auth.currentUser){ etatSync('Reconnectez cet appareil (mot de passe)', 'err'); Sync.actif = false; afficherSync(); $('sync-form').classList.remove('hide'); return; }
-    if(!Sync.fs){ Sync.fs = firebase.firestore(); try{ await Sync.fs.enablePersistence({ synchronizeTabs:true }); }catch(e){} }  // envois gardés même si l'appli se ferme hors ligne
+    if(!Sync.fs){ Sync.arrivages = {}; Sync.arrDepuis = 0; afficherArrivages(); Sync.fs = firebase.firestore(); try{ await Sync.fs.enablePersistence({ synchronizeTabs:true }); }catch(e){} }  // envois gardés même si l'appli se ferme hors ligne
     Sync.actif = true; afficherSync(); afficherSecurite(); if(document.body.classList.contains('gate-proprio')){ marquerInstalle(); aller('accueil'); }
     etatSync('Synchronisation…', 'att');
     ecouterSync();
     if(envoyerTout) await pousserSync(); else syncPlanifier();
+    if(!Sync.base.attendConf) chargerMagasinsFreres(); else setTimeout(chargerMagasinsFreres, 5000);
   }catch(e){ Sync.actif = false; etatSync(navigator.onLine ? 'Erreur de synchronisation' : 'Hors ligne – en attente', navigator.onLine ? 'err' : 'att'); }
 }
 function ecouterSync(){
@@ -5077,11 +5142,76 @@ function ecouterSync(){
   const TS = firebase.firestore.Timestamp;
   SYNC_COLL.forEach(c => {
     const q = Sync.fs.collection(c).where('maj', '>', TS.fromMillis(Sync.base.depuis[c] || 0));
-    Sync.ecoutes.push(q.onSnapshot(snap => recevoirSync(c, snap.docChanges()), err => { etatSync('Erreur de synchronisation (règles ?)', 'err'); }));
+    Sync.ecoutes.push(q.onSnapshot(snap => recevoirSync(c, snap.docChanges()), err => {
+      if(err && err.code==='unauthenticated'){ Sync.actif = false; afficherSync(); }
+      if(err && err.code==='reseau') return etatSync(navigator.onLine ? 'Serveur injoignable – nouvel essai en cours' : 'Hors ligne – en attente', 'att');
+      etatSync(err && err.lib ? err.lib : 'Erreur de synchronisation (règles ?)', 'err'); }));
   });
+  if(Sync.fs.confirmerArrivage) Sync.ecoutes.push(Sync.fs.collection('arrivages').where('maj', '>', TS.fromMillis(Sync.arrDepuis || 0)).onSnapshot(snap => recevoirArrivages(snap.docChanges()), () => {}));
   Sync.ecoutes.push(Sync.fs.collection('config').doc('magasin').onSnapshot(d => { if(d.exists) recevoirConfig(d.data()); }, () => {}));
 }
 let syncRafraichir = null;
+/* Transferts envoyés par un autre magasin de la même entreprise, à confirmer ici (Kevmag Central).
+   Le serveur ajoute le stock et la réception en une fois : deux appareils ne peuvent pas confirmer deux fois. */
+const cleNom = t => sansAccent(t).replace(/×/g,'x').replace(/[^a-z0-9]/g,'');
+let arrOuvert = null;
+function envoiAConfirmer(){ const p = syncParams(); return !!(p && Central.estCle(p.config.apiKey)); }
+function arrivagesAttente(){ return Object.values(Sync.arrivages||{}).sort((a,b) => String(a.date).localeCompare(String(b.date))); }
+function recevoirArrivages(changes){
+  let neuf = null;
+  changes.forEach(ch => { const d = ch.doc.data(), v = d.maj.toMillis(), id = ch.doc.id; Sync.arrDepuis = Math.max(Sync.arrDepuis||0, v);
+    if(d.supprime) delete Sync.arrivages[id]; else { if(!Sync.arrivages[id]) neuf = d; Sync.arrivages[id] = { ...d, id, version:v }; } });
+  if(!changes.length) return;
+  afficherArrivages(); if(neuf) toast('📥 Transfert de ' + neuf.de + ' à confirmer');
+  if(arrOuvert){ const a = Sync.arrivages[arrOuvert.id]; if(!a) fermerArrivage(); else if(a.version !== arrOuvert.version && !arrOuvert.envoi){ ouvrirArrivage(a.id); toast(a.de + ' a modifié ce transfert'); } }
+}
+function afficherArrivages(){
+  const h = arrivagesAttente().map(a => `<button class="arr-b" onclick="ouvrirArrivage('${esc(a.id)}')"><span><b>📥 ${esc(a.de)} vous a envoyé ${a.lignes.reduce((s,l)=>s+l.qte,0)} pièce(s)</b><small>${esc(a.num)} · ${new Date(a.date).toLocaleDateString('fr-FR')} · à confirmer</small></span><b>Voir ›</b></button>`).join('');
+  document.querySelectorAll('.arr-liste').forEach(e => { e.innerHTML = h; });
+}
+function ouvrirArrivage(aid){
+  const a = (Sync.arrivages||{})[aid]; if(!a) return;
+  arrOuvert = { id:aid, version:a.version };
+  $('arr-info').textContent = `${a.num} · envoyé par ${a.de} le ${new Date(a.date).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}${a.note ? ' · ' + a.note : ''}. Vérifiez les quantités reçues.`;
+  // Une réception du même magasin déjà saisie à la main ? On prévient pour ne pas compter deux fois
+  const deja = (db.transferts||[]).filter(t => t.sens==='reception' && t.statut!=='annulé' && !t.arrivage && cleNom(t.magasin)===cleNom(a.de) && t.date >= new Date(new Date(a.date).getTime() - 864e5).toISOString());
+  $('arr-alerte').innerHTML = deja.length ? `<div class="arr-al">⚠️ Une réception de ${esc(a.de)} est déjà enregistrée ici (${deja.map(numTr).map(esc).join(', ')}). Si c’est la même marchandise, touchez « Déjà ajouté au stock à la main ».</div>` : '';
+  const tri = [...db.produits].sort(ordreProduit);
+  $('arr-lignes').innerHTML = a.lignes.map((l,i) => { const p = db.produits.find(x => cleNom(x.nom)===cleNom(l.nom));
+    return `<div class="arr-l"><div class="haut"><b>${esc(l.nom)}<br><small class="muted">envoyé : ${l.qte}</small></b><input type="number" min="0" step="1" inputmode="numeric" value="${l.qte}" data-qte="${i}" aria-label="Quantité reçue : ${esc(l.nom)}"></div>
+      <select data-pid="${i}" aria-label="Article de votre stock : ${esc(l.nom)}">${p ? '' : '<option value="">⚠️ Pas dans votre stock : choisissez…</option>'}<option value="+">➕ Créer cet article dans mon stock</option>${tri.map(x => `<option value="${esc(x.id)}"${x===p ? ' selected' : ''}>${esc(x.nom)} — stock : ${x.stock}</option>`).join('')}</select></div>`; }).join('');
+  $('arrivage').classList.remove('hide'); $('arrivage').scrollTop = 0;
+}
+function fermerArrivage(){ $('arrivage').classList.add('hide'); arrOuvert = null; }
+async function confirmerArrivage(sansStock){
+  const o = arrOuvert, a = o && Sync.arrivages[o.id]; if(!a || o.envoi) return;
+  if(!navigator.onLine || !Sync.actif) return toast('Il faut internet pour confirmer');
+  const lignes = [];
+  if(sansStock){ if(!confirm(`Marquer ce transfert de ${a.de} comme reçu SANS toucher au stock ?\n(seulement si vous l’avez déjà ajouté à la main)`)) return; }
+  else for(let i=0; i<a.lignes.length; i++){
+    const q = document.querySelector(`#arr-lignes [data-qte="${i}"]`).value.trim(), pid = document.querySelector(`#arr-lignes [data-pid="${i}"]`).value;
+    if(!/^\d+$/.test(q)) return toast('Quantité invalide : ' + a.lignes[i].nom);
+    if(+q && !pid) return toast('Choisissez l’article : ' + a.lignes[i].nom);
+    lignes.push(pid==='+' ? { qte:+q, nouveau:true } : { qte:+q, pid });
+  }
+  o.envoi = true; $('arr-ok').disabled = $('arr-deja').disabled = true;
+  try{
+    await pousserSync();
+    await Sync.fs.confirmerArrivage({ id:o.id, version:o.version, sansStock, lignes });
+    delete Sync.arrivages[o.id]; fermerArrivage(); afficherArrivages(); toast(sansStock ? '✅ Transfert marqué comme reçu' : '✅ Réception confirmée · stock mis à jour');
+  }catch(e){
+    o.envoi = false; toast('⚠️ ' + (e && e.code!=='reseau' && e.lib ? e.lib : 'Pas de réponse : vérifiez internet et réessayez'));
+    const n = Sync.arrivages[o.id]; if(e && e.code==='change' && n && n.version !== o.version) ouvrirArrivage(o.id);
+  }
+  $('arr-ok').disabled = $('arr-deja').disabled = false;
+}
+// Saisie à la main d'une réception alors qu'un transfert du même magasin attend : on propose de le confirmer à la place
+function arrivageEnDouble(mag){
+  const a = arrivagesAttente().find(x => cleNom(x.de)===cleNom(mag)); if(!a) return false;
+  if(!confirm(`${a.de} vous a déjà envoyé ce transfert (${a.num}) : il suffit de le confirmer.\n\nOuvrir la confirmation ? (Annuler = c’est une autre marchandise, enregistrer quand même)`)) return false;
+  fermerMvt(); ouvrirArrivage(a.id); return true;
+}
+function chargerMagasinsFreres(){ if(Sync.fs && Sync.fs.magasins) Sync.fs.magasins().then(l => { const nv = [...l, ...(db.magasins||[]).filter(m => !l.some(x => cleNom(x)===cleNom(m)))].slice(0,30); if(l.length && JSON.stringify(nv)!==JSON.stringify(db.magasins||[])){ db.magasins = nv; sauver(); rafraichir(); } }).catch(() => {}); }
 function recevoirSync(c, changes){
   if(!changes.length){ etatSync('Synchronisé · ' + new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}), 'ok'); return; }
   let modif = false;
@@ -5114,7 +5244,7 @@ function recevoirConfig(d){
     SYNC_CONFIG_CHAMPS.forEach(k => { if(d[k]!==undefined) db[k] = (k.startsWith('num') ? Math.max(d[k]||0, loc[k]||0) : d[k]); });
     if(d.boutique) db.boutique = Object.assign({...BOUTIQUE}, d.boutique);
   }
-  Sync.base.conf = empreinte(configLocale()); sauverBase();
+  Sync.base.conf = empreinte(configLocale()); delete Sync.base.attendConf; sauverBase();
   try{ localStorage.setItem(CLE, JSON.stringify(db)); }catch(e){}
   clearTimeout(syncRafraichir); syncRafraichir = setTimeout(rafraichir, 250);
 }
@@ -5137,7 +5267,7 @@ async function pousserSync(){
     Object.keys(Sync.base.h[c]).forEach(id => { if(!vus.has(id)){ ops.push([Sync.fs.collection(c).doc(id), { supprime:true, maj:FV.serverTimestamp() }]); apres.push(() => { delete Sync.base.h[c][id]; delete Sync.base.stock[id]; }); } });
   });
   const conf = configLocale(), hc = empreinte(conf);
-  if(Sync.base.conf !== hc){ ops.push([Sync.fs.collection('config').doc('magasin'), { ...JSON.parse(JSON.stringify(conf)), maj:FV.serverTimestamp() }]); apres.push(() => { Sync.base.conf = hc; }); }
+  if(Sync.base.conf !== hc && !Sync.base.attendConf){ ops.push([Sync.fs.collection('config').doc('magasin'), { ...JSON.parse(JSON.stringify(conf)), maj:FV.serverTimestamp() }]); apres.push(() => { Sync.base.conf = hc; }); }
   // On marque tout de suite comme envoyé (le retour du serveur ne sera pas compté deux fois) ; on annule en cas d'échec
   const avant = JSON.stringify(Sync.base);
   apres.forEach(f => f()); sauverBase();
@@ -5147,7 +5277,9 @@ async function pousserSync(){
       const b = Sync.fs.batch(); ops.slice(i, i+400).forEach(([ref, d]) => b.set(ref, d, { merge:true }));
       await b.commit();
     }
-    etatSync('Synchronisé · ' + new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}), 'ok');
+    const reste = Sync.fs.etatEnvoi && Sync.fs.etatEnvoi();   // Kevmag Central : lots gardés sur l'appareil, pas encore reçus par le serveur
+    if(reste) etatSync(reste.lib || (navigator.onLine ? 'Serveur injoignable – envoi dès que possible' : 'Hors ligne – envoi au retour d’internet'), reste.lib ? 'err' : 'att');
+    else if(!Sync.fs.etatEnvoi || ops.length) etatSync('Synchronisé · ' + new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}), 'ok');
   }catch(e){ Sync.base = JSON.parse(avant); sauverBase(); etatSync(navigator.onLine ? 'Erreur d’envoi (droits ou configuration)' : 'Hors ligne – envoi au retour d’internet', navigator.onLine ? 'err' : 'att'); }
   Sync.envoiEnCours = false;
   if(Sync.aRefaire){ Sync.aRefaire = false; syncPlanifier(); }
@@ -5155,8 +5287,15 @@ async function pousserSync(){
 function syncMaintenant(){ if(!Sync.actif) return demarrerSync(false); ecouterSync(); pousserSync(); }
 async function desactiverSync(){
   if(!confirm('Déconnecter cet appareil ? Ses données restent sur l’appareil mais ne seront plus partagées.')) return;
+  // Kevmag Central : tout est d'abord envoyé (ou mis en attente) ; s'il en reste, on prévient
+  if(Sync.actif && Sync.fs && Sync.fs.etatEnvoi){
+    clearTimeout(Sync.timer); for(let i=0; Sync.envoiEnCours && i<100; i++) await new Promise(ok => setTimeout(ok, 100));
+    await pousserSync(); const r = Sync.fs.etatEnvoi();
+    if(r && !confirm(`⚠️ Le serveur n’a pas encore reçu les dernières modifications de cet appareil${r.lib ? ' (' + r.lib + ')' : ' : vérifiez internet'}.\n\nSi vous le déconnectez maintenant, elles restent en attente ici et partiront seulement quand vous reconnecterez le même compte.\n\nDéconnecter quand même ?`)) return;
+  }
   Sync.ecoutes.forEach(f => { try{ f(); }catch(e){} }); Sync.ecoutes = []; Sync.actif = false;
   try{ await firebase.auth().signOut(); }catch(e){}
+  Sync.fs = null; Sync.arrivages = {}; afficherArrivages(); fermerArrivage();
   localStorage.removeItem(SYNC_CLE); localStorage.removeItem(SYNC_BASE); afficherSync(); etatSync('Désactivée');
 }
 window.addEventListener('online', () => { if(syncParams()) Sync.actif ? (ecouterSync(), pousserSync()) : demarrerSync(false); });
