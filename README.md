@@ -69,6 +69,9 @@ Ouvrir `index.html` dans un navigateur (téléphone ou ordinateur). Aucune insta
 
 Les données sont enregistrées dans le navigateur de l'appareil : faire une sauvegarde régulière depuis **Réglages**.
 
+## Serveur Kevmag Central (pour vendre Kevmag aux entreprises)
+Le dossier [`central/`](central/README.md) contient un serveur qui conserve les données de chaque entreprise cliente, avec un tableau de bord (comptes, abonnements, appareils, données, sauvegardes). Dans Kevmag : Réglages → ☁️ Synchronisation → « Serveur Kevmag Central ». Firebase reste possible.
+
 ## Synchronisation entre appareils (Firebase)
 Réglages → ☁️ Synchronisation. Un projet Firebase gratuit (Authentication e-mail/mot de passe + Firestore) partage produits, ventes, acomptes, échanges et réglages entre tous les appareils connectés au même compte, en direct et hors ligne (file d'attente Firestore).
 - Chaque élément est un document Firestore (`produits`, `ventes`, `acomptes`, `echanges`, `config/magasin`), avec un champ `maj` (horodatage serveur) ; les suppressions sont « douces » (`supprime: true`).

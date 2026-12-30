@@ -1,0 +1,64 @@
+# Kevmag Central
+
+Serveur qui conserve les données de chaque Kevmag vendu à une entreprise, avec un tableau de bord pour le fournisseur.
+
+- **Une entreprise = un compte.** Articles, ventes, acomptes, échanges, entrées, transferts, dépenses et réglages sont cloisonnés par entreprise.
+- **Direct et hors ligne.** Les appareils d'une même entreprise se mettent à jour en direct ; sans internet, les envois restent sur l'appareil et partent au retour du réseau, sans être comptés deux fois.
+- **Tableau de bord** (`/admin/`) : créer une entreprise et lui envoyer ses accès, date de fin d'abonnement, suspension, nombre d'appareils, consultation et export des données, journal.
+- **Rien ne se perd** : un élément supprimé dans Kevmag reste visible (barré) sur le serveur ; une sauvegarde complète par jour, les 30 dernières sont gardées.
+
+## Essayer sur un ordinateur
+Node.js 22.13 ou plus récent, sans rien d'autre à installer :
+
+```
+cd central
+node serveur.js
+```
+Le mot de passe administrateur s'affiche **une seule fois** au premier démarrage. Ouvrez ensuite http://localhost:8080/admin/.
+
+## Mettre en ligne
+Il faut un petit serveur (VPS) avec Docker, et un nom de domaine (ex. `central.votre-domaine.com`) dirigé vers son adresse IP. L'adresse doit être en **https** : Kevmag, servi en https, ne peut pas joindre un serveur http. Le certificat est obtenu automatiquement.
+
+```
+git clone https://github.com/kevconcept/Kevmag.git
+cd Kevmag/central
+echo "DOMAINE=central.votre-domaine.com" > .env
+docker compose up -d --build
+docker compose logs central        # mot de passe administrateur
+```
+Changez ce mot de passe dans « Sauvegardes et sécurité ». Mise à jour : `git pull && docker compose up -d --build`.
+
+Autre hébergeur : il doit offrir un **disque permanent** (sinon les données disparaissent à chaque redémarrage). N'y lancez qu'un seul exemplaire du serveur.
+
+| Variable | Rôle | Par défaut |
+|---|---|---|
+| `PORT` | port d'écoute | `8080` |
+| `DOSSIER` | dossier des données | `central/donnees` |
+| `ADMIN_MOT_DE_PASSE` | mot de passe du premier démarrage | créé au hasard |
+| `PROXY` | `1` si le serveur est derrière un proxy HTTPS (Caddy, Nginx…) | non |
+| `TZ` | fuseau horaire des chiffres | `Africa/Kinshasa` |
+
+## Vendre Kevmag à une entreprise
+1. **+ Nouvelle entreprise** → nom, e-mail, téléphone, fin d'abonnement.
+2. **Envoyer sur WhatsApp** : le lien ouvre Kevmag avec l'adresse du serveur et l'e-mail déjà remplis.
+3. L'entreprise entre son mot de passe et touche « Activer et récupérer les données du compte ». Ses reçus portent son nom ; elle complète RCCM, Id. Nat., logo et photo dans Réglages.
+
+Un magasin qui a déjà des données dans Kevmag choisit « Activer – cet appareil a les bonnes données ». S'il était sur Firebase, il touche d'abord « Déconnecter cet appareil » (les données restent sur l'appareil).
+
+Abonnement suspendu ou expiré : la synchronisation s'arrête, mais l'entreprise peut continuer à vendre ; tout est envoyé après la réactivation.
+
+## Sauvegardes
+Les sauvegardes automatiques sont sur le même disque que les données : **téléchargez-en une régulièrement** et gardez-la ailleurs. Elle contient les données de toutes les entreprises.
+
+Restaurer : arrêtez le serveur, supprimez `central.db-wal` et `central.db-shm`, remplacez `central.db` par la sauvegarde, redémarrez. Avec Docker :
+```
+docker compose stop central
+docker compose run --rm --no-deps -v "$PWD:/copie:ro" central sh -c "rm -f /donnees/central.db-wal /donnees/central.db-shm && cp /copie/SAUVEGARDE.db /donnees/central.db"
+docker compose start central
+```
+Une seule entreprise : « Exporter ses données » donne un fichier que Kevmag sait restaurer (Réglages → Restaurer une sauvegarde).
+
+Mot de passe administrateur perdu : `docker compose exec central node serveur.js --nouveau-mot-de-passe`.
+
+## Tests
+`npm test`

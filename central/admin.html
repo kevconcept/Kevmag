@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Kevmag Central</title>
+<style>
+:root{--fond:#f3f5f9;--carte:#fff;--encre:#152138;--doux:#5d6a80;--trait:#dde3ec;--bleu:#1d4ed8;--bleu-f:#e8eefc;--vert:#137a45;--vert-f:#e0f4e9;--orange:#9a5b00;--orange-f:#fdf0d9;--rouge:#b3261e;--rouge-f:#fce8e6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--fond:#0e1420;--carte:#182132;--encre:#e9eef8;--doux:#9aa8bf;--trait:#2a3650;--bleu:#7ea2ff;--bleu-f:#22304f;--vert:#5fd598;--vert-f:#163626;--orange:#f3b95f;--orange-f:#3a2c12;--rouge:#ff8f86;--rouge-f:#401d1b;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--encre);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:14px 24px;background:var(--carte);border-bottom:1px solid var(--trait)}
+header strong{font-size:18px;margin-right:auto}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 12px}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:18px;margin-bottom:18px}
+.tete{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}.tete h1{margin-right:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:14px 16px}.kpi span{color:var(--doux);font-size:13px;display:block}.kpi b{font-size:24px;font-variant-numeric:tabular-nums}.kpi small{display:block;color:var(--doux)}
+button,.btn{font:inherit;font-weight:600;border:1px solid var(--trait);background:var(--carte);color:var(--encre);border-radius:10px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:var(--bleu)}button:disabled{opacity:.5;cursor:default}
+.principal{background:#1d4ed8;color:#fff;border-color:#1d4ed8}.danger{color:var(--rouge)}
+:focus-visible{outline:3px solid var(--bleu);outline-offset:2px}
+label{display:block;font-weight:600;font-size:13px;margin:12px 0 4px}
+input,textarea,select{font:inherit;width:100%;padding:9px 11px;border:1px solid var(--trait);border-radius:10px;background:var(--fond);color:var(--encre)}
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 14px}
+.defile{overflow-x:auto}table{width:100%;border-collapse:collapse}th{font-size:12px;color:var(--doux);text-align:left;font-weight:600}th,td{padding:9px 10px;border-bottom:1px solid var(--trait);vertical-align:top}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}.lien{background:none;border:0;padding:0;color:var(--bleu);text-align:left}
+.puce{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}.active{background:var(--vert-f);color:var(--vert)}.suspendue{background:var(--rouge-f);color:var(--rouge)}.expirée{background:var(--orange-f);color:var(--orange)}
+.doux{color:var(--doux)}.petit{font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.err{color:var(--rouge);font-weight:600;min-height:22px;margin:8px 0 0}
+.connexion{max-width:380px;margin:12vh auto}
+.onglets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.onglets button{padding:5px 12px}.onglets [aria-pressed=true]{background:var(--bleu-f);color:var(--bleu);border-color:var(--bleu)}
+dialog{border:1px solid var(--trait);border-radius:16px;background:var(--carte);color:var(--encre);width:min(620px,94vw);padding:22px}dialog::backdrop{background:rgba(8,14,28,.55)}
+.acces{background:var(--bleu-f);border-radius:12px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Menlo,monospace}
+.suppr td{opacity:.55;text-decoration:line-through}
+#avis{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--encre);color:var(--carte);padding:10px 18px;border-radius:99px;font-weight:600;max-width:90vw}
+</style>
+</head>
+<body>
+<header id="barre" hidden><strong>Kevmag Central</strong><button data-aller="entreprises">Entreprises</button><button data-aller="systeme">Sauvegardes et sécurité</button><button id="sortir">Se déconnecter</button></header>
+<main id="page" aria-live="polite"></main>
+<dialog id="fenetre"></dialog>
+<div id="avis" role="status" hidden></div>
+<script src="/admin/admin.js"></script>
+</body>
+</html>

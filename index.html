@@ -819,7 +819,7 @@
     <header class="top">
       <button id="menu-btn" title="Menu" aria-label="Menu" onclick="ouvrirMenu()">☰</button>
       <h1 id="titre">Accueil</h1>
-      <button id="sync-pastille" class="hide" onclick="syncMaintenant();toast('🔄 Synchronisation…')" title="Synchroniser maintenant"></button>
+      <button id="sync-pastille" class="hide" onclick="if(!Sync.actif)aller('reglages');syncMaintenant();toast('🔄 Synchronisation…')" title="Synchroniser maintenant"></button>
       <div class="marque" onclick="aller('accueil')">
         <img class="logo" id="id-logo" src="logo.png" alt="Logo du magasin">
         <figure class="gerant" id="id-gerant-fig"><img id="id-photo" src="gerant.jpg" alt="Kevine Ilunga, gérant"><figcaption><span>Gérant :</span> <span id="id-gerant">Kevine Ilunga</span></figcaption></figure>
@@ -1355,9 +1355,9 @@
     <div class="card" id="carte-partage">
       <h2>🔗 Partager Kevmag (codes d'installation)</h2>
       <p class="muted" style="margin-top:0">Créez un <b>code à usage unique</b> pour chaque personne. Avec le lien et le code, elle installe Kevmag avec <b>votre liste d'articles et vos prix, stock à zéro</b>, sans vos ventes ni vos clients. Sans code valable, Kevmag ne s'installe pas.</p>
-      <div id="pt-off" class="sync-etat">Activez d'abord la synchronisation (ci-dessous) : les codes sont gardés sur votre compte Firebase.</div>
+      <div id="pt-off" class="sync-etat">Activez d'abord la synchronisation (ci-dessous) : les codes sont gardés sur le compte du magasin.</div>
       <div id="pt-on" class="hide">
-        <details class="pt-regles"><summary>⚠️ Une seule fois : mettre à jour les règles Firebase</summary>
+        <details class="pt-regles" id="pt-regles"><summary>⚠️ Une seule fois : mettre à jour les règles Firebase</summary>
           <p class="muted">Dans Firebase → Firestore → <b>Règles</b>, remplacez tout le texte par celui-ci, puis <b>Publier</b>. Sans cela, les codes ne pourront pas être vérifiés.</p>
           <button class="btn small alt" onclick="copierTexte($('sync-regles').value,'Règles copiées')">📋 Copier les règles</button></details>
         <label>Pour qui ? (facultatif)</label><input id="pt-pour" placeholder="Ex : Magasin de Limete, Papa Jean…">
@@ -1374,6 +1374,10 @@
       <div class="sync-etat" id="sync-etat">Désactivée</div>
       <p class="muted" style="margin:8px 0 0">Tous les téléphones et ordinateurs connectés au même compte partagent automatiquement les produits, ventes, acomptes, échanges et réglages du magasin, en quelques secondes. Fonctionne aussi hors ligne : l'envoi se fait au retour d'internet.</p>
       <div id="sync-form">
+        <label>Où garder les données ?</label>
+        <select id="sync-type" onchange="afficherTypeSync()"><option value="central">Serveur Kevmag Central</option><option value="firebase">Mon propre projet Firebase</option></select>
+        <div id="sync-bloc-central"><label>Adresse du serveur</label><input id="sync-serveur" type="url" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://central.exemple.com"></div>
+        <div id="sync-bloc-firebase">
         <details class="sync-guide"><summary>📘 Première installation (une seule fois, ≈ 10 min)</summary>
           <ol>
             <li>Sur un ordinateur, allez sur <b>console.firebase.google.com</b> et connectez-vous avec un compte Google.</li>
@@ -1389,6 +1393,7 @@
         </details>
         <label>Configuration Firebase (bloc firebaseConfig)</label>
         <textarea id="sync-config" rows="4" placeholder="apiKey: &quot;…&quot;, authDomain: &quot;…&quot;, projectId: &quot;…&quot;, …" oninput="majRegles()"></textarea>
+        </div>
         <div class="row"><div><label>E-mail du magasin</label><input id="sync-email" type="email" autocomplete="username" oninput="majRegles()"></div>
           <div><label>Mot de passe</label><input id="sync-mdp" type="password" autocomplete="current-password"></div></div>
         <button class="btn full" onclick="activerSync('envoyer')">☁️ Activer – cet appareil a les bonnes données</button>
@@ -1445,7 +1450,7 @@
     <div class="vr-msg" id="vr-msg"></div>
     <button class="lien" onclick="mdpOublie()">Mot de passe oublié ?</button>
     <div id="vr-oubli" class="hide">
-      <p class="muted">Entrez le <b>mot de passe du compte du magasin</b> (celui de la synchronisation Firebase). S'il est juste, le verrou est retiré et vous pourrez en choisir un nouveau.</p>
+      <p class="muted">Entrez le <b>mot de passe du compte du magasin</b> (celui de la synchronisation). S'il est juste, le verrou est retiré et vous pourrez en choisir un nouveau.</p>
       <input id="vr-compte" type="password" placeholder="Mot de passe du compte du magasin" onkeydown="if(event.key==='Enter')reinitialiserVerrou()">
       <button class="btn full alt" onclick="reinitialiserVerrou()">Retirer le verrou</button>
     </div>
@@ -1584,9 +1589,10 @@
 </div>
 <div id="recu"></div>
 
+<script src="central.js"></script>
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-30 · rapport sans catégorie répétée';
+const VERSION = '2026-12-30 · serveur Kevmag Central';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Kevmag', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -1745,6 +1751,12 @@ function initSecurite(){
   const q = new URLSearchParams(location.search);
   if(!installe && (db.produits.length || db.ventes.length || syncParams())){ marquerInstalle(); installe = true; }
   if(q.get('installer')){ q.delete('installer'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); }  // le code n'apparaît jamais à l'écran
+  if(q.get('serveur')){   // lien d'activation d'un compte Kevmag Central : adresse et e-mail déjà remplis
+    const p = syncParams(); if(!p){ $('sync-type').value = 'central'; afficherSync.pret = true; $('sync-serveur').value = Central.normaliser(q.get('serveur')); $('sync-email').value = q.get('email') || ''; }
+    history.replaceState(null, '', location.pathname);
+    if(!installe){ modeProprietaire(); toast('Entrez le mot de passe reçu, puis activez'); if(aVerrou()) verrouiller(); return; }
+    if(!p) aller('reglages');
+  }
   if(!installe) $('installation').classList.remove('hide');
   else if(q.get('installer')) history.replaceState(null, '', location.pathname);
   if(aVerrou()) verrouiller();
@@ -1764,7 +1776,7 @@ async function installerAvecCode(){
   msg.style.color = '#5a5a66'; msg.textContent = 'Vérification du code…'; $('in-ok').disabled = true;
   let app;
   try{
-    await chargerFirebase();
+    await chargerFirebase(k);
     app = firebase.initializeApp({ apiKey:k, projectId:p, authDomain:p + '.firebaseapp.com' }, 'invitation-' + Date.now());
     const ref = app.firestore().collection('invitations').doc(c), d = await ref.get();
     if(!d.exists) throw { lib:'Code inconnu. Vérifiez-le ou demandez un nouveau code.' };
@@ -5001,7 +5013,15 @@ function lireConfigFirebase(t){
   return c.apiKey && c.projectId ? c : null;
 }
 function chargerScript(src){ return new Promise((ok, ko) => { if([...document.scripts].some(x => x.src===src)) return ok(); const x = document.createElement('script'); x.src = src; x.onload = ok; x.onerror = ko; document.head.appendChild(x); }); }
-async function chargerFirebase(){ for(const f of ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js']) await chargerScript(FB + f); }
+// « cle » = apiKey du compte ; si elle désigne un serveur Kevmag Central, ses fonctions remplacent celles de Firebase
+let firebaseGoogle = null;
+async function chargerFirebase(cle){
+  if(cle === undefined) cle = ((syncParams()||{}).config||{}).apiKey;
+  if(window.firebase && !window.firebase.central) firebaseGoogle = window.firebase;
+  if(Central.estCle(cle)){ window.firebase = Central.firebase; return; }
+  if(firebaseGoogle){ window.firebase = firebaseGoogle; return; }
+  for(const f of ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js']) await chargerScript(FB + f);
+}
 function majRegles(){
   const e = ($('sync-email').value || 'VOTRE-EMAIL').trim();
   $('sync-regles').value = `rules_version = '2';
@@ -5024,32 +5044,48 @@ service cloud.firestore {
 function etatSync(t, cls){
   const e = $('sync-etat'); if(e){ e.textContent = t; e.className = 'sync-etat' + (cls ? ' '+cls : ''); }
   const m = $('sync-mini'); if(m) m.textContent = Sync.actif ? (cls==='ok' ? '☁️ synchronisé' : cls==='err' ? '⚠️ synchro en erreur' : '☁️ en attente…') : '';
-  const pa = $('sync-pastille'); if(pa){ pa.classList.toggle('hide', !Sync.actif); pa.className = (Sync.actif ? '' : 'hide ') + (cls==='ok' ? '' : cls||'att'); pa.textContent = cls==='ok' ? '☁️ ✓' : cls==='err' ? '☁️ ⚠️' : '☁️ …'; pa.title = t; }
+  const pa = $('sync-pastille'); if(pa){ const montrer = Sync.actif || (cls==='err' && syncParams()); pa.className = (montrer ? '' : 'hide ') + (cls==='ok' ? '' : cls||'att'); pa.textContent = cls==='ok' ? '☁️ ✓' : cls==='err' ? '☁️ ⚠️' : '☁️ …'; pa.title = t; }
 }
 function afficherSync(){
   const p = syncParams();
   $('sync-form').classList.toggle('hide', !!(p && Sync.actif));
   $('sync-actions').classList.toggle('hide', !(p && Sync.actif));
-  if(p && !$('sync-config').value) $('sync-config').value = Object.entries(p.config||{}).map(([k,v]) => `${k}: "${v}"`).join(',\n');
+  const central = !p || Central.estCle(p.config.apiKey);
+  if(!afficherSync.pret || (p && Sync.actif)){ afficherSync.pret = true; $('sync-type').value = central ? 'central' : 'firebase'; }
+  if(p && central && !$('sync-serveur').value) $('sync-serveur').value = Central.adresse(p.config);
+  $('pt-regles').classList.toggle('hide', central);
+  afficherTypeSync();
+  if(p && !central && !$('sync-config').value) $('sync-config').value = Object.entries(p.config||{}).map(([k,v]) => `${k}: "${v}"`).join(',\n');
   if(p && !$('sync-email').value) $('sync-email').value = p.email || '';
   majRegles();
   if(!p) etatSync('Désactivée');
 }
+function afficherTypeSync(){ const c = $('sync-type').value === 'central'; $('sync-bloc-central').classList.toggle('hide', !c); $('sync-bloc-firebase').classList.toggle('hide', c); }
 async function activerSync(mode){
-  const config = lireConfigFirebase($('sync-config').value), email = $('sync-email').value.trim(), mdp = $('sync-mdp').value;
+  const central = $('sync-type').value === 'central', serveur = central ? Central.normaliser($('sync-serveur').value) : '', avant = syncParams();
+  if(central && !serveur) return toast('Indiquez l’adresse du serveur Kevmag Central');
+  const config = central ? { apiKey:Central.cle(serveur), projectId:'' } : lireConfigFirebase($('sync-config').value), email = $('sync-email').value.trim(), mdp = $('sync-mdp').value;
   if(!config) return toast('Collez la configuration Firebase (apiKey, projectId…)');
   if(!email || !mdp) return toast('Indiquez l’e-mail et le mot de passe du magasin');
   if(!navigator.onLine) return toast('Il faut internet pour activer la synchronisation');
-  if(mode==='recevoir' && (db.produits.length || db.ventes.length) && !confirm('Les données de CET appareil seront remplacées par celles du compte. Continuer ?')) return;
-  if(mode==='envoyer' && !confirm('Les données de cet appareil seront envoyées sur le compte et partagées avec les autres appareils. Continuer ?')) return;
+  // Même compte Kevmag Central qu'avant (mot de passe changé, accès retiré puis rendu) : on reprend sans rien effacer
+  const reprise = central && avant && avant.config.apiKey === config.apiKey && (avant.email||'').toLowerCase() === email.toLowerCase() && !!localStorage.getItem(SYNC_BASE);
+  if(reprise) config.projectId = avant.config.projectId;
+  // Appareil encore vide : il n'a rien à envoyer, il prend l'identité et les données du compte
+  if(central && !db.produits.length && !db.ventes.length) mode = 'recevoir';
+  if(!reprise && mode==='recevoir' && (db.produits.length || db.ventes.length) && !confirm('Les données de CET appareil seront remplacées par celles du compte. Continuer ?')) return;
+  if(!reprise && mode==='envoyer' && !confirm('Les données de cet appareil seront envoyées sur le compte et partagées avec les autres appareils. Continuer ?')) return;
   etatSync('Connexion…', 'att');
   try{
-    await chargerFirebase();
-    if(!firebase.apps.length) firebase.initializeApp(config);
+    await chargerFirebase(config.apiKey);
+    if(central){ if(firebase.apps.length) firebase.apps[0].delete(); firebase.initializeApp(config); Sync.fs = null; }
+    else if(!firebase.apps.length) firebase.initializeApp(config);
     await firebase.auth().signInWithEmailAndPassword(email, mdp);
-  }catch(e){ etatSync('Erreur de connexion', 'err'); return toast(/password|credential|user/i.test(e && (e.code||e.message)) ? 'E-mail ou mot de passe incorrect' : 'Connexion impossible : vérifiez la configuration'); }
+  }catch(e){ etatSync('Erreur de connexion', 'err'); if(e && e.lib){ etatSync(e.lib, 'err'); return toast(e.lib); } return toast(/password|credential|user/i.test(e && (e.code||e.message)) ? 'E-mail ou mot de passe incorrect' : 'Connexion impossible : vérifiez la configuration'); }
   localStorage.setItem(SYNC_CLE, JSON.stringify({ config, email }));
+  if(reprise){ $('sync-mdp').value = ''; return demarrerSync(false); }
   Sync.base = { h:{}, stock:{}, depuis:{}, conf:null }; SYNC_COLL.forEach(c => Sync.base.h[c] = {});
+  if(central && mode==='recevoir') Sync.base.attendConf = true;   // ne pas remplacer les réglages du compte avant de les avoir reçus
   if(mode==='recevoir'){ SYNC_COLL.forEach(c => db[c] = []); try{ localStorage.setItem(CLE, JSON.stringify(db)); }catch(e){} }
   sauverBase(); $('sync-mdp').value = '';
   await demarrerSync(mode==='envoyer');
@@ -5077,7 +5113,10 @@ function ecouterSync(){
   const TS = firebase.firestore.Timestamp;
   SYNC_COLL.forEach(c => {
     const q = Sync.fs.collection(c).where('maj', '>', TS.fromMillis(Sync.base.depuis[c] || 0));
-    Sync.ecoutes.push(q.onSnapshot(snap => recevoirSync(c, snap.docChanges()), err => { etatSync('Erreur de synchronisation (règles ?)', 'err'); }));
+    Sync.ecoutes.push(q.onSnapshot(snap => recevoirSync(c, snap.docChanges()), err => {
+      if(err && err.code==='unauthenticated'){ Sync.actif = false; afficherSync(); }
+      if(err && err.code==='reseau') return etatSync(navigator.onLine ? 'Serveur injoignable – nouvel essai en cours' : 'Hors ligne – en attente', 'att');
+      etatSync(err && err.lib ? err.lib : 'Erreur de synchronisation (règles ?)', 'err'); }));
   });
   Sync.ecoutes.push(Sync.fs.collection('config').doc('magasin').onSnapshot(d => { if(d.exists) recevoirConfig(d.data()); }, () => {}));
 }
@@ -5114,7 +5153,7 @@ function recevoirConfig(d){
     SYNC_CONFIG_CHAMPS.forEach(k => { if(d[k]!==undefined) db[k] = (k.startsWith('num') ? Math.max(d[k]||0, loc[k]||0) : d[k]); });
     if(d.boutique) db.boutique = Object.assign({...BOUTIQUE}, d.boutique);
   }
-  Sync.base.conf = empreinte(configLocale()); sauverBase();
+  Sync.base.conf = empreinte(configLocale()); delete Sync.base.attendConf; sauverBase();
   try{ localStorage.setItem(CLE, JSON.stringify(db)); }catch(e){}
   clearTimeout(syncRafraichir); syncRafraichir = setTimeout(rafraichir, 250);
 }
@@ -5137,7 +5176,7 @@ async function pousserSync(){
     Object.keys(Sync.base.h[c]).forEach(id => { if(!vus.has(id)){ ops.push([Sync.fs.collection(c).doc(id), { supprime:true, maj:FV.serverTimestamp() }]); apres.push(() => { delete Sync.base.h[c][id]; delete Sync.base.stock[id]; }); } });
   });
   const conf = configLocale(), hc = empreinte(conf);
-  if(Sync.base.conf !== hc){ ops.push([Sync.fs.collection('config').doc('magasin'), { ...JSON.parse(JSON.stringify(conf)), maj:FV.serverTimestamp() }]); apres.push(() => { Sync.base.conf = hc; }); }
+  if(Sync.base.conf !== hc && !Sync.base.attendConf){ ops.push([Sync.fs.collection('config').doc('magasin'), { ...JSON.parse(JSON.stringify(conf)), maj:FV.serverTimestamp() }]); apres.push(() => { Sync.base.conf = hc; }); }
   // On marque tout de suite comme envoyé (le retour du serveur ne sera pas compté deux fois) ; on annule en cas d'échec
   const avant = JSON.stringify(Sync.base);
   apres.forEach(f => f()); sauverBase();
@@ -5147,7 +5186,9 @@ async function pousserSync(){
       const b = Sync.fs.batch(); ops.slice(i, i+400).forEach(([ref, d]) => b.set(ref, d, { merge:true }));
       await b.commit();
     }
-    etatSync('Synchronisé · ' + new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}), 'ok');
+    const reste = Sync.fs.etatEnvoi && Sync.fs.etatEnvoi();   // Kevmag Central : lots gardés sur l'appareil, pas encore reçus par le serveur
+    if(reste) etatSync(reste.lib || (navigator.onLine ? 'Serveur injoignable – envoi dès que possible' : 'Hors ligne – envoi au retour d’internet'), reste.lib ? 'err' : 'att');
+    else if(!Sync.fs.etatEnvoi || ops.length) etatSync('Synchronisé · ' + new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}), 'ok');
   }catch(e){ Sync.base = JSON.parse(avant); sauverBase(); etatSync(navigator.onLine ? 'Erreur d’envoi (droits ou configuration)' : 'Hors ligne – envoi au retour d’internet', navigator.onLine ? 'err' : 'att'); }
   Sync.envoiEnCours = false;
   if(Sync.aRefaire){ Sync.aRefaire = false; syncPlanifier(); }
@@ -5157,6 +5198,7 @@ async function desactiverSync(){
   if(!confirm('Déconnecter cet appareil ? Ses données restent sur l’appareil mais ne seront plus partagées.')) return;
   Sync.ecoutes.forEach(f => { try{ f(); }catch(e){} }); Sync.ecoutes = []; Sync.actif = false;
   try{ await firebase.auth().signOut(); }catch(e){}
+  Sync.fs = null;
   localStorage.removeItem(SYNC_CLE); localStorage.removeItem(SYNC_BASE); afficherSync(); etatSync('Désactivée');
 }
 window.addEventListener('online', () => { if(syncParams()) Sync.actif ? (ecouterSync(), pousserSync()) : demarrerSync(false); });

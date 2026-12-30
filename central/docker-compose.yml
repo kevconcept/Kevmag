@@ -1,0 +1,21 @@
+# Kevmag Central + Caddy (certificat HTTPS automatique).
+# Avant de lancer : créez un fichier .env avec  DOMAINE=central.votre-domaine.com
+services:
+  central:
+    build: .
+    restart: unless-stopped
+    environment:
+      PROXY: "1"
+    volumes:
+      - donnees:/donnees
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAINE:?Indiquez DOMAINE dans le fichier .env} --to central:8080
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy:/data
+    depends_on: [central]
+volumes:
+  donnees:
+  caddy:
