@@ -139,6 +139,8 @@ const Central = (() => {
     const direct = (c, id, d) => navigator.onLine ? envoyer([{ c, id, d }]).then(() => { if(erreurEnvoi) throw erreurEnvoi; }) : Promise.reject({ code:'reseau' });
     const fs = {
       enablePersistence: async () => {},
+      magasins: async () => (await connecte('/api/magasins')).magasins,   // autres magasins de la même entreprise
+      confirmerArrivage: async corps => { await vider(); if(erreurEnvoi) throw erreurEnvoi; return connecte('/api/arrivages/confirmer', { corps }); },
       etatEnvoi: () => { const n = lots().length; return n ? { n, lib: erreurEnvoi && erreurEnvoi.code !== 'reseau' ? erreurEnvoi.lib : '' } : null; },
       batch(){ const ops = []; return { set(ref, d){ ops.push({ c:ref.c, id:ref.id, d }); }, commit: () => envoyer(ops) }; },
       collection: c => ({

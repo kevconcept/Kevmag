@@ -125,10 +125,12 @@ async function creerServeur({ dossier, adminMdp, proxy = false, attente = 25000,
 
     const { e, a } = authAppareil(req);
     if(chemin === '/api/pousser' && req.method === 'POST'){
-      const neuf = base.pousser(e.id, corps.lot, corps.ops);
-      if(neuf) reveiller(e.id);
+      const reveils = base.pousser(e.id, corps.lot, corps.ops);
+      if(reveils) reveils.forEach(reveiller);
       return { ok: true };
     }
+    if(chemin === '/api/arrivages/confirmer' && req.method === 'POST'){ base.arrivages.confirmer(e.id, corps).forEach(reveiller); return { ok: true }; }
+    if(chemin === '/api/magasins' && req.method === 'GET') return { magasins: base.arrivages.freres(e.id).map(x => x.nom) };
     if(chemin === '/api/changements' && req.method === 'POST'){
       const depuis = corps.depuis;
       if(!depuis || typeof depuis !== 'object' || Object.keys(depuis).length > 30) throw new Refus(400, 'Demande invalide');

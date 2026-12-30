@@ -4,6 +4,7 @@ Serveur qui conserve les données de chaque Kevmag vendu à une entreprise, avec
 
 - **Un magasin = un compte.** L'accueil montre les noms des magasins (BIBWA, PLAZA, CCT…). Chaque magasin s'ouvre sur son **stock réel**, ses **mouvements** (ventes, usine, transferts, échanges, acomptes) et ses **ventes**, par jour ou par période. Ses données sont séparées de celles des autres.
 - **Plusieurs magasins pour une entreprise** : créez un compte par magasin et mettez le même nom dans « Entreprise » ; ils sont regroupés à l'accueil.
+- **Transferts à confirmer** : entre magasins de la même « Entreprise », un envoi de BIBWA vers PLAZA apparaît dans le Kevmag de PLAZA. PLAZA vérifie les quantités et touche « Confirmer la réception » : son stock augmente et BIBWA voit que c'est reçu. Le magasin de destination doit porter le même nom que dans Kevmag Central (majuscules et accents sans importance). Les transferts enregistrés avant la connexion au serveur ne sont pas concernés.
 - **Direct et hors ligne.** Les appareils d'un même magasin se mettent à jour en direct ; sans internet, les envois restent sur l'appareil et partent au retour du réseau, sans être comptés deux fois.
 - **Tableau de bord** (`/admin/`) : créer un magasin et lui envoyer ses accès, date de fin d'abonnement, suspension, nombre d'appareils, consultation et export des données, journal.
 - **Rien ne se perd** : un élément supprimé dans Kevmag reste visible (barré) sur le serveur ; une sauvegarde complète par jour, les 30 dernières sont gardées.

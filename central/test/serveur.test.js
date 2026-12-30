@@ -110,3 +110,29 @@ test('stock réel, mouvements et ventes d’un magasin', async () => {
   const r = (await v('ventes', `?du=${j0}&au=${j0}`)).o; assert.equal(r.total, 2); assert.deepEqual(r.somme, { usd: 300, sansTaux: 0, recu: { $: 100, FC: 200000 }, pieces: 3 }); assert.equal((await v('ventes')).o.total, 3);
   const l = (await adm('entreprises')).o.entreprises.find(x => x.id === e.id); assert.deepEqual([l.nom, l.groupe, l.stock], ['BIBWA', 'Complast', { pieces: 14, epuises: 1 }]);
 });
+
+test('transfert entre magasins : à confirmer, une seule fois, jamais chez un autre client', async () => {
+  const mag = async (nom, groupe, email) => { const r = (await adm('entreprises', 'POST', { nom, groupe, email })).o; const e = { id: r.entreprise.id, email, mdp: r.motDePasse }; return { ...e, t: (await connecter(e)).o.jeton }; };
+  const A = await mag('Bibwa A', 'Groupe X', 'xa@test.cd'), B = await mag('PLAZA', 'groupe x', 'xb@test.cd'), C = await mag('CCT', 'Groupe X', 'xc@test.cd'), Z = await mag('Plaza', 'Autre client', 'xz@test.cd'), S = await mag('PLAZA', '', 'xs@test.cd');
+  const arr = async m => ((await tirer(m.t, { arrivages: 0 })).o.colls.arrivages || []).filter(x => !x.supprime), lire = async (m, c, id) => (await tirer(m.t, { [c]: 0 })).o.colls[c].find(x => x.id === id)?.d;
+  const env = (id, plus) => pousser(A.t, [{ c: 'transferts', id, d: { num: 4, date: new Date().toISOString(), sens: 'envoi', magasin: ' plaza ', statut: 'fait', confirmer: true, lignes: [{ pid: 'a1', nom: 'Lit', qte: 5 }, { pid: 'a2', nom: 'Table', qte: 2 }], ...plus } }]);
+  const conf = (m, a, lignes, plus) => j('/api/arrivages/confirmer', { m: 'POST', jeton: m.t, corps: { id: a.id, version: a.seq, lignes, ...plus } });
+  await pousser(A.t, [{ c: 'produits', id: 'a2', d: { nom: 'Table', cat: 'Table', prix: 60, stock: 9 } }]); await pousser(B.t, [{ c: 'produits', id: 'b1', d: { nom: 'LIT', stock: 1 } }]);
+  assert.deepEqual((await j('/api/magasins', { jeton: A.t })).o.magasins.sort(), ['CCT', 'PLAZA']);
+  await env('vieux', { confirmer: undefined }); assert.equal((await arr(B)).length, 0);
+  const attente = tirer(B.t, { arrivages: 0 }, true); await env('t1'); assert.equal((await attente).o.colls.arrivages.length, 1);
+  assert.deepEqual([(await arr(C)).length, (await arr(Z)).length, (await arr(S)).length], [0, 0, 0]); assert.equal((await lire(A, 'transferts', 't1')).reception.statut, 'attente');
+  assert.equal((await pousser(B.t, [{ c: 'arrivages', id: 'x', d: {} }])).s, 400);
+  const v1 = (await arr(B))[0]; await env('t1', { lignes: [{ pid: 'a1', nom: 'Lit', qte: 6 }, { pid: 'a2', nom: 'Table', qte: 2 }] });
+  const L = [{ qte: 5, pid: 'b1' }, { qte: 2, nouveau: true }]; assert.equal((await conf(B, v1, L)).o.code, 'change');
+  const v2 = (await arr(B))[0]; assert.equal((await conf(C, v2, L)).s, 404); assert.equal((await conf(B, v2, [{ qte: 5, pid: 'b1' }, { qte: 2, pid: 'absent' }])).s, 400); assert.equal((await lire(B, 'produits', 'b1')).stock, 1);
+  const r = await Promise.all([conf(B, v2, L), conf(B, v2, L)]); assert.deepEqual(r.map(x => x.s).sort(), [200, 409]);
+  assert.equal((await lire(B, 'produits', 'b1')).stock, 6); const prods = (await tirer(B.t, { produits: 0 })).o.colls.produits; assert.deepEqual(prods.filter(x => x.id !== 'b1').map(x => [x.d.nom, x.d.stock, x.d.prix]), [['Table', 2, 60]]);
+  const re = (await lire(A, 'transferts', 't1')).reception; assert.deepEqual([re.statut, re.pieces, re.envoyees, re.magasin], ['confirmée', 7, 8, 'PLAZA']);
+  await env('t1', { statut: 'annulé', reception: { statut: 'attente' } }); assert.equal((await lire(A, 'transferts', 't1')).reception.statut, 'confirmée'); await env('t1');
+  const rec = (await tirer(B.t, { transferts: 0 })).o.colls.transferts[0]; assert.match(rec.d.note, /5 reçu\(s\) sur 6/);
+  await pousser(B.t, [{ c: 'transferts', id: rec.id, d: { statut: 'annulé' } }]); assert.equal((await arr(B)).length, 1); assert.equal((await lire(A, 'transferts', 't1')).reception.statut, 'attente');
+  assert.equal((await conf(B, (await arr(B))[0], [], { sansStock: true })).s, 200); assert.equal((await lire(B, 'produits', 'b1')).stock, 6);
+  await env('t2'); await env('t2', { magasin: 'CCT' }); assert.deepEqual([(await arr(B)).length, (await arr(C)).length], [0, 1]);
+  await env('t2', { magasin: 'CCT', statut: 'annulé' }); assert.equal((await arr(C)).length, 0); assert.equal((await lire(A, 'transferts', 't2')).reception, null);
+});

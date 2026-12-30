@@ -19,7 +19,7 @@ function mouvements(lire){
   lire('acomptes').forEach(a => liste(a.lignes).forEach(l => { add(a.date, l, -1, 'acompte', NUM.acompte(a), a.client); if(a.statut === 'annulé') add(a.dateAnnul || a.date, l, 1, 'acompte', NUM.acompte(a), 'Acompte annulé (retour)'); }));
   lire('echanges').forEach(e => { liste(e.rendus).forEach(l => add(e.date, l, 1, 'échange', NUM.echange(e), ['Article rapporté', e.client].filter(Boolean).join(' · '))); liste(e.nouveaux).forEach(l => add(e.date, l, -1, 'échange', NUM.echange(e), ['Article donné', e.client].filter(Boolean).join(' · '))); });
   lire('transferts').forEach(t => liste(t.lignes).forEach(l => { const s = t.sens === 'envoi' ? -1 : 1, type = s < 0 ? 'transfert envoyé' : 'transfert reçu';
-    add(t.date, l, s, type, NUM.transfert(t), (s < 0 ? 'vers ' : 'de ') + (t.magasin || '?') + (t.note ? ' · ' + t.note : '')); if(t.statut === 'annulé') add(t.dateAnnul || t.date, l, -s, type, NUM.transfert(t), 'Transfert annulé · ' + (t.magasin || '')); }));
+    add(t.date, l, s, type, NUM.transfert(t), (s < 0 ? 'vers ' : 'de ') + (t.magasin || '?') + (t.note ? ' · ' + t.note : '') + (t.reception && t.statut !== 'annulé' ? t.reception.statut === 'confirmée' ? ` · ✅ reçu (${t.reception.pieces} sur ${t.reception.envoyees})` : ' · ⏳ à confirmer' : '')); if(t.statut === 'annulé') add(t.dateAnnul || t.date, l, -s, type, NUM.transfert(t), 'Transfert annulé · ' + (t.magasin || '')); }));
   lire('entrees').forEach(e => add(e.date, e, 1, 'usine', NUM.usine(e), e.note));
   return ev.sort((a, b) => b.date.localeCompare(a.date));
 }

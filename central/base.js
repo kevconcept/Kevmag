@@ -60,7 +60,7 @@ function ouvrir(dossier){
       .run(ent, coll, id, JSON.stringify(data), supprime, suivant(), new Date().toISOString());
   }
 
-  return {
+  const base = {
     db, q, transaction, ecrireDoc,
     journal(texte, ent){ q('INSERT INTO journal (date, entreprise, texte) VALUES (?,?,?)').run(new Date().toISOString(), ent || '', texte); },
     reglage(cle){ const r = q('SELECT valeur FROM reglages WHERE cle=?').get(cle); return r ? r.valeur : null; },
@@ -71,11 +71,14 @@ function ouvrir(dossier){
       if(typeof lot !== 'string' || !lot || lot.length > 80) throw new Refus(400, 'Lot sans identifiant');
       if(!Array.isArray(ops) || ops.length > 500) throw new Refus(400, 'Lot invalide');
       for(const o of ops) if(!o || !NOM_COLL.test(o.c) || typeof o.id !== 'string' || !o.id || o.id.length > 200 || !o.d || typeof o.d !== 'object' || Array.isArray(o.d)) throw new Refus(400, 'Document invalide');
+      if(ops.some(o => o.c === 'arrivages')) throw new Refus(400, 'Les arrivages sont gérés par le serveur');
       return transaction(() => {
-        if(q('SELECT 1 FROM lots WHERE entreprise=? AND id=?').get(ent, lot)) return false;
+        if(q('SELECT 1 FROM lots WHERE entreprise=? AND id=?').get(ent, lot)) return null;
         q('INSERT INTO lots VALUES (?,?,?)').run(ent, lot, new Date().toISOString());
         for(const o of ops) ecrireDoc(ent, o.c, o.id, o.d);
-        return true;
+        const reveils = new Set([ent]);   // magasins à prévenir
+        for(const o of ops) if(o.c === 'transferts') base.arrivages.suivre(ent, o.id, reveils);
+        return reveils;
       });
     },
     changements(ent, depuis, limite = 1000){
@@ -101,6 +104,8 @@ function ouvrir(dossier){
     },
     fermer(){ cache.clear(); db.close(); },
   };
+  base.arrivages = require('./arrivages.js')(base, Refus);
+  return base;
 }
 
 const scrypt = (m, sel) => new Promise((ok, ko) => crypto.scrypt(m, sel, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (e, k) => e ? ko(e) : ok(k)));
