@@ -136,3 +136,22 @@ test('transfert entre magasins : à confirmer, une seule fois, jamais chez un au
   await env('t2'); await env('t2', { magasin: 'CCT' }); assert.deepEqual([(await arr(B)).length, (await arr(C)).length], [0, 1]);
   await env('t2', { magasin: 'CCT', statut: 'annulé' }); assert.equal((await arr(C)).length, 0); assert.equal((await lire(A, 'transferts', 't2')).reception, null);
 });
+
+test('nombre d’appareils invalide : refusé, la limite n’est pas levée', async () => {
+  for(const max_appareils of ['abc', -1, 1.5]) assert.equal((await adm('entreprises', 'POST', { nom: 'Limite', email: 'limite@test.cd', max_appareils })).s, 400);
+  assert.equal((await adm('entreprises', 'POST', { nom: 'Limite', email: 'limite@test.cd', max_appareils: '3' })).o.entreprise.max_appareils, 3);
+});
+
+test('application : se déconnecter sans réseau garde les envois, qui partent à la reconnexion', async () => {
+  const m = new Map(), recus = []; let reseau = true;
+  const localStorage = { get length(){ return m.size; }, key: i => [...m.keys()][i], getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };
+  const fetch = async (u, o) => { if(!reseau) throw new Error('coupure'); const c = JSON.parse(o.body); if(u.endsWith('/api/pousser')) recus.push(c.ops);
+    return { ok: true, status: 200, json: async () => u.endsWith('/api/connexion') ? { jeton: 'j', entreprise: 'e1', nom: 'X' } : { ok: true } }; };
+  const Central = require('node:vm').runInNewContext(require('node:fs').readFileSync(require('node:path').join(__dirname, '../../central.js'), 'utf8') + ';Central', { localStorage, fetch, crypto: globalThis.crypto, navigator: { userAgent: '', onLine: true }, URL, AbortController, setTimeout, clearTimeout, console });
+  const app = () => Central.firebase.initializeApp({ apiKey: Central.cle('https://x.test'), projectId: '' });
+  let a = app(); await a.auth().signInWithEmailAndPassword('a@b.cd', 'x'); reseau = false;
+  const lot = a.firestore().batch(); lot.set(a.firestore().collection('ventes').doc('v1'), { total: 5 }); await lot.commit();
+  await a.auth().signOut(); assert.equal(recus.length, 0); assert.equal(localStorage.getItem('kevmag-central'), null);
+  reseau = true; a = app(); await a.auth().signInWithEmailAndPassword('a@b.cd', 'x'); await a.firestore().batch().commit();
+  assert.deepEqual(recus[0].map(o => o.id), ['v1']); assert.equal(a.firestore().etatEnvoi(), null);
+});

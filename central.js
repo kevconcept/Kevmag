@@ -51,7 +51,8 @@ const Central = (() => {
       },
       async signOut(){
         const s = compte(); arreter();
-        if(s){ await vider(); await appeler(config, '/api/deconnexion', { corps:{}, jeton:s.jeton, delai:8000 }).catch(() => {}); lots().forEach(l => localStorage.removeItem(l.cle)); }
+        // Ce qui n'est pas arrivé au serveur reste sur l'appareil et partira si ce compte est reconnecté
+        if(s){ await vider(); await appeler(config, '/api/deconnexion', { corps:{}, jeton:s.jeton, delai:8000 }).catch(() => {}); }
         localStorage.removeItem(CLE_JETON); shim.apps.length = 0;
       }
     };

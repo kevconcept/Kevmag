@@ -1610,7 +1610,7 @@
 <script src="central.js"></script>
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-30 · réception des transferts à confirmer';
+const VERSION = '2026-12-30 · déconnexion sans perte';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Kevmag', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -1764,13 +1764,14 @@ function appliquerRapide(){ const r = modeRapide(); document.documentElement.cla
 function changerRapide(on){ try{ localStorage.setItem(CLE_RAPIDE, on ? '1' : '0'); }catch(e){} appliquerRapide(); demarrerFond(); toast(on ? '⚡ Mode rapide activé' : 'Mode rapide désactivé'); }
 appliquerRapide();
 function marquerInstalle(){ try{ localStorage.setItem(CLE_INSTALLE, '1'); }catch(e){} document.body.classList.remove('gate-proprio'); $('installation').classList.add('hide'); }
+let serveurDuLien = '';   // adresse venue d'un lien : à faire vérifier avant d'y envoyer le mot de passe
 function initSecurite(){
   let installe = false; try{ installe = !!localStorage.getItem(CLE_INSTALLE); }catch(e){}
   const q = new URLSearchParams(location.search);
   if(!installe && (db.produits.length || db.ventes.length || syncParams())){ marquerInstalle(); installe = true; }
   if(q.get('installer')){ q.delete('installer'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); }  // le code n'apparaît jamais à l'écran
   if(q.get('serveur')){   // lien d'activation d'un compte Kevmag Central : adresse et e-mail déjà remplis
-    const p = syncParams(); if(!p){ $('sync-type').value = 'central'; afficherSync.pret = true; $('sync-serveur').value = Central.normaliser(q.get('serveur')); $('sync-email').value = q.get('email') || ''; }
+    const p = syncParams(); if(!p){ $('sync-type').value = 'central'; afficherSync.pret = true; $('sync-serveur').value = serveurDuLien = Central.normaliser(q.get('serveur')); $('sync-email').value = q.get('email') || ''; }
     history.replaceState(null, '', location.pathname);
     if(!installe){ modeProprietaire(); toast('Entrez le mot de passe reçu, puis activez'); if(aVerrou()) verrouiller(); return; }
     if(!p) aller('reglages');
@@ -5094,6 +5095,7 @@ async function activerSync(mode){
   if(!config) return toast('Collez la configuration Firebase (apiKey, projectId…)');
   if(!email || !mdp) return toast('Indiquez l’e-mail et le mot de passe du magasin');
   if(!navigator.onLine) return toast('Il faut internet pour activer la synchronisation');
+  if(central && serveur === serveurDuLien && !confirm(`Votre mot de passe va être envoyé à :\n\n${new URL(serveur).host}\n\nEst-ce bien l’adresse donnée par votre fournisseur Kevmag ? En cas de doute, annulez et appelez-le.`)) return;
   // Même compte Kevmag Central qu'avant (mot de passe changé, accès retiré puis rendu) : on reprend sans rien effacer
   const reprise = central && avant && avant.config.apiKey === config.apiKey && (avant.email||'').toLowerCase() === email.toLowerCase() && !!localStorage.getItem(SYNC_BASE);
   if(reprise) config.projectId = avant.config.projectId;
@@ -5285,6 +5287,12 @@ async function pousserSync(){
 function syncMaintenant(){ if(!Sync.actif) return demarrerSync(false); ecouterSync(); pousserSync(); }
 async function desactiverSync(){
   if(!confirm('Déconnecter cet appareil ? Ses données restent sur l’appareil mais ne seront plus partagées.')) return;
+  // Kevmag Central : tout est d'abord envoyé (ou mis en attente) ; s'il en reste, on prévient
+  if(Sync.actif && Sync.fs && Sync.fs.etatEnvoi){
+    clearTimeout(Sync.timer); for(let i=0; Sync.envoiEnCours && i<100; i++) await new Promise(ok => setTimeout(ok, 100));
+    await pousserSync(); const r = Sync.fs.etatEnvoi();
+    if(r && !confirm(`⚠️ Le serveur n’a pas encore reçu les dernières modifications de cet appareil${r.lib ? ' (' + r.lib + ')' : ' : vérifiez internet'}.\n\nSi vous le déconnectez maintenant, elles restent en attente ici et partiront seulement quand vous reconnecterez le même compte.\n\nDéconnecter quand même ?`)) return;
+  }
   Sync.ecoutes.forEach(f => { try{ f(); }catch(e){} }); Sync.ecoutes = []; Sync.actif = false;
   try{ await firebase.auth().signOut(); }catch(e){}
   Sync.fs = null; Sync.arrivages = {}; afficherArrivages(); fermerArrivage();

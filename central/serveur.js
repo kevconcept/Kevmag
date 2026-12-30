@@ -183,8 +183,10 @@ async function creerServeur({ dossier, adminMdp, proxy = false, attente = 25000,
   }
   const trouver = id => { const e = q('SELECT * FROM entreprises WHERE id=?').get(id); if(!e) throw new Refus(404, 'Magasin inconnu'); return e; };
   function lireFiche(c){
+    const max = c.max_appareils == null || c.max_appareils === '' ? 0 : Number(c.max_appareils);
+    if(!Number.isInteger(max) || max < 0 || max > 10000) throw new Refus(400, 'Nombre d’appareils invalide (0 = illimité)');
     const f = { nom: texte(c.nom, 120), groupe: texte(c.groupe, 120), email: texte(c.email).toLowerCase(), contact: texte(c.contact, 120), tel: texte(c.tel, 60), adresse: texte(c.adresse, 250),
-      notes: texte(c.notes, 2000), expire: texte(c.expire, 10), max_appareils: Math.max(0, Math.min(10000, Math.floor(Number(c.max_appareils) || 0))) };
+      notes: texte(c.notes, 2000), expire: texte(c.expire, 10), max_appareils: max };
     if(!f.nom) throw new Refus(400, 'Indiquez le nom du magasin');
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) throw new Refus(400, 'E-mail invalide');
     if(f.expire && !/^\d{4}-\d{2}-\d{2}$/.test(f.expire)) throw new Refus(400, 'Date de fin invalide');

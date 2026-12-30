@@ -98,7 +98,8 @@ function ouvrir(dossier){
     // Copie complète et cohérente de la base, même pendant que des magasins envoient des données
     copier(fichier){ db.prepare('VACUUM INTO ?').run(fichier); },
     nettoyer(){
-      q('DELETE FROM lots WHERE cree < ?').run(new Date(Date.now() - 180 * 864e5).toISOString());
+      // Un lot renvoyé après ce délai serait compté deux fois : on garde plus d'un an, bien au-delà d'une coupure réelle
+      q('DELETE FROM lots WHERE cree < ?').run(new Date(Date.now() - 400 * 864e5).toISOString());
       q('DELETE FROM sessions WHERE expire < ?').run(Date.now());
       q('DELETE FROM journal WHERE id < (SELECT MAX(id) FROM journal) - 5000').run();
     },
