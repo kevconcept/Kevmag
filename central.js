@@ -6,6 +6,7 @@
 const Central = (() => {
   const PREFIXE = 'central:', CLE_JETON = 'kevmag-central', CLE_APPAREIL = 'kevmag-appareil', CLE_LOT = 'kevmag-lot-';
   const lire = c => { try{ return JSON.parse(localStorage.getItem(c)); }catch(e){ return null; } };
+  let numero = 0;   // commun à toutes les connexions : l'ordre des envois est gardé même après une reconnexion immédiate
   const hasard = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2,'0')).join('');
   const pause = ms => new Promise(ok => setTimeout(ok, ms));
   const FieldValue = { serverTimestamp: () => ({ $maintenant:true }), increment: n => ({ $plus:n }) };
@@ -63,7 +64,7 @@ const Central = (() => {
         throw e; }); };
 
     /* --- Envois gardés sur l'appareil (un lot = une entrée), pour cette entreprise seulement --- */
-    let numero = 0, videEnCours = null, generation = 0, erreurEnvoi = null;
+    let videEnCours = null, generation = 0, erreurEnvoi = null;
     function lots(){
       const l = [];
       for(let i=0; i<localStorage.length; i++){ const cle = localStorage.key(i); if(cle.startsWith(CLE_LOT)){ const v = lire(cle); if(v && v.apiKey === config.apiKey && v.entreprise === config.projectId) l.push({ cle, ...v }); } }
