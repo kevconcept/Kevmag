@@ -1586,7 +1586,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-30 · rapport par catégorie et par type';
+const VERSION = '2026-12-30 · rapport sans catégorie répétée';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Kevmag', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -4224,9 +4224,9 @@ function blobRapportPDF(R){
   partie('PARTIE 1 – SYNTHÈSE');
   titre('Articles vendus et transférés');
   { const iCat = new Set(), iVide = new Set(), iSous = new Set(), ligneG = (x, f, i) => { if(x.vide){ iVide.add(i); return ['', '', '', '', '', '']; } if(x.sous !== undefined && x.nom === undefined){ iSous.add(i); return ['   ' + x.sous, '', '', '', '', '']; } if(x.nom === undefined){ iCat.add(i); return [String(x.cat).toUpperCase(), '', '', '', '', '']; } return f(x); };
-    const lv = groupesCat(R.detail).map((x,i) => ligneG(x, a => [a.nom, 'Vendu', String(a.qte), argent(a.base), a.remise ? '- ' + argent(a.remise) + (a.taux ? ' (' + a.taux + ')' : '') : '-', argent(a.net)], i));
+    const lv = groupesCat(R.detail).map((x,i) => ligneG(x, a => [nomCourt(a), 'Vendu', String(a.qte), argent(a.base), a.remise ? '- ' + argent(a.remise) + (a.taux ? ' (' + a.taux + ')' : '') : '-', argent(a.net)], i));
     const totV = ['TOTAL VENDU', '', String(R.nbArt), argent(R.avantRemise), R.totRemise ? '- ' + argent(R.totRemise) : '-', argent(R.ca)];
-    const d0 = lv.length ? lv.length + 1 : 1, lt = groupesCat(R.trArt).map((x,i) => ligneG(x, t => [t.nom, t.mvt, (t.envoi ? '-' : '+') + t.qte, '', '', ''], d0 + 1 + i));
+    const d0 = lv.length ? lv.length + 1 : 1, lt = groupesCat(R.trArt).map((x,i) => ligneG(x, t => [nomCourt(t), t.mvt, (t.envoi ? '-' : '+') + t.qte, '', '', ''], d0 + 1 + i));
     if(lt.length) iVide.add(d0);
     const totT = ['TOTAL TRANSFERTS', 'envoyés ' + R.trEnv + ' · reçus ' + R.trRec, '', '', '', ''];
     const corps = (lv.length ? lv.concat([totV]) : [['Aucune vente ' + CJ + '.', '', '', '', '', '']]).concat(lt.length ? [['', '', '', '', '', '']].concat(lt, [totT]) : [['Aucun transfert ' + CJ + '.', '', '', '', '', '']]);
@@ -4299,8 +4299,8 @@ function blobRapportXLSX(R){
   const en = [db.boutique.nom + ' – Rapport ' + R.date], r2 = x => Math.round(x*100)/100, dv = ' (' + db.devise + ')';
   // Partie 1 : synthèse sur une feuille
   const p1 = [en, ['PARTIE 1 – SYNTHÈSE'], [], ['ARTICLES VENDUS ET TRANSFÉRÉS'], ['Article','Mouvement','Quantité','Prix sans remise' + dv,'Remise' + dv,'Remise appliquée','Après remise' + dv]]
-    .concat(R.detail.length ? groupesCat(R.detail).map(a => a.vide ? [] : a.sous !== undefined && a.nom === undefined ? ['   ' + a.sous] : a.nom === undefined ? [String(a.cat).toUpperCase()] : [a.nom, 'Vendu', a.qte, a.base, a.remise, a.taux, a.net]).concat([['TOTAL VENDU', '', R.nbArt, r2(R.avantRemise), R.totRemise, '', r2(R.ca)]]) : [['Aucune vente ' + CJ]])
-    .concat(R.trArt.length ? [[]].concat(groupesCat(R.trArt).map(x => x.vide ? [] : x.sous !== undefined && x.nom === undefined ? ['   ' + x.sous] : x.nom === undefined ? [String(x.cat).toUpperCase()] : [x.nom, x.mvt, (x.envoi ? -1 : 1) * x.qte])).concat([['TOTAL TRANSFERTS', 'envoyés ' + R.trEnv + ' · reçus ' + R.trRec]]) : [['Aucun transfert ' + CJ]])
+    .concat(R.detail.length ? groupesCat(R.detail).map(a => a.vide ? [] : a.sous !== undefined && a.nom === undefined ? ['   ' + a.sous] : a.nom === undefined ? [String(a.cat).toUpperCase()] : [nomCourt(a), 'Vendu', a.qte, a.base, a.remise, a.taux, a.net]).concat([['TOTAL VENDU', '', R.nbArt, r2(R.avantRemise), R.totRemise, '', r2(R.ca)]]) : [['Aucune vente ' + CJ]])
+    .concat(R.trArt.length ? [[]].concat(groupesCat(R.trArt).map(x => x.vide ? [] : x.sous !== undefined && x.nom === undefined ? ['   ' + x.sous] : x.nom === undefined ? [String(x.cat).toUpperCase()] : [nomCourt(x), x.mvt, (x.envoi ? -1 : 1) * x.qte])).concat([['TOTAL TRANSFERTS', 'envoyés ' + R.trEnv + ' · reçus ' + R.trRec]]) : [['Aucun transfert ' + CJ]])
     .concat([[], ['ACOMPTES'], ['Article(s)','Quantité','Client','Montant donné','Devise']])
     .concat(R.acomptes.length ? R.acomptes.map(x => [x.articles, x.qte, x.client, x.montant, x.dev]) : [['Aucun acompte ' + CJ]])
     .concat([[], ['TOTAUX'], ['Total des prix sans remise' + dv, r2(R.avantRemise)], ['Total des remises' + dv, R.totRemise], [(R.unJour ? 'Chiffre du jour' : 'Chiffre de la période') + ' après remises' + dv, r2(R.ca)],
@@ -4397,6 +4397,13 @@ function infoCat(pid, nom){
   if(cat==='Matelas'){ const g = p.gamme || ''; const i = GAMMES.indexOf(g); return { cat, sous: g || 'Autres matelas', rs: i < 0 ? 99 : i }; }
   return { cat, sous:'', rs:0 };
 }
+// Nom sans la catégorie déjà écrite au-dessus : « Matelas Elengi 1900x900x08 » → « Elengi 1900x900x08 », « Mousse D12 1900x900x01 (D12 · …) » → « D12 1900x900x01 »
+function nomCourt(x){
+  let n = String(x.nom || ''); const c = sansAccent(x.cat || '').replace(/s$/,'');
+  const m = n.match(/^(\S+)\s+(.+)$/); if(m && c && sansAccent(m[1]).replace(/s$/,'') === c) n = m[2];
+  if(x.sous) n = n.replace(new RegExp('\\s*\\(' + x.sous.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\s*·[^)]*\\)\\s*$'), '');
+  return n;
+}
 const rangCat = c => { const i = CATS.indexOf(c); return i < 0 ? CATS.length - 1 : i; };
 const triCat = (a,b) => rangCat(a.cat) - rangCat(b.cat) || (a.cat||'').localeCompare(b.cat||'') || (a.rs||0) - (b.rs||0) || (a.sous||'').localeCompare(b.sous||'') || a.nom.localeCompare(b.nom);
 // Lignes groupées : { cat } avant chaque catégorie, { sous } avant chaque type, { vide:true } entre deux catégories
@@ -4434,10 +4441,10 @@ function htmlRapport(R){
     <div class="fa-total" style="margin-bottom:12px"><span>${R.unJour ? 'RAPPORT DU JOUR' : 'RAPPORT DE LA PÉRIODE'} – ${esc(sousTitre.charAt(0).toUpperCase() + sousTitre.slice(1))}</span></div>
     <div class="rp-partie">PARTIE 1 – SYNTHÈSE</div>
     ${T('Articles vendus et transférés', ['Article','Mouvement','Qté','Prix sans remise','Remise','Après remise'],
-        (R.detail.length ? groupesCat(R.detail).map(a => a.vide ? { cls:'rp-vide', c:['', '', '', '', '', ''] } : a.sous !== undefined && a.nom === undefined ? { cls:'rp-sous', c:[esc(a.sous), '', '', '', '', ''] } : a.nom === undefined ? { cls:'rp-cat', c:[(ICONES[a.cat]||'') + ' ' + esc(a.cat), '', '', '', '', ''] } : [esc(a.nom), 'Vendu', a.qte, argent(a.base), a.remise ? '− ' + argent(a.remise) + (a.taux ? ' <small>(' + a.taux + ')</small>' : '') : '–', argent(a.net)])
+        (R.detail.length ? groupesCat(R.detail).map(a => a.vide ? { cls:'rp-vide', c:['', '', '', '', '', ''] } : a.sous !== undefined && a.nom === undefined ? { cls:'rp-sous', c:[esc(a.sous), '', '', '', '', ''] } : a.nom === undefined ? { cls:'rp-cat', c:[(ICONES[a.cat]||'') + ' ' + esc(a.cat), '', '', '', '', ''] } : [esc(nomCourt(a)), 'Vendu', a.qte, argent(a.base), a.remise ? '− ' + argent(a.remise) + (a.taux ? ' <small>(' + a.taux + ')</small>' : '') : '–', argent(a.net)])
             .concat([{ cls:'rp-tot', c:['TOTAL VENDU', '', R.nbArt, argent(R.avantRemise), R.totRemise ? '− ' + argent(R.totRemise) : '–', argent(R.ca)] }])
           : [['<i>Aucune vente ' + CJ + '.</i>', '', '', '', '', '']])
-        .concat(R.trArt.length ? [{ cls:'rp-vide', c:['', '', '', '', '', ''] }].concat(groupesCat(R.trArt).map(x => x.vide ? { cls:'rp-vide', c:['', '', '', '', '', ''] } : x.sous !== undefined && x.nom === undefined ? { cls:'rp-sous', c:[esc(x.sous), '', '', '', '', ''] } : x.nom === undefined ? { cls:'rp-cat', c:[(ICONES[x.cat]||'') + ' ' + esc(x.cat), '', '', '', '', ''] } : { cls:'rp-tr', c:[esc(x.nom), esc(x.mvt), (x.envoi ? '−' : '+') + x.qte, '', '', ''] }))
+        .concat(R.trArt.length ? [{ cls:'rp-vide', c:['', '', '', '', '', ''] }].concat(groupesCat(R.trArt).map(x => x.vide ? { cls:'rp-vide', c:['', '', '', '', '', ''] } : x.sous !== undefined && x.nom === undefined ? { cls:'rp-sous', c:[esc(x.sous), '', '', '', '', ''] } : x.nom === undefined ? { cls:'rp-cat', c:[(ICONES[x.cat]||'') + ' ' + esc(x.cat), '', '', '', '', ''] } : { cls:'rp-tr', c:[esc(nomCourt(x)), esc(x.mvt), (x.envoi ? '−' : '+') + x.qte, '', '', ''] }))
             .concat([{ cls:'rp-tot', c:['TOTAL TRANSFERTS', 'envoyés ' + R.trEnv + ' · reçus ' + R.trRec, '', '', '', ''] }])
           : [['<i>Aucun transfert ' + CJ + '.</i>', '', '', '', '', '']]), [2,3,4,5])}
     ${R.acomptes.length ? T('Acomptes', ['Article(s)','Quantité','Client','Montant donné'], R.acomptes.map(x => [esc(x.articles), x.qte, esc(x.client), D(x.montant, x.dev)]), [1,3])
