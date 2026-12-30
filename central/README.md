@@ -19,16 +19,13 @@ node serveur.js
 Le mot de passe administrateur s'affiche **une seule fois** au premier démarrage. Ouvrez ensuite http://localhost:8080/admin/.
 
 ## Mettre en ligne
-Il faut un petit serveur (VPS) avec Docker, et un nom de domaine (ex. `central.votre-domaine.com`) dirigé vers son adresse IP. L'adresse doit être en **https** : Kevmag, servi en https, ne peut pas joindre un serveur http. Le certificat est obtenu automatiquement.
+Il faut un petit serveur (VPS) sous Ubuntu, et un nom de domaine (ex. `central.votre-domaine.com`) dont l'enregistrement **A** mène à l'adresse IP du serveur. Les ports 80 et 443 doivent être ouverts. Connecté au serveur, une seule commande :
 
+```bash
+curl -fsSL https://raw.githubusercontent.com/kevconcept/Kevmag/main/central/installer.sh -o installer.sh && sudo bash installer.sh central.votre-domaine.com
 ```
-git clone https://github.com/kevconcept/Kevmag.git
-cd Kevmag/central
-echo "DOMAINE=central.votre-domaine.com" > .env
-docker compose up -d --build
-docker compose logs central        # mot de passe administrateur
-```
-Changez ce mot de passe dans « Sauvegardes et sécurité ». Mise à jour : `git pull && docker compose up -d --build`.
+
+Le script installe Docker si besoin, vérifie le nom de domaine, lance Kevmag Central, obtient le certificat **https** et affiche le mot de passe administrateur. Changez-le dans « Sauvegardes et sécurité ». Mise à jour : relancez `sudo bash installer.sh` (les données sont gardées). Les fichiers sont dans `/opt/kevmag/central` : c'est là que se lancent les commandes `docker compose` ci-dessous.
 
 Autre hébergeur : il doit offrir un **disque permanent** (sinon les données disparaissent à chaque redémarrage). N'y lancez qu'un seul exemplaire du serveur.
 
