@@ -517,6 +517,12 @@
   html.pc .fc-nuage, html.pc .fc-etoiles i, html.pc .hero .ca{animation:none!important}
   html.pc .fc-nuage{will-change:auto}
   :root.ios.pc{--verre:rgba(255,255,255,.93);--verre2:rgba(255,255,255,.86);--barre:rgba(255,255,255,.95)}
+  /* Mode rapide + iPhone en sombre : fonds sombres et presque opaques (sinon texte clair sur fond blanc) */
+  @media (prefers-color-scheme:dark){
+    :root.ios.pc{--verre:#1e1e26;--verre2:#2e2e38;--barre:#18181e}
+    html.ios.pc nav.bas, html.ios.pc aside.side, html.ios.pc .side{background:#18181e!important}
+  }
+  @media (prefers-color-scheme:light){ :root.ios.pc{--barre:#f7f7fa} html.ios.pc nav.bas, html.ios.pc aside.side, html.ios.pc .side{background:#f7f7fa!important} }
   html.pc.ios header.top{background:#f4f6fa}
   @media (prefers-color-scheme:dark){ html.pc.ios header.top{background:#1c1c22} }
   html.pc:not(.ios) header.top, html.pc:not(.ios) .side{background:#0d1c36}
@@ -1586,7 +1592,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-30 · rapport sans catégorie répétée';
+const VERSION = '2027-01-01 · mode rapide lisible en sombre';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Kevmag', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
