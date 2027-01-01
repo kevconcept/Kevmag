@@ -490,6 +490,14 @@
     .side .lien-app img{width:20px;height:20px;flex-basis:20px}
     .side .bas-side{padding:10px 4px;font-size:11px}
   }
+  /* Menu du téléphone : chaque rubrique dans son carreau */
+  @media (max-width:899px){
+    body.menu-ouvert .side{gap:8px}
+    body.menu-ouvert .side .item, html.ios body.menu-ouvert .side .item{border:1.5px solid rgba(127,140,170,.34);background:rgba(127,140,170,.10);border-radius:14px;padding:12px 14px;margin:0}
+    body.menu-ouvert .side .item.on, html.ios body.menu-ouvert .side .item.on{border-color:rgba(0,122,255,.6);background:rgba(0,122,255,.16)}
+    body.menu-ouvert .side .item:active{background:rgba(0,122,255,.12)}
+    body.menu-ouvert .side .titre-sec{margin:14px 6px 2px}
+  }
   /* ===== Stock : recherche, catégories et articles bien séparés ===== */
   #carte-stock .st-recherche{display:flex;align-items:center;gap:10px;margin:14px 0 0;padding:0 14px;border:2px solid rgba(0,122,255,.45);border-radius:14px;background:var(--champ);cursor:text}
   #carte-stock .st-recherche span{font-size:18px}
@@ -517,6 +525,12 @@
   html.pc .fc-nuage, html.pc .fc-etoiles i, html.pc .hero .ca{animation:none!important}
   html.pc .fc-nuage{will-change:auto}
   :root.ios.pc{--verre:rgba(255,255,255,.93);--verre2:rgba(255,255,255,.86);--barre:rgba(255,255,255,.95)}
+  /* Mode rapide + iPhone en sombre : fonds sombres et presque opaques (sinon texte clair sur fond blanc) */
+  @media (prefers-color-scheme:dark){
+    :root.ios.pc{--verre:#1e1e26;--verre2:#2e2e38;--barre:#18181e}
+    html.ios.pc nav.bas, html.ios.pc aside.side, html.ios.pc .side{background:#18181e!important}
+  }
+  @media (prefers-color-scheme:light){ :root.ios.pc{--barre:#f7f7fa} html.ios.pc nav.bas, html.ios.pc aside.side, html.ios.pc .side{background:#f7f7fa!important} }
   html.pc.ios header.top{background:#f4f6fa}
   @media (prefers-color-scheme:dark){ html.pc.ios header.top{background:#1c1c22} }
   html.pc:not(.ios) header.top, html.pc:not(.ios) .side{background:#0d1c36}
@@ -821,7 +835,7 @@
       <h1 id="titre">Accueil</h1>
       <button id="sync-pastille" class="hide" onclick="syncMaintenant();toast('🔄 Synchronisation…')" title="Synchroniser maintenant"></button>
       <div class="marque" onclick="aller('accueil')">
-        <img class="logo" id="id-logo" src="logo.png" alt="Logo du magasin">
+        <img class="logo" id="id-logo" src="icon-512.png?v=2" alt="Logo du magasin">
         <figure class="gerant" id="id-gerant-fig"><img id="id-photo" src="gerant.jpg" alt="Kevine Ilunga, gérant"><figcaption><span>Gérant :</span> <span id="id-gerant">Kevine Ilunga</span></figcaption></figure>
       </div>
       <button class="rond loupe" title="Rechercher" onclick="ouvrirRecherche()">🔎</button>
@@ -1283,7 +1297,7 @@
       <h2>🏪 Identité du magasin</h2>
       <p class="muted" style="margin-top:0">Logo, photo et noms affichés en haut de l'application, sur les reçus et sur les rapports (PDF).</p>
       <div class="id-grille">
-        <div class="id-bloc"><div class="id-apercu id-ap-logo"><img id="g-logo-ap" src="logo.png" alt="Logo"></div>
+        <div class="id-bloc"><div class="id-apercu id-ap-logo"><img id="g-logo-ap" src="icon-512.png?v=2" alt="Logo"></div>
           <button class="btn small" onclick="$('g-logo-fic').click()">🖼️ Changer le logo</button>
           <input type="file" id="g-logo-fic" accept="image/*" class="hide" onchange="changerImage('logo', this)"></div>
         <div class="id-bloc"><div class="id-apercu id-ap-photo"><img id="g-photo-ap" src="gerant.jpg" alt="Photo du gérant"></div>
@@ -1377,7 +1391,7 @@
         <details class="sync-guide"><summary>📘 Première installation (une seule fois, ≈ 10 min)</summary>
           <ol>
             <li>Sur un ordinateur, allez sur <b>console.firebase.google.com</b> et connectez-vous avec un compte Google.</li>
-            <li><b>Créer un projet</b> → nom : <i>kevmag-complast</i> (Google Analytics : non).</li>
+            <li><b>Créer un projet</b> → nom : <i>kevmag</i> (Google Analytics : non).</li>
             <li>Menu <b>Créer → Authentication</b> → Commencer → <b>E-mail/Mot de passe</b> → Activer. Onglet <b>Utilisateurs</b> → Ajouter un utilisateur : l'e-mail et le mot de passe du magasin.</li>
             <li>Menu <b>Créer → Firestore Database</b> → Créer → mode <b>production</b> → emplacement proche (ex. europe-west).</li>
             <li>Onglet <b>Règles</b> de Firestore : remplacez tout par le texte ci-dessous (bouton Copier), puis <b>Publier</b>.</li>
@@ -1437,7 +1451,7 @@
 </nav>
 <div id="verrou" class="hide" role="dialog" aria-modal="true" aria-labelledby="vr-titre">
   <div class="vr-carte">
-    <img id="vr-logo" src="logo.png" alt="" class="vr-logo">
+    <img id="vr-logo" src="icon-512.png?v=2" alt="" class="vr-logo">
     <h2 id="vr-titre">🔒 Kevmag est verrouillé</h2>
     <p class="muted" id="vr-sous">Entrez le mot de passe pour ouvrir l'application.</p>
     <input id="vr-mdp" type="password" autocomplete="current-password" placeholder="Mot de passe" onkeydown="if(event.key==='Enter')deverrouiller()">
@@ -1586,7 +1600,7 @@
 
 <script>
 const CLE = 'kevmag-v1';
-const VERSION = '2026-12-30 · rapport sans catégorie répétée';
+const VERSION = '2027-01-01 · logo Kevmag et menu en carreaux';
 const NUM_GERANT = '+243 810 288 890';
 const NOM_GERANT = 'Kevine Ilunga';
 const BOUTIQUE = { whatsapp:NUM_GERANT, nom:'Kevmag', slogan:'Leader des matelas', adresse:"Bibwa, N'sele, Kinshasa", lieu:'Kinshasa', email:'', rccm:'CD/KNM/RCCM/19-A-00091', idnat:'01-G4701-N42510X', impot:'A 1902673 C', tel:'', message:'Merci pour votre achat !\nLes marchandises vendues ne sont ni reprises ni échangées.', format:'ticket' };
@@ -1667,7 +1681,7 @@ async function hacherMdp(mdp, sel, iter){
 function aVerrou(){ return !!(db.securite && db.securite.hash); }
 function verrouiller(){
   if(!aVerrou()) return;
-  $('vr-logo').src = typeof logoSrc==='function' ? logoSrc() : 'logo.png';
+  $('vr-logo').src = typeof logoSrc==='function' ? logoSrc() : 'icon-512.png?v=2';
   $('vr-mdp').value = ''; $('vr-msg').textContent = ''; $('vr-oubli').classList.add('hide');
   $('verrou').classList.remove('hide'); document.body.classList.add('verrouille');
   setTimeout(() => { try{ $('vr-mdp').focus(); }catch(e){} }, 120);
@@ -3487,7 +3501,7 @@ function majBoutique(){
   sauver(); appliquerIdentite(); toast('Réglages enregistrés');
 }
 /* Identité du magasin : logo, photo et nom du gérant modifiables (gardés avec les données, synchronisés) */
-function logoSrc(){ return (db.boutique && db.boutique.logo) || 'logo.png'; }
+function logoSrc(){ return (db.boutique && db.boutique.logo) || 'icon-512.png?v=2'; }
 function photoSrc(){ return (db.boutique && db.boutique.photo) || 'gerant.jpg'; }
 function nomGerant(){ return (db.boutique && db.boutique.gerant) || NOM_GERANT; }
 function appliquerIdentite(){
@@ -4106,12 +4120,12 @@ function chargerPDF(){
     .then(() => sc('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'));
 }
 let logoDataURL = null;
-function logoPDF(doc){ if(!logoDataURL) return; const r = (db.boutique && db.boutique.logo && db.boutique.logoRatio) || 42/16;
+function logoPDF(doc){ if(!logoDataURL) return; const r = (db.boutique && db.boutique.logo) ? (db.boutique.logoRatio || 42/16) : 1;
   let w = 42, h = w / r; if(h > 16){ h = 16; w = h * r; } try{ doc.addImage(logoDataURL, 'PNG', 14, 10 + (16 - h)/2, w, h); }catch(_){} }
 function chargerLogo(){
   if(logoDataURL) return Promise.resolve(logoDataURL);
   if(db.boutique && db.boutique.logo) return Promise.resolve(logoDataURL = db.boutique.logo);
-  return fetch('logo.png').then(r => r.blob()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(logoDataURL = f.result); f.readAsDataURL(b); })).catch(() => null);
+  return fetch('icon-512.png?v=2').then(r => r.blob()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(logoDataURL = f.result); f.readAsDataURL(b); })).catch(() => null);
 }
 // PDF de l'état du stock (même classement que l'écran, colonne Inventaire vide)
 function blobPDF(){
